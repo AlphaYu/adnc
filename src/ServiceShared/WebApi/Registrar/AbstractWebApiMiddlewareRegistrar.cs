@@ -25,9 +25,13 @@ public abstract partial class AbstractWebApiMiddlewareRegistrar(WebApplication a
         ServiceLocator.SetProvider(App.Services);
         var environment = App.Services.GetRequiredService<IHostEnvironment>();
         var serviceInfo = App.Services.GetRequiredService<IServiceInfo>();
-        var consulOptions = App.Services.GetRequiredService<IOptions<ConsulOptions>>();
+        var consulOptions = App.Services.GetService<IOptions<ConsulOptions>>();
         var configuration = App.Services.GetRequiredService<IConfiguration>();
-        var healthCheckUrl = consulOptions?.Value?.HealthCheckUrl ?? $"{serviceInfo.RelativeRootPath}/health-24b01005-a76a-4b3b-8fb1-5e0f2e9564fb";
+        var healthCheckUrl = $"{serviceInfo.RelativeRootPath}/health-24b01005-a76a-4b3b-8fb1-5e0f2e9564fb";
+        if (consulOptions is not null && consulOptions.Value.HealthCheckUrl.IsNotNullOrEmpty())
+        {
+            healthCheckUrl = consulOptions.Value.HealthCheckUrl;
+        }
         //var defaultFilesOptions = new DefaultFilesOptions();
         //defaultFilesOptions.DefaultFileNames.Clear();
         //defaultFilesOptions.DefaultFileNames.Add("index.html");
