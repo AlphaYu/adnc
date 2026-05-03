@@ -136,8 +136,6 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "wwwroot", "wwwroot", "{99FB
 		Demo\Shared\resources\wwwroot\favicon.ico = Demo\Shared\resources\wwwroot\favicon.ico
 	EndProjectSection
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Infra.Repository.EfCore.MongoDB", "Infrastructures\Repository.EfCore.MongoDB\Adnc.Infra.Repository.EfCore.MongoDB.csproj", "{EA0679C8-9135-4F61-82E8-B307D23E812C}"
-EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -458,14 +456,6 @@ Global
 		{A1F61FE7-6308-4930-88DD-73CCAAFE591A}.Release|Any CPU.Build.0 = Release|Any CPU
 		{A1F61FE7-6308-4930-88DD-73CCAAFE591A}.Release|x64.ActiveCfg = Release|Any CPU
 		{A1F61FE7-6308-4930-88DD-73CCAAFE591A}.Release|x64.Build.0 = Release|Any CPU
-		{EA0679C8-9135-4F61-82E8-B307D23E812C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{EA0679C8-9135-4F61-82E8-B307D23E812C}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{EA0679C8-9135-4F61-82E8-B307D23E812C}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{EA0679C8-9135-4F61-82E8-B307D23E812C}.Debug|x64.Build.0 = Debug|Any CPU
-		{EA0679C8-9135-4F61-82E8-B307D23E812C}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{EA0679C8-9135-4F61-82E8-B307D23E812C}.Release|Any CPU.Build.0 = Release|Any CPU
-		{EA0679C8-9135-4F61-82E8-B307D23E812C}.Release|x64.ActiveCfg = Release|Any CPU
-		{EA0679C8-9135-4F61-82E8-B307D23E812C}.Release|x64.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -519,7 +509,6 @@ Global
 		{37DC69C6-7EC1-4F12-9DE9-9CDDC977619F} = {8217BCCE-1B19-4784-A07E-9928C355B64C}
 		{4110A68D-7F73-4824-BFBD-30E5B06324CF} = {37DC69C6-7EC1-4F12-9DE9-9CDDC977619F}
 		{99FBF3BA-2535-43D7-8099-1028D83D5B30} = {37DC69C6-7EC1-4F12-9DE9-9CDDC977619F}
-		{EA0679C8-9135-4F61-82E8-B307D23E812C} = {3B899133-BEAC-4438-977F-B28FDFF3AE27}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {3DED72E8-74C9-4A51-A9CE-62ECFEEA1921}
