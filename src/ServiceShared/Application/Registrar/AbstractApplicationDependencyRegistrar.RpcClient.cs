@@ -30,7 +30,7 @@ public abstract partial class AbstractApplicationDependencyRegistrar
 
         var registerType = Configuration.GetValue<string>(NodeConsts.RegisterType) ?? RegisteredTypeConsts.Direct;
         var rpcInfo = Configuration.GetRequiredSection(NodeConsts.RpcInfo).Get<RpcInfo>() ?? throw new InvalidDataException(nameof(NodeConsts.RpcInfo));
-        AddRpcClientCommonServices(Services, rpcInfo);
+        AddRpcClientCommon(Services, rpcInfo);
 
         var enablePolly = rpcInfo.Polly.Enable;
         // Register the Refit client and set the HttpClient lifetime. The default is also 2 minutes.
@@ -88,7 +88,7 @@ public abstract partial class AbstractApplicationDependencyRegistrar
 
         var registerType = Configuration.GetValue<string>(NodeConsts.RegisterType) ?? RegisteredTypeConsts.Direct;
         var rpcInfo = Configuration.GetRequiredSection(NodeConsts.RpcInfo).Get<RpcInfo>() ?? throw new InvalidDataException(nameof(NodeConsts.RpcInfo));
-        AddRpcClientCommonServices(Services, rpcInfo);
+        AddRpcClientCommon(Services, rpcInfo);
 
         var switchName = "System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport";
         var switchResult = AppContext.TryGetSwitch(switchName, out var isEnabled);
@@ -144,7 +144,7 @@ public abstract partial class AbstractApplicationDependencyRegistrar
     /// </summary>
     /// <param name="services"></param>
     /// <param name="rpcInfo"></param>
-    private void AddRpcClientCommonServices(IServiceCollection services, RpcInfo rpcInfo)
+    private void AddRpcClientCommon(IServiceCollection services, RpcInfo rpcInfo)
     {
         if (_theFirstCalled)
         {
@@ -152,7 +152,6 @@ public abstract partial class AbstractApplicationDependencyRegistrar
             services.AddSingleton(rpcInfo);
             services.Add(new ServiceDescriptor(typeof(CacheDelegatingHandler), typeof(CacheDelegatingHandler), Lifetime));
             services.Add(new ServiceDescriptor(typeof(TokenDelegatingHandler), typeof(TokenDelegatingHandler), Lifetime));
-            services.Add(new ServiceDescriptor(typeof(ConsulDiscoverDelegatingHandler), typeof(ConsulDiscoverDelegatingHandler), Lifetime));
             services.AddSingleton<TokenFactory>();
             services.AddSingleton<ITokenGenerator, BasicTokenGenerator>();
             services.AddSingleton<ITokenGenerator, BearerTokenGenerator>();
