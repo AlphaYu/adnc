@@ -12,9 +12,7 @@ internal static class Program
             LogManager.Setup().LoadConfigurationFromAppSettings();
 
             var startAssembly = Assembly.GetExecutingAssembly();
-            var startAssemblyName = startAssembly.GetName().Name ?? string.Empty;
-            var lastName = startAssemblyName.Split('.').Last();
-            var serviceInfo = ServiceInfo.CreateInstance(startAssembly, migrationsAssemblyName: startAssemblyName);
+            var serviceInfo = ServiceInfo.CreateInstance(startAssembly);
 
             //configuration,logging,webHost(kestrel)
             var builder = WebApplication.CreateBuilder(args).AddConfiguration(serviceInfo);
