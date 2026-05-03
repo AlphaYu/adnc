@@ -13,7 +13,7 @@ namespace Microsoft.Extensions.DependencyInjection;
 
 public static class ServiceCollectionExtension
 {
-    public static IServiceCollection AddCapModule(this IServiceCollection services, IEnumerable<ICapSubscribe> capSubscribes, Action<CapOptions> setupAction, Action<IServiceCollection>? registrarAction = null, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
+    public static IServiceCollection AddCapModule(this IServiceCollection services, IEnumerable<Type> capSubscribes, Action<CapOptions> setupAction, Action<IServiceCollection>? registrarAction = null, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
         ArgumentNullException.ThrowIfNull(capSubscribes, nameof(capSubscribes));
@@ -22,18 +22,14 @@ public static class ServiceCollectionExtension
         return AddCapModule<DefaultCapFilter>(services, capSubscribes, setupAction, registrarAction, serviceLifetime);
     }
 
-    public static IServiceCollection AddCapModule<TSubscribeFilter>(this IServiceCollection services, IEnumerable<ICapSubscribe> capSubscribes, Action<CapOptions> setupAction, Action<IServiceCollection>? registrarAction = null, ServiceLifetime lifetime = ServiceLifetime.Scoped)
+    public static IServiceCollection AddCapModule<TSubscribeFilter>(this IServiceCollection services, IEnumerable<Type> capSubscribes, Action<CapOptions> setupAction, Action<IServiceCollection>? registrarAction = null, ServiceLifetime lifetime = ServiceLifetime.Scoped)
     where TSubscribeFilter : class, ISubscribeFilter
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
         ArgumentNullException.ThrowIfNull(capSubscribes, nameof(capSubscribes));
         ArgumentNullException.ThrowIfNull(setupAction, nameof(setupAction));
 
-        capSubscribes.ForEach(subScriber =>
-        {
-            var subScriberType = subScriber.GetType();
-            services.TryAdd(new ServiceDescriptor(subScriberType, subScriberType, lifetime));
-        });
+        capSubscribes.ForEach(subScriber => services.TryAdd(new ServiceDescriptor(subScriber, subScriber, lifetime)));
 
         if (services.HasRegistered(nameof(AddCapModule)))
         {
