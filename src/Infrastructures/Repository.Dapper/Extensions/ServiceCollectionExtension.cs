@@ -5,11 +5,11 @@ namespace Microsoft.Extensions.DependencyInjection;
 
 public static class ServiceCollectionExtension
 {
-    public static IServiceCollection AddAdncInfraDapper(this IServiceCollection services, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
+    public static IServiceCollection AddDapperModule(this IServiceCollection services, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
 
-        if (services.HasRegistered(nameof(AddAdncInfraDapper)))
+        if (services.HasRegistered(nameof(AddDapperModule)))
         {
             return services;
         }

@@ -13,13 +13,13 @@ namespace Microsoft.Extensions.DependencyInjection;
 
 public static class ServiceCollectionExtension
 {
-    public static IServiceCollection AddAdncInfraRedisCaching(this IServiceCollection services, Assembly? assembly, IConfigurationSection redisSection, IConfigurationSection cachingSection, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
+    public static IServiceCollection AddRedisCachingModule(this IServiceCollection services, Assembly? assembly, IConfigurationSection redisSection, IConfigurationSection cachingSection, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
         ArgumentNullException.ThrowIfNull(redisSection, nameof(redisSection));
         ArgumentNullException.ThrowIfNull(cachingSection, nameof(cachingSection));
 
-        if (services.HasRegistered(nameof(AddAdncInfraRedisCaching)))
+        if (services.HasRegistered(nameof(AddRedisCachingModule)))
         {
             return services;
         }
@@ -54,7 +54,7 @@ public static class ServiceCollectionExtension
         }
 
         services
-            .AddAdncInfraRedis(redisSection)
+            .AddRedisModule(redisSection)
             .Configure<CacheOptions>(cachingSection)
             .AddSingleton<ICacheProvider, DefaultCachingProvider>()
             .AddSingleton<ICachingKeyGenerator, DefaultCachingKeyGenerator>();

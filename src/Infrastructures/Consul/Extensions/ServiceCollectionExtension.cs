@@ -4,12 +4,21 @@ namespace Microsoft.Extensions.DependencyInjection;
 
 public static class ServiceCollectionExtension
 {
-    public static IServiceCollection AddAdncInfraConsul(this IServiceCollection services, IConfigurationSection consulSection, Action<ConsulClientConfiguration>? configOverride = null, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
+    public static IServiceCollection AddConsulModule(this IServiceCollection services, Func<bool> conditionAction, IConfigurationSection consulSection, Action<ConsulClientConfiguration>? configOverride = null, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
+    {
+        if (conditionAction())
+        {
+            return services.AddConsulModule(consulSection, configOverride, serviceLifetime);
+        }
+        return services;
+    }
+
+    public static IServiceCollection AddConsulModule(this IServiceCollection services, IConfigurationSection consulSection, Action<ConsulClientConfiguration>? configOverride = null, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
         ArgumentNullException.ThrowIfNull(consulSection, nameof(consulSection));
 
-        if (services.HasRegistered(nameof(AddAdncInfraConsul)))
+        if (services.HasRegistered(nameof(AddConsulModule)))
         {
             return services;
         }

@@ -8,12 +8,12 @@ namespace Microsoft.Extensions.DependencyInjection;
 
 public static class ServiceCollectionExtension
 {
-    public static IServiceCollection AddAdncInfraRedis(this IServiceCollection services, IConfigurationSection redisSection, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
+    public static IServiceCollection AddRedisModule(this IServiceCollection services, IConfigurationSection redisSection, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
         ArgumentNullException.ThrowIfNull(redisSection, nameof(redisSection));
 
-        if (services.HasRegistered(nameof(AddAdncInfraRedis)))
+        if (services.HasRegistered(nameof(AddRedisModule)))
         {
             return services;
         }
@@ -52,7 +52,7 @@ public static class ServiceCollectionExtension
         return services;
     }
 
-    public static IServiceCollection AddAdncStackExchange(IServiceCollection services)
+    private static IServiceCollection AddAdncStackExchange(IServiceCollection services)
     {
         return
             services

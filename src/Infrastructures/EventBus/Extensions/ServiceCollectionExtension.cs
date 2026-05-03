@@ -13,23 +13,29 @@ namespace Microsoft.Extensions.DependencyInjection;
 
 public static class ServiceCollectionExtension
 {
-    public static IServiceCollection AddAdncInfraCap(this IServiceCollection services, IEnumerable<Type> capSubscribes, Action<CapOptions> setupAction, Action<IServiceCollection>? registrarAction = null, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
+    public static IServiceCollection AddCapModule(this IServiceCollection services, IEnumerable<ICapSubscribe> capSubscribes, Action<CapOptions> setupAction, Action<IServiceCollection>? registrarAction = null, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
         ArgumentNullException.ThrowIfNull(capSubscribes, nameof(capSubscribes));
         ArgumentNullException.ThrowIfNull(setupAction, nameof(setupAction));
 
-        return AddAdncInfraCap<DefaultCapFilter>(services, capSubscribes, setupAction, registrarAction, serviceLifetime);
+        return AddCapModule<DefaultCapFilter>(services, capSubscribes, setupAction, registrarAction, serviceLifetime);
     }
 
-    public static IServiceCollection AddAdncInfraCap<TSubscribeFilter>(this IServiceCollection services, IEnumerable<Type> capSubscribes, Action<CapOptions> setupAction, Action<IServiceCollection>? registrarAction = null, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
+    public static IServiceCollection AddCapModule<TSubscribeFilter>(this IServiceCollection services, IEnumerable<ICapSubscribe> capSubscribes, Action<CapOptions> setupAction, Action<IServiceCollection>? registrarAction = null, ServiceLifetime lifetime = ServiceLifetime.Scoped)
     where TSubscribeFilter : class, ISubscribeFilter
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
         ArgumentNullException.ThrowIfNull(capSubscribes, nameof(capSubscribes));
         ArgumentNullException.ThrowIfNull(setupAction, nameof(setupAction));
 
-        if (services.HasRegistered(nameof(AddAdncInfraCap)))
+        capSubscribes.ForEach(subScriber =>
+        {
+            var subScriberType = subScriber.GetType();
+            services.TryAdd(new ServiceDescriptor(subScriberType, subScriberType, lifetime));
+        });
+
+        if (services.HasRegistered(nameof(AddCapModule)))
         {
             return services;
         }
@@ -41,18 +47,6 @@ public static class ServiceCollectionExtension
             services.AddSkyApmExtensions().AddCap();
         }
 
-        foreach (var subScriber in capSubscribes)
-        {
-            if (subScriber.IsAssignableTo(typeof(ICapSubscribe)))
-            {
-                services.Add(new ServiceDescriptor(subScriber, subScriber, serviceLifetime));
-            }
-            else
-            {
-                throw new InvalidDataException("invalid data type");
-            }
-        }
-
         services
             .AddSingleton<IEventPublisher, CapPublisher>()
             .AddCap(setupAction)
@@ -61,13 +55,13 @@ public static class ServiceCollectionExtension
         return services;
     }
 
-    public static IServiceCollection AddAdncInfraRabbitMq(this IServiceCollection services, Assembly? assembly, IConfigurationSection rabitmqSection, string clientProvidedName, Action<IServiceCollection>? registrarAction = null)
+    public static IServiceCollection AddRabbitMqModule(this IServiceCollection services, Assembly? assembly, IConfigurationSection rabitmqSection, string clientProvidedName, Action<IServiceCollection>? registrarAction = null)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
         ArgumentNullException.ThrowIfNull(rabitmqSection, nameof(rabitmqSection));
         ArgumentNullException.ThrowIfNullOrWhiteSpace(clientProvidedName, nameof(clientProvidedName));
 
-        if (services.HasRegistered(nameof(AddAdncInfraRabbitMq)))
+        if (services.HasRegistered(nameof(AddRabbitMqModule)))
         {
             return services;
         }
@@ -97,7 +91,7 @@ public static class ServiceCollectionExtension
              .AddSingleton<RabbitMqProducer>();
     }
 
-    public static bool IsEnableSkyApm()
+    private static bool IsEnableSkyApm()
     {
         var env = Environment.GetEnvironmentVariable("ASPNETCORE_HOSTINGSTARTUPASSEMBLIES");
         if (string.IsNullOrWhiteSpace(env))
