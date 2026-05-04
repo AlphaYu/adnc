@@ -1,1 +1,0 @@
-location for entity config

@@ -1,8 +1,8 @@
-namespace Adnc.Demo.Ord.Domain.EntityConfig;
+namespace Adnc.Demo.Ord.Domain.Entities;
 
 public class EntityInfo : AbstractDomainEntityInfo
 {
-    protected override List<Assembly> GetEntityAssemblies() => [GetType().Assembly, typeof(EventTracker).Assembly];
+    protected override Assembly GetEntityAssembly() => typeof(EntityInfo).Assembly;
 
     protected override void SetTableName(ModelBuilder modelBuilder)
     {

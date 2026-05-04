@@ -2,7 +2,7 @@ namespace Adnc.Demo.Cust.Api.Repository;
 
 public class EntityInfo : AbstractEntityInfo
 {
-    protected override List<Assembly> GetEntityAssemblies() => [GetType().Assembly, typeof(EventTracker).Assembly];
+    protected override Assembly GetEntityAssembly() => typeof(EntityInfo).Assembly;
 
     protected override void SetTableName(ModelBuilder modelBuilder)
     {
