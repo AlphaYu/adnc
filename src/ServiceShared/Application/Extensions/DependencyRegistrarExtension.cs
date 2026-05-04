@@ -11,7 +11,7 @@ public static class DependencyRegistrarExtension
     /// default rest policies
     /// </summary>
     /// <returns></returns>
-    public static List<IAsyncPolicy<HttpResponseMessage>> GenerateDefaultRefitPolicies(this AbstractApplicationDependencyRegistrar _)
+    public static List<IAsyncPolicy<HttpResponseMessage>> GenerateDefaultRefitPolicies(this AbstractAppRegistrar _)
     {
         // Bulkhead policy
         //var bulkheadPolicy = Policy.BulkheadAsync<HttpResponseMessage>(10, 100);
@@ -88,12 +88,12 @@ public static class DependencyRegistrarExtension
     /// </summary>
     /// <param name="registrar"></param>
     /// <returns></returns>
-    public static List<IAsyncPolicy<HttpResponseMessage>> GenerateDefaultGrpcPolicies(this AbstractApplicationDependencyRegistrar registrar) =>
+    public static List<IAsyncPolicy<HttpResponseMessage>> GenerateDefaultGrpcPolicies(this AbstractAppRegistrar registrar) =>
         registrar.GenerateDefaultRefitPolicies();
 
-    public static bool IsDevelopment(this AbstractApplicationDependencyRegistrar _) => ASPNETCORE_ENVIRONMENT.EqualsIgnoreCase("Development");
+    public static bool IsDevelopment(this AbstractAppRegistrar _) => ASPNETCORE_ENVIRONMENT.EqualsIgnoreCase("Development");
 
-    public static string GetEnvShortName(this AbstractApplicationDependencyRegistrar _)
+    public static string GetEnvShortName(this AbstractAppRegistrar _)
     {
         return ASPNETCORE_ENVIRONMENT.ToLower() switch
         {
