@@ -70,18 +70,19 @@ public abstract partial class AbstractAppRegistrar
 
     private void AddAppService()
     {
-        var implTypes = ApplicationLayerAssembly.GetExportedTypes().Where(type => type.IsClass && type.IsNotAbstractClass(true) && type.IsAssignableTo(typeof(IAppService))).ToList();
+        Services.TryAddSingleton(new ProxyGenerator());
         var options = new ProxyGenerationOptions
         {
             Selector = new InterceptorSelector()
         };
+
+        var implTypes = ApplicationLayerAssembly.GetExportedTypes().Where(type => type.IsClass && type.IsNotAbstractClass(true) && type.IsAssignableTo(typeof(IAppService))).ToList();
         implTypes?.ForEach(implType =>
         {
             var allInterfaces = implType.GetAllInterfaces().ToList();
             var serviceType = allInterfaces.FirstOrDefault(x => x.IsAssignableTo(typeof(IAppService)));
             if (serviceType is not null)
             {
-                Services.TryAddSingleton(new ProxyGenerator());
                 Services.Add(new ServiceDescriptor(implType, implType, Lifetime));
                 Services.Add(new ServiceDescriptor(serviceType, sp =>
                 {
