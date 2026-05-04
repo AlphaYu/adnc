@@ -1,12 +1,13 @@
 using System.Reflection;
 using Castle.DynamicProxy;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Adnc.Infra.Repository.Interceptor.Castle;
 
 /// <summary>
 /// Unit of work interceptor
 /// </summary>
-public class UowAsyncInterceptor(IUnitOfWork unitOfWork) : IAsyncInterceptor
+public class UowAsyncInterceptor(IServiceProvider sp) : IAsyncInterceptor
 {
     /// <summary>
     /// Synchronous interceptor
@@ -62,6 +63,7 @@ public class UowAsyncInterceptor(IUnitOfWork unitOfWork) : IAsyncInterceptor
     /// <param name="attribute"></param>
     private void InternalInterceptSynchronous(IInvocation invocation, UnitOfWorkAttribute attribute)
     {
+        var unitOfWork = sp.GetRequiredService<IUnitOfWork>();
         try
         {
             unitOfWork.BeginTransaction(distributed: attribute.Distributed);
@@ -73,10 +75,6 @@ public class UowAsyncInterceptor(IUnitOfWork unitOfWork) : IAsyncInterceptor
             unitOfWork.Rollback();
             throw;
         }
-        finally
-        {
-            unitOfWork.Dispose();
-        }
     }
 
     /// <summary>
@@ -87,24 +85,19 @@ public class UowAsyncInterceptor(IUnitOfWork unitOfWork) : IAsyncInterceptor
     /// <returns></returns>
     private async Task InternalInterceptAsynchronous(IInvocation invocation, UnitOfWorkAttribute attribute)
     {
+        var unitOfWork = sp.GetRequiredService<IUnitOfWork>();
         try
         {
             unitOfWork.BeginTransaction(distributed: attribute.Distributed);
-
             invocation.Proceed();
             var task = (Task)invocation.ReturnValue;
             await task;
-
             await unitOfWork.CommitAsync();
         }
         catch (Exception)
         {
             await unitOfWork.RollbackAsync();
             throw;
-        }
-        finally
-        {
-            unitOfWork.Dispose();
         }
     }
 
@@ -118,15 +111,13 @@ public class UowAsyncInterceptor(IUnitOfWork unitOfWork) : IAsyncInterceptor
     private async Task<TResult> InternalInterceptAsynchronous<TResult>(IInvocation invocation, UnitOfWorkAttribute attribute)
     {
         TResult result;
-
+        var unitOfWork = sp.GetRequiredService<IUnitOfWork>();
         try
         {
             unitOfWork.BeginTransaction(distributed: attribute.Distributed);
-
             invocation.Proceed();
             var task = (Task<TResult>)invocation.ReturnValue;
             result = await task;
-
             await unitOfWork.CommitAsync();
         }
         catch (Exception)
@@ -134,11 +125,6 @@ public class UowAsyncInterceptor(IUnitOfWork unitOfWork) : IAsyncInterceptor
             await unitOfWork.RollbackAsync();
             throw;
         }
-        finally
-        {
-            unitOfWork.Dispose();
-        }
-
         return result;
     }
 
