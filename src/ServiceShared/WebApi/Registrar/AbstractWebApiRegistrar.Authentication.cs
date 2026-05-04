@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Adnc.Shared.WebApi.Registrar;
 
-public abstract partial class AbstractWebApiDependencyRegistrar
+public abstract partial class AbstractWebApiRegistrar
 {
     /// <summary>
     /// Registers authentication components.

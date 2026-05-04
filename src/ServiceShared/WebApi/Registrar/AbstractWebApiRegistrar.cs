@@ -6,9 +6,9 @@ namespace Adnc.Shared.WebApi.Registrar;
 /// <summary>
 /// WebApi dependency registrar
 /// </summary>
-public abstract partial class AbstractWebApiDependencyRegistrar
+public abstract partial class AbstractWebApiRegistrar
 {
-    public AbstractWebApiDependencyRegistrar(IServiceCollection services, IServiceInfo serviceInfo, IConfiguration configuration)
+    public AbstractWebApiRegistrar(IServiceCollection services, IServiceInfo serviceInfo, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services, $"{nameof(IServiceCollection)} is null.");
         ArgumentNullException.ThrowIfNull(serviceInfo, $"{nameof(IServiceInfo)} is null.");

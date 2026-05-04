@@ -4,7 +4,7 @@ using Adnc.Shared.WebApi.Middleware;
 
 namespace Adnc.Shared.WebApi.Registrar;
 
-public abstract partial class AbstractWebApiMiddlewareRegistrar(WebApplication app)
+public abstract partial class AbstractWebApiMiddleware(WebApplication app)
 {
     protected WebApplication App { get; init; } = app;
 

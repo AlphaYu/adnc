@@ -1,6 +1,6 @@
 namespace Adnc.Shared.WebApi.Registrar;
 
-public abstract partial class AbstractWebApiDependencyRegistrar
+public abstract partial class AbstractWebApiRegistrar
 {
     /// <summary>
     /// Registers the MiniProfiler component.

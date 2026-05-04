@@ -3,7 +3,7 @@ using Adnc.Shared.WebApi.Authorization.Handlers;
 
 namespace Adnc.Shared.WebApi.Registrar;
 
-public abstract partial class AbstractWebApiDependencyRegistrar
+public abstract partial class AbstractWebApiRegistrar
 {
     /// <summary>
     /// Registers authorization components.
