@@ -13,7 +13,7 @@ namespace Microsoft.Extensions.DependencyInjection;
 
 public static class ServiceCollectionExtension
 {
-    public static IServiceCollection AddRedisCachingModule(this IServiceCollection services, Assembly? assembly, IConfigurationSection redisSection, IConfigurationSection cachingSection, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
+    public static IServiceCollection AddRedisCachingModule(this IServiceCollection services, Assembly? assembly, IConfigurationSection redisSection, IConfigurationSection cachingSection, ServiceLifetime lifetime = ServiceLifetime.Scoped)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
         ArgumentNullException.ThrowIfNull(redisSection, nameof(redisSection));
@@ -59,8 +59,8 @@ public static class ServiceCollectionExtension
             .AddSingleton<ICacheProvider, DefaultCachingProvider>()
             .AddSingleton<ICachingKeyGenerator, DefaultCachingKeyGenerator>();
 
-        services.Add(new ServiceDescriptor(typeof(CachingInterceptor), typeof(CachingInterceptor), serviceLifetime));
-        services.Add(new ServiceDescriptor(typeof(CachingAsyncInterceptor), typeof(CachingAsyncInterceptor), serviceLifetime));
+        services.Add(new ServiceDescriptor(typeof(CachingInterceptor), typeof(CachingInterceptor), lifetime));
+        services.Add(new ServiceDescriptor(typeof(CachingAsyncInterceptor), typeof(CachingAsyncInterceptor), lifetime));
 
         return services;
     }

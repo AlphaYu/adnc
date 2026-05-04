@@ -13,13 +13,13 @@ namespace Microsoft.Extensions.DependencyInjection;
 
 public static class ServiceCollectionExtension
 {
-    public static IServiceCollection AddCapModule(this IServiceCollection services, IEnumerable<Type> capSubscribes, Action<CapOptions> setupAction, Action<IServiceCollection>? registrarAction = null, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
+    public static IServiceCollection AddCapModule(this IServiceCollection services, IEnumerable<Type> capSubscribes, Action<CapOptions> setupAction, Action<IServiceCollection>? registrarAction = null, ServiceLifetime lifetime = ServiceLifetime.Scoped)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
         ArgumentNullException.ThrowIfNull(capSubscribes, nameof(capSubscribes));
         ArgumentNullException.ThrowIfNull(setupAction, nameof(setupAction));
 
-        return AddCapModule<DefaultCapFilter>(services, capSubscribes, setupAction, registrarAction, serviceLifetime);
+        return AddCapModule<DefaultCapFilter>(services, capSubscribes, setupAction, registrarAction, lifetime);
     }
 
     public static IServiceCollection AddCapModule<TSubscribeFilter>(this IServiceCollection services, IEnumerable<Type> capSubscribes, Action<CapOptions> setupAction, Action<IServiceCollection>? registrarAction = null, ServiceLifetime lifetime = ServiceLifetime.Scoped)

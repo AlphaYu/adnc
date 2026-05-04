@@ -4,7 +4,7 @@ namespace Microsoft.Extensions.DependencyInjection;
 
 public static class ServiceCollectionExtension
 {
-    public static IServiceCollection AddIdGeneratorModule(this IServiceCollection services, IConfigurationSection redisSection, string name, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
+    public static IServiceCollection AddIdGeneratorModule(this IServiceCollection services, IConfigurationSection redisSection, string name, ServiceLifetime lifetime = ServiceLifetime.Scoped)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
         ArgumentNullException.ThrowIfNull(redisSection, nameof(redisSection));
@@ -17,7 +17,7 @@ public static class ServiceCollectionExtension
 
         //var workerNode = Activator.CreateInstance(typeof(WorkerNode), services) as WorkerNode;
         return services
-            .AddRedisModule(redisSection, serviceLifetime)
+            .AddRedisModule(redisSection, lifetime)
             .AddSingleton(provider => ActivatorUtilities.CreateInstance<WorkerNode>(provider, name))
             .AddHostedService<WorkerNodeHostedService>();
     }

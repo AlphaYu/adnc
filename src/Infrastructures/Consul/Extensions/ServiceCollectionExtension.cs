@@ -6,11 +6,11 @@ namespace Microsoft.Extensions.DependencyInjection;
 
 public static class ServiceCollectionExtension
 {
-    public static IServiceCollection AddConsulModule(this IServiceCollection services, Func<bool> conditionAction, IConfigurationSection consulSection, Action<ConsulClientConfiguration>? configOverride = null, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
+    public static IServiceCollection AddConsulModule(this IServiceCollection services, Func<bool> conditionAction, IConfigurationSection consulSection, Action<ConsulClientConfiguration>? configOverride = null, ServiceLifetime lifetime = ServiceLifetime.Scoped)
     {
         if (conditionAction())
         {
-            return services.AddConsulModule(consulSection, configOverride, serviceLifetime);
+            return services.AddConsulModule(consulSection, configOverride, lifetime);
         }
         return services;
     }
@@ -27,9 +27,9 @@ public static class ServiceCollectionExtension
 
         services
            .Configure<ConsulOptions>(consulSection)
-           .AddSingleton(provider =>
+           .AddSingleton(sp =>
            {
-               var configOptions = provider.GetRequiredService<IOptions<ConsulOptions>>();
+               var configOptions = sp.GetRequiredService<IOptions<ConsulOptions>>();
                return new ConsulClient(x =>
                {
                    if (configOverride is null)
