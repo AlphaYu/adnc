@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using Pomelo.EntityFrameworkCore.MySql.Infrastructure;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Adnc.Shared.Application.Registrar;
 
@@ -8,34 +9,21 @@ public abstract partial class AbstractApplicationDependencyRegistrar
     /// <summary>
     /// Registers the EF Core context and repositories.
     /// </summary>
-    protected virtual void AddEfCoreContext()
+    protected virtual void AddEfCoreModule()
     {
-        AddOperater(Services);
+        var connString = Configuration[NodeConsts.Mysql_ConnectionString] ?? throw new InvalidOperationException($"Configuration value '{NodeConsts.Mysql_ConnectionString}' is not set.");
 
-        var connectionString = Configuration[NodeConsts.Mysql_ConnectionString] ?? throw new ArgumentNullException($"connectionString is null");
-        var versionString = Configuration[NodeConsts.Mysql_ServerVersion] ?? "11.7.2";
-        var serverTypeString = Configuration[NodeConsts.Mysql_ServerType] ?? $"{nameof(ServerType.MariaDb)}";
-        var serverVersion = Enum.TryParse(serverTypeString, out ServerType serverType) ? ServerVersion.Create(new Version(versionString), serverType) : throw new ArgumentException($"serverTypeString is invalid: {serverTypeString}");
-        var migrationsAssemblyName = ServiceInfo.MigrationsAssemblyName;
-        var splittingBehavior = QuerySplittingBehavior.SplitQuery;
-        Services.AddAdncInfraEfCoreMySql(RepositoryOrDomainLayerAssembly, optionsBuilder =>
-         {
-             optionsBuilder.UseLowerCaseNamingConvention();
-             optionsBuilder.UseMySql(connectionString, serverVersion, mySqlOptions =>
-             {
-                 mySqlOptions
-                 .MinBatchSize(4)
-                 .MigrationsAssembly(migrationsAssemblyName)
-                 .UseQuerySplittingBehavior(splittingBehavior);
-             });
-         }, Lifetime);
+        AddOperater();
+
+        var moduleName = GetModuleName();
+        var dbAction = GetDbBuilderAction();
+        var mysqlAction = GetMysqlBuilderAction();
+        Services.AddEfCoreMySqlModule(moduleName, connString, RepositoryOrDomainLayerAssembly, dbAction, mysqlAction, Lifetime);
     }
 
-    protected void AddOperater(IServiceCollection services)
+    protected void AddOperater()
     {
-        ArgumentNullException.ThrowIfNull(services, nameof(services));
-
-        services.Add(new ServiceDescriptor(typeof(Operater), provider =>
+        Services.TryAdd(new ServiceDescriptor(typeof(Operater), provider =>
         {
             var userContext = provider.GetRequiredService<UserContext>();
             return new Operater
@@ -46,5 +34,70 @@ public abstract partial class AbstractApplicationDependencyRegistrar
             };
 
         }, Lifetime));
+    }
+
+    protected virtual Action<DbContextOptionsBuilder> GetDbBuilderAction()
+    {
+        return new Action<DbContextOptionsBuilder>(dbBuilder =>
+        {
+            dbBuilder.UseLowerCaseNamingConvention();
+        });
+    }
+
+    protected virtual Action<MySqlDbContextOptionsBuilder> GetMysqlBuilderAction()
+    {
+        var migratorProject = GetMigratorProject();
+        var migratorHistoryTable = GetMigratorHistoryTable();
+        return new Action<MySqlDbContextOptionsBuilder>(mySqlbuilder =>
+        {
+            mySqlbuilder
+                    .MinBatchSize(4)
+                    .MigrationsAssembly(migratorProject)
+                    .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+                    .MigrationsHistoryTable(migratorHistoryTable);
+        });
+    }
+
+    protected virtual Action<SqlServerDbContextOptionsBuilder> GetSqlServerBuilderAction()
+    {
+        var migratorProject = GetMigratorProject();
+        var migratorHistoryTable = GetMigratorHistoryTable();
+        return new Action<SqlServerDbContextOptionsBuilder>(sqlServerbuilder =>
+        {
+            sqlServerbuilder
+                    .MinBatchSize(4)
+                    .MigrationsAssembly(migratorProject)
+                    .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
+                    .MigrationsHistoryTable(migratorHistoryTable);
+        });
+    }
+
+    /// <summary>
+    /// Gets the name of the migrations project.
+    /// </summary>
+    /// <returns></returns>
+    protected virtual string GetMigratorProject() => RepositoryOrDomainLayerAssembly.GetName().Name ?? string.Empty;
+
+    /// <summary>
+    /// Gets the migrations historytable.
+    /// </summary>
+    /// <returns></returns>
+    /// <exception cref="ArgumentException"></exception>
+    protected virtual string GetMigratorHistoryTable()
+    {
+        var repositoryOrDomainAssemblyName = RepositoryOrDomainLayerAssembly.GetName().Name ?? string.Empty;
+        var parts = repositoryOrDomainAssemblyName.Split('.');
+        var suffix = parts.Length >= 2 ? parts[^2].ToLower() : throw new ArgumentException($"{nameof(RepositoryOrDomainLayerAssembly)} is invalid: {repositoryOrDomainAssemblyName}");
+        return $"__ef_history_{suffix}";
+    }
+
+    /// <summary>
+    /// Gets the module name based on the repository or domain layer assembly name.
+    /// </summary>
+    /// <returns></returns>
+    /// <exception cref="InvalidOperationException"></exception>
+    protected string GetModuleName()
+    {
+        return RepositoryOrDomainLayerAssembly.GetName().Name ?? throw new InvalidOperationException("Assembly name cannot be null.");
     }
 }

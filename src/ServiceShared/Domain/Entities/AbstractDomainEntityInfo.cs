@@ -2,12 +2,13 @@ namespace Adnc.Shared.Domain.Entities;
 
 public abstract class AbstractDomainEntityInfo : AbstractEntityInfo, IEntityInfo
 {
-    protected override List<Type> GetEntityTypes(IEnumerable<Assembly> assemblies)
+    protected override List<Type> GetEntityTypes(Assembly assembly)
     {
-        var typeList = assemblies.SelectMany(assembly => assembly.GetTypes()
-                                                  .Where(m => m.FullName != null
-                                                   && (typeof(AggregateRoot).IsAssignableFrom(m) || typeof(DomainEntity).IsAssignableFrom(m))
-                                                   && !m.IsAbstract)) ?? [];
-        return typeList.Append(typeof(EventTracker)).ToList();
+        var typeList = assembly.GetTypes()
+                                .Where(m => m.FullName != null
+                                         && (typeof(AggregateRoot).IsAssignableFrom(m) || typeof(DomainEntity).IsAssignableFrom(m) || typeof(EfEntity).IsAssignableFrom(m))
+                                         && !m.IsAbstract)
+                                .ToList();
+        return typeList;
     }
 }

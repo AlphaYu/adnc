@@ -10,10 +10,11 @@ public abstract partial class AbstractApplicationDependencyRegistrar
     /// <summary>
     /// Registers the CAP component for the event bus and eventual consistency (distributed transactions).
     /// </summary>
+    /// <param name="dbType"></param>
     /// <param name="subscribers"></param>
     /// <param name="failedThresholdCallback"></param>
     /// <exception cref="ArgumentNullException"></exception>
-    protected virtual void AddCapEventBus(IEnumerable<Type> subscribers, Action<FailedInfo>? failedThresholdCallback = null)
+    protected virtual void AddCapEventBus(DbTypes dbType, IEnumerable<Type> subscribers, Action<FailedInfo>? failedThresholdCallback = null)
     {
         ArgumentNullException.ThrowIfNull(subscribers, nameof(subscribers));
         Checker.Argument.ThrowIfNullOrCountLEZero(subscribers, nameof(subscribers));
@@ -23,15 +24,23 @@ public abstract partial class AbstractApplicationDependencyRegistrar
         var clientProvidedName = ServiceInfo.Id;
         var version = ServiceInfo.Version;
         var groupName = $"cap.{ServiceInfo.ShortName}.{this.GetEnvShortName()}";
-        Services.AddAdncInfraCap(subscribers, capOptions =>
+        Services.AddCapModule(subscribers, capOptions =>
         {
             SetCapBasicInfo(capOptions, version, groupName, failedThresholdCallback);
             SetCapRabbitMQInfo(capOptions, rabbitMQOptions, clientProvidedName);
-            SetCapMySqlInfo(capOptions, connectionString);
+            switch (dbType)
+            {
+                case DbTypes.MYSQL:
+                    SetCapMySqlInfo(capOptions, connectionString);
+                    break;
+                case DbTypes.SQLSERVER:
+                    SetCapSqlServerInfo(capOptions, connectionString);
+                    break;
+            }
         }, null, Lifetime);
     }
 
-    protected void SetCapRabbitMQInfo(CapOptions capOptions, RabbitMQOptions rabbitMQOptions, string clientProvidedName)
+    protected virtual void SetCapRabbitMQInfo(CapOptions capOptions, RabbitMQOptions rabbitMQOptions, string clientProvidedName)
     {
         capOptions.UseRabbitMQ(mqOptions =>
         {
@@ -47,12 +56,21 @@ public abstract partial class AbstractApplicationDependencyRegistrar
         });
     }
 
-    protected void SetCapMySqlInfo(CapOptions capOptions, string connectionString)
+    protected virtual void SetCapMySqlInfo(CapOptions capOptions, string connectionString)
     {
         capOptions.UseMySql(config =>
         {
             config.ConnectionString = connectionString;
             config.TableNamePrefix = "cap";
+        });
+    }
+
+    protected virtual void SetCapSqlServerInfo(CapOptions capOptions, string connectionString)
+    {
+        capOptions.UseSqlServer(config =>
+        {
+            config.ConnectionString = connectionString;
+            config.Schema = "cap";
         });
     }
 

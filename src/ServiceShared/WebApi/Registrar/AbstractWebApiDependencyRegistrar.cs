@@ -24,20 +24,20 @@ public abstract partial class AbstractWebApiDependencyRegistrar
     internal IServiceCollection Services { get; init; }
     internal IServiceInfo ServiceInfo { get; init; }
 
-    public abstract void AddAdncServices();
+    public abstract void AddAdnc();
 
     /// <summary>
     /// Registers common WebApi services.
     /// </summary>
-    public void AddWebApiDefaultServices()
-        => AddWebApiDefaultServices<BearerAuthenticationCacheProcessor, PermissionCacheHandler>();
+    public void AddWebApiDefault()
+        => AddWebApiDefault<BearerAuthenticationCacheProcessor, PermissionCacheHandler>();
 
     /// <summary>
     /// Registers common WebApi services.
     /// </summary>
     /// <typeparam name="TAuthenticationProcessor"><see cref="AbstractAuthenticationProcessor"/></typeparam>
     /// <typeparam name="TAuthorizationHandler"><see cref="AbstractPermissionHandler"/></typeparam>
-    public void AddWebApiDefaultServices<TAuthenticationProcessor, TAuthorizationHandler>()
+    public void AddWebApiDefault<TAuthenticationProcessor, TAuthorizationHandler>()
         where TAuthenticationProcessor : AbstractAuthenticationProcessor
         where TAuthorizationHandler : AbstractPermissionHandler
     {

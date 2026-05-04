@@ -1,6 +1,6 @@
 using Adnc.Infra.EventBus.Tracker;
 
-namespace Adnc.Shared.Application.Services.Trackers;
+namespace Adnc.Shared.Application.Trackers;
 
 public sealed class MessageTrackerFactory(IEnumerable<IMessageTracker> trackers)
 {
@@ -10,9 +10,9 @@ public sealed class MessageTrackerFactory(IEnumerable<IMessageTracker> trackers)
     {
         if (_trackers.IsNullOrEmpty())
         {
-            return new NullMessageTrackerService();
+            return new NullableTracker();
         }
 
-        return _trackers.FirstOrDefault(x => x.Kind == kind) ?? new NullMessageTrackerService();
+        return _trackers.FirstOrDefault(x => x.Kind == kind) ?? new NullableTracker();
     }
 }

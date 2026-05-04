@@ -12,7 +12,7 @@ public static class ServiceCollectionExtension
 
         var apiRegistrarType = serviceInfo.StartAssembly.ExportedTypes.Single(type => type.IsAssignableTo(typeof(AbstractWebApiDependencyRegistrar)) && type.IsNotAbstractClass(true));
         var apiRegistrar = (AbstractWebApiDependencyRegistrar?)Activator.CreateInstance(apiRegistrarType, services, serviceInfo, configuration) ?? throw new InvalidOperationException($"Unable to create an instance of {apiRegistrarType.FullName}");
-        apiRegistrar.AddAdncServices();
+        apiRegistrar.AddAdnc();
         return services;
     }
 }

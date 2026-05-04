@@ -1,7 +1,6 @@
 using Adnc.Infra.EventBus.Tracker;
-using Adnc.Infra.Repository.Interceptor.Castle;
 using Adnc.Shared.Application.Mapper.AutoMapper;
-using Adnc.Shared.Application.Services.Trackers;
+using Adnc.Shared.Application.Trackers;
 using Castle.DynamicProxy.Internal;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -27,9 +26,7 @@ public abstract partial class AbstractApplicationDependencyRegistrar
 
     public string Name => "application";
     protected abstract Assembly ApplicationLayerAssembly { get; }
-    //public abstract Assembly ContractsLayerAssembly { get; }
     protected abstract Assembly RepositoryOrDomainLayerAssembly { get; }
-    protected List<Type> DefaultInterceptorTypes => [typeof(OperateLogInterceptor), typeof(CachingInterceptor), typeof(UowInterceptor)];
     internal IServiceCollection Services { get; init; }
     internal IConfiguration Configuration { get; init; }
     internal IServiceInfo ServiceInfo { get; init; }
@@ -38,42 +35,46 @@ public abstract partial class AbstractApplicationDependencyRegistrar
     /// <summary>
     /// Registers all services.
     /// </summary>
-    public abstract void AddApplicationServices();
+    public abstract void AddApplication();
 
     /// <summary>
     /// Registers common adnc.application services.
     /// </summary>
-    protected void AddApplicaitonDefaultServices()
+    protected void AddApplicaitonDefault()
     {
-        Services.TryAddSingleton(ServiceInfo);
-
-        Services.TryAddSingleton(typeof(Lazy<>));
-        Services.Add(new ServiceDescriptor(typeof(UserContext), typeof(UserContext), Lifetime));
-
-        Services.Add(new ServiceDescriptor(typeof(IMessageTracker), typeof(DbMessageTrackerService), Lifetime));
-        Services.Add(new ServiceDescriptor(typeof(IMessageTracker), typeof(RedisMessageTrackerService), Lifetime));
-        Services.Add(new ServiceDescriptor(typeof(MessageTrackerFactory), typeof(MessageTrackerFactory), Lifetime));
-
-        Services.AddHostedService<Channels.LogConsumersHostedService>();
-
-        Services.Add(new ServiceDescriptor(typeof(OperateLogInterceptor), typeof(OperateLogInterceptor), Lifetime));
-        Services.Add(new ServiceDescriptor(typeof(OperateLogAsyncInterceptor), typeof(OperateLogAsyncInterceptor), Lifetime));
-
         var redisSection = Configuration.GetRequiredSection(NodeConsts.Redis);
         var cachingSection = Configuration.GetRequiredSection(NodeConsts.Caching);
-        var consulSection = Configuration.GetRequiredSection(NodeConsts.Consul);
-        Services
-            .AddSingleton<IObjectMapper, AutoMapperObject>()
-            .AddAutoMapper(cfg => { }, ApplicationLayerAssembly)
-            .AddValidatorsFromAssembly(ApplicationLayerAssembly, Lifetime)
-            .AddAdncInfraYitterIdGenerater(redisSection, ServiceInfo.ShortName.Split('-')[0], Lifetime)
-            .AddAdncInfraConsul(consulSection, null, Lifetime)
-            .AddAdncInfraRedisCaching(ApplicationLayerAssembly, redisSection, cachingSection, Lifetime)
-            .AddAdncInfraDapper(Lifetime);
+        var consulSection = Configuration.GetSection(NodeConsts.Consul);
+        var configType = Configuration.GetValue<string>(NodeConsts.ConfigurationType);
+        var registerType = Configuration.GetValue<string>(NodeConsts.RegisterType);
+        bool enableConsul() => configType == ConfigurationTypeConsts.Consul || registerType == RegisteredTypeConsts.Consul;
+        Services.AddIdGeneratorModule(redisSection, ServiceInfo.ShortName.Split('-')[0], Lifetime)
+                     .AddRedisCachingModule(ApplicationLayerAssembly, redisSection, cachingSection, Lifetime)
+                     .AddDapperModule(Lifetime)
+                     .AddConsulModule(enableConsul, consulSection, null, Lifetime);
 
-        AddEfCoreContext();
+        AddEfCoreModule();
 
+        Services.AddValidatorsFromAssembly(ApplicationLayerAssembly, Lifetime);
+        Services.AddAutoMapper(cfg => { }, ApplicationLayerAssembly);
+        Services.TryAddSingleton<IObjectMapper, AutoMapperObject>();
+        Services.TryAddSingleton(ServiceInfo);
+        Services.TryAddSingleton(typeof(Lazy<>));
+        Services.TryAdd(new ServiceDescriptor(typeof(UserContext), typeof(UserContext), Lifetime));
+        Services.TryAdd(new ServiceDescriptor(typeof(IMessageTracker<>), typeof(DbEFCoreTracker<>), Lifetime));
+        Services.AddHostedService<Channels.LogConsumersHostedService>();
+        Services.TryAdd(new ServiceDescriptor(typeof(OperateLogInterceptor), typeof(OperateLogInterceptor), Lifetime));
+        Services.TryAdd(new ServiceDescriptor(typeof(OperateLogAsyncInterceptor), typeof(OperateLogAsyncInterceptor), Lifetime));
+        AddAppService();
+    }
+
+    private void AddAppService()
+    {
         var implTypes = ApplicationLayerAssembly.GetExportedTypes().Where(type => type.IsClass && type.IsNotAbstractClass(true) && type.IsAssignableTo(typeof(IAppService))).ToList();
+        var options = new ProxyGenerationOptions
+        {
+            Selector = new InterceptorSelector()
+        };
         implTypes?.ForEach(implType =>
         {
             var allInterfaces = implType.GetAllInterfaces().ToList();
@@ -82,13 +83,13 @@ public abstract partial class AbstractApplicationDependencyRegistrar
             {
                 Services.TryAddSingleton(new ProxyGenerator());
                 Services.Add(new ServiceDescriptor(implType, implType, Lifetime));
-                Services.Add(new ServiceDescriptor(serviceType, provider =>
+                Services.Add(new ServiceDescriptor(serviceType, sp =>
                 {
                     var interfaceToProxy = serviceType;
-                    var target = provider.GetRequiredService(implType);
-                    var interceptors = DefaultInterceptorTypes.ConvertAll(interceptorType => provider.GetService(interceptorType) as IInterceptor).ToArray();
-                    var proxyGenerator = provider.GetRequiredService<ProxyGenerator>();
-                    var proxy = proxyGenerator.CreateInterfaceProxyWithTargetInterface(interfaceToProxy, target, interceptors);
+                    var target = sp.GetRequiredService(implType);
+                    var interceptors = InterceptorSelector.DefaultInterceptors.Select(type => sp.GetRequiredService(type) as IInterceptor).ToArray();
+                    var proxyGenerator = sp.GetRequiredService<ProxyGenerator>();
+                    var proxy = proxyGenerator.CreateInterfaceProxyWithTargetInterface(interfaceToProxy, target, options, interceptors);
                     return proxy;
                 }, Lifetime));
             }
