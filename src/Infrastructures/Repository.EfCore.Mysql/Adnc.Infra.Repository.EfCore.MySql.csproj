@@ -10,7 +10,8 @@
 	</ItemGroup>
 	<ItemGroup>
 		<PackageReference Include="Pomelo.EntityFrameworkCore.MySql"/>
-		<PackageReference Include="DotNetCore.CAP.MySql"/>
+    <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="DotNetCore.CAP.MySql"/>
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\Repository.EfCore\Adnc.Infra.Repository.EfCore.csproj" />

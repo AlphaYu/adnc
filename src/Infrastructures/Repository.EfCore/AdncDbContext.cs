@@ -1,6 +1,6 @@
 namespace Adnc.Infra.Repository.EfCore;
 
-public abstract class AdncDbContext(DbContextOptions options, IEntityInfo entityInfo, Operater operater) : DbContext(options)
+public class AdncDbContext(DbContextOptions options, IEntityInfo entityInfo, Operater operater) : DbContext(options)
 {
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -11,10 +11,7 @@ public abstract class AdncDbContext(DbContextOptions options, IEntityInfo entity
         return result;
     }
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        entityInfo.OnModelCreating(modelBuilder);
-    }
+    protected override void OnModelCreating(ModelBuilder modelBuilder) => entityInfo.OnModelCreating(modelBuilder);
 
     protected virtual void SetAuditFields()
     {

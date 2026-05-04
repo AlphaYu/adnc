@@ -3,9 +3,11 @@ using Microsoft.Extensions.Logging;
 namespace Adnc.Infra.Repository.EfCore.MySql.Transaction;
 
 public class MySqlUnitOfWork<TDbContext>(TDbContext context, ILogger<MySqlUnitOfWork<TDbContext>>? logger, ICapPublisher? publisher = null) : UnitOfWork<TDbContext>(context, logger)
-    where TDbContext : MySqlDbContext
+    where TDbContext : DbContext
 {
+    private readonly TDbContext _context = context;
     private readonly ICapPublisher? _publisher = publisher;
+    //private readonly ILogger<MySqlUnitOfWork<TDbContext>>? _logger = logger;
 
     protected override IDbContextTransaction GetDbContextTransaction(IsolationLevel isolationLevel = IsolationLevel.ReadCommitted, bool distributed = false)
     {
@@ -17,12 +19,12 @@ public class MySqlUnitOfWork<TDbContext>(TDbContext context, ILogger<MySqlUnitOf
             }
             else
             {
-                return AdncDbContext.Database.BeginTransaction(isolationLevel, _publisher, false);
+                return _context.Database.BeginTransaction(isolationLevel, _publisher, false);
             }
         }
         else
         {
-            return AdncDbContext.Database.BeginTransaction(isolationLevel);
+            return _context.Database.BeginTransaction(isolationLevel);
         }
     }
 }

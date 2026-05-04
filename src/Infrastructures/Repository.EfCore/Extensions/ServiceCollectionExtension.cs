@@ -1,6 +1,7 @@
 using System.Reflection;
 using Adnc.Infra.Repository;
 using Adnc.Infra.Repository.EfCore;
+using Adnc.Infra.Repository.EfCore.Repositories;
 using Adnc.Infra.Repository.Interceptor.Castle;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -8,58 +9,53 @@ namespace Microsoft.Extensions.DependencyInjection;
 
 public static class ServiceCollectionExtension
 {
-    public static IServiceCollection AddEntityInfo(this IServiceCollection services, Assembly? assembly)
+    public static IServiceCollection AddEntityInfo(this IServiceCollection services, string moduleName, Assembly assembly)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
+        ArgumentNullException.ThrowIfNullOrEmpty(moduleName, nameof(moduleName));
+        ArgumentNullException.ThrowIfNull(assembly, nameof(assembly));
 
-        if (services.HasRegistered(nameof(AddEntityInfo)))
+        var serviceType = typeof(IEntityInfo);
+        var implType = assembly.ExportedTypes.SingleOrDefault(m => serviceType.IsAssignableFrom(m) && m.IsNotAbstractClass(true) && m.IsClass);
+        if (implType is not null)
         {
-            return services;
+            services.TryAddKeyedSingleton(serviceType, moduleName, implType);
         }
-
-        if (assembly is not null)
+        else
         {
-            var serviceType = typeof(IEntityInfo);
-            var implType = assembly.ExportedTypes.SingleOrDefault(type => type.IsAssignableTo(serviceType) && type.IsNotAbstractClass(true));
-            if (implType is not null)
-            {
-                services.TryAdd(new ServiceDescriptor(serviceType, implType, ServiceLifetime.Singleton));
-            }
-            else
-            {
-                services.TryAdd(new ServiceDescriptor(serviceType, typeof(NullEntityInfo), ServiceLifetime.Singleton));
-            }
+            services.TryAddKeyedSingleton(serviceType, moduleName, typeof(NullEntityInfo));
         }
         return services;
     }
 
-    public static IServiceCollection AddUowInterceptor(this IServiceCollection services, ServiceLifetime serviceLifetime)
+    public static IServiceCollection AddUowInterceptor(this IServiceCollection services, ServiceLifetime lifetime)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
-        ArgumentNullException.ThrowIfNull(serviceLifetime, nameof(serviceLifetime));
+        ArgumentNullException.ThrowIfNull(lifetime, nameof(lifetime));
 
-        if (services.HasRegistered(nameof(AddUowInterceptor)))
-        {
-            return services;
-        }
-
-        services.TryAdd(new ServiceDescriptor(typeof(UowInterceptor), typeof(UowInterceptor), serviceLifetime));
-        services.TryAdd(new ServiceDescriptor(typeof(UowAsyncInterceptor), typeof(UowAsyncInterceptor), serviceLifetime));
+        services.TryAdd(new ServiceDescriptor(typeof(UowInterceptor), typeof(UowInterceptor), lifetime));
+        services.TryAdd(new ServiceDescriptor(typeof(UowAsyncInterceptor), typeof(UowAsyncInterceptor), lifetime));
         return services;
     }
 
-    public static IServiceCollection AddEfRepository(this IServiceCollection services, ServiceLifetime serviceLifetime)
+    public static IServiceCollection AddEfRepository(this IServiceCollection services, string moduleName, Assembly assembly, ServiceLifetime lifetime)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
-        ArgumentNullException.ThrowIfNull(serviceLifetime, nameof(serviceLifetime));
+        ArgumentNullException.ThrowIfNull(assembly, nameof(assembly));
+        ArgumentNullException.ThrowIfNullOrEmpty(moduleName, nameof(moduleName));
+        ArgumentNullException.ThrowIfNull(lifetime, nameof(lifetime));
 
-        if (services.HasRegistered(nameof(AddEfRepository)))
-        {
-            return services;
-        }
+        var entityTypes = assembly.GetExportedTypes()
+                       .Where(m => m.FullName != null && !m.IsAbstract && m.IsClass)
+                       .Where(m => typeof(EfEntity).IsAssignableFrom(m) || (m.IsSubclassOf(typeof(Entity)) && typeof(IEntity<long>).IsAssignableFrom(m)))
+                       .ToList();
 
-        services.TryAdd(new ServiceDescriptor(typeof(IEfRepository<>), typeof(EfRepository<>), serviceLifetime));
-        services.TryAdd(new ServiceDescriptor(typeof(IEfBasicRepository<>), typeof(EfBasicRepository<>), serviceLifetime));
+        entityTypes.ForEach(t => EntityModuleMap.Add(t, moduleName));
+
+        //services.TryAdd(new ServiceDescriptor(typeof(IEfRepository<>), typeof(EfRepository<>), lifetime));
+        //services.TryAdd(new ServiceDescriptor(typeof(IEfBasicRepository<>), typeof(EfBasicRepository<>), lifetime));
+        services.TryAdd(new ServiceDescriptor(typeof(IEfRepository<>), typeof(EfRepositoryForwarder<>), lifetime));
+        services.TryAdd(new ServiceDescriptor(typeof(IEfBasicRepository<>), typeof(EfBasicRepositoryForwarder<>), lifetime));
         return services;
     }
 }

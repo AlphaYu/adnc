@@ -1,4 +1,4 @@
-namespace Adnc.Infra.Repository.EfCore;
+namespace Adnc.Infra.Repository.EfCore.Repositories;
 
 /// <summary>
 /// Simple, basic EF repository — suitable for DDD development where entities must inherit AggregateRoot.

@@ -1,4 +1,4 @@
-namespace Adnc.Infra.Repository.EfCore;
+namespace Adnc.Infra.Repository.EfCore.Repositories;
 
 /// <summary>
 /// Abstract base class for EF repositories.
