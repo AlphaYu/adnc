@@ -14,33 +14,11 @@ public class InterceptorSelector : IInterceptorSelector
         var hasOperateLog = method.IsDefined(typeof(OperateLogAttribute), true);
         var hasCaching = method.IsDefined(typeof(CachingAbleAttribute), true) || method.IsDefined(typeof(CachingEvictAttribute), true) || method.IsDefined(typeof(CachingParamAttribute), true) || method.IsDefined(typeof(CachingInterceptorAttribute), true);
 
-        var newInterceptors = interceptors.Where(i => (IsUowInterceptor(i) && hasUnitOfWork)
-                                                                                || (IsOperateLogInterceptor(i) && hasOperateLog)
-                                                                                || (IsCachingInterceptor(i) && hasCaching))
-                                                                                .ToArray();
+        var newInterceptors = interceptors.Where(i => (i is UowInterceptor && hasUnitOfWork)
+                                                                                    || (i is OperateLogInterceptor && hasOperateLog)
+                                                                                    || (i is CachingInterceptor && hasCaching))
+                                                                                    .ToArray();
 
         return newInterceptors;
     }
-
-    private static bool IsUowInterceptor(IInterceptor interceptor)
-    {
-        var prefix = nameof(UowInterceptor).Substring(0, 3);
-        var type = interceptor.GetType();
-        return type.Name.StartsWith(prefix);
-    }
-
-    private static bool IsOperateLogInterceptor(IInterceptor interceptor)
-    {
-        var prefix = nameof(OperateLogInterceptor).Substring(0, 3);
-        var type = interceptor.GetType();
-        return type.Name.StartsWith(prefix);
-    }
-
-    private static bool IsCachingInterceptor(IInterceptor interceptor)
-    {
-        var prefix = nameof(CachingInterceptor).Substring(0, 3);
-        var type = interceptor.GetType();
-        return type.Name.StartsWith(prefix);
-    }
 }
-
