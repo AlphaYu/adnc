@@ -18,7 +18,7 @@ public abstract partial class AbstractWebApiDependencyRegistrar
         JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
         var jwtSection = Configuration.GetRequiredSection(NodeConsts.JWT);
-        var basicSection = Configuration.GetRequiredSection(NodeConsts.Basic);
+        var basicSection = Configuration.GetSection(NodeConsts.Basic);
         var jwtOptions = jwtSection.Get<JWTOptions>() ?? throw new InvalidDataException(nameof(jwtSection));
         Services
             .Configure<JWTOptions>(jwtSection)
@@ -79,7 +79,7 @@ public abstract partial class AbstractWebApiDependencyRegistrar
                     }
                 };
             })
-            .AddBasic(options => options.Events.OnTokenValidated = (context) =>
+            .AddBasic(basicSection.Exists, options => options.Events.OnTokenValidated = (context) =>
             {
                 var userContext = context.HttpContext.RequestServices.GetRequiredService<UserContext>();
                 var principal = context.Principal ?? throw new ArgumentNullException(nameof(context.Principal));

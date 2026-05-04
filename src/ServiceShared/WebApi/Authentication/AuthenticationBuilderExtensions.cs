@@ -11,6 +11,15 @@ public static class AuthenticationBuilderExtensions
         return builder.AddScheme<HybridSchemeOptions, HybridAuthenticationHandler>(HybridDefaults.AuthenticationScheme, HybridDefaults.AuthenticationScheme, configureOptions);
     }
 
+    public static AuthenticationBuilder AddBasic(this AuthenticationBuilder builder, Func<bool> conditionAction, Action<BasicSchemeOptions>? configureOptions = null)
+    {
+        if (conditionAction())
+        {
+            return builder.AddBasic(configureOptions);
+        }
+        return builder;
+    }
+
     public static AuthenticationBuilder AddBasic(this AuthenticationBuilder builder, Action<BasicSchemeOptions>? configureOptions = null)
     {
         builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IPostConfigureOptions<BasicSchemeOptions>, BasicPostConfigureOptions>());
