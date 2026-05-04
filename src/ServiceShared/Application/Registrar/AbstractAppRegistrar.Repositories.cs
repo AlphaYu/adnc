@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Adnc.Shared.Application.Registrar;
 
-public abstract partial class AbstractApplicationDependencyRegistrar
+public abstract partial class AbstractAppRegistrar
 {
     /// <summary>
     /// Registers the EF Core context and repositories.

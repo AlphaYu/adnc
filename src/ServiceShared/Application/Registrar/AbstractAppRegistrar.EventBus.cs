@@ -5,7 +5,7 @@ using DotNetCore.CAP.Messages;
 
 namespace Adnc.Shared.Application.Registrar;
 
-public abstract partial class AbstractApplicationDependencyRegistrar
+public abstract partial class AbstractAppRegistrar
 {
     /// <summary>
     /// Registers the CAP component for the event bus and eventual consistency (distributed transactions).

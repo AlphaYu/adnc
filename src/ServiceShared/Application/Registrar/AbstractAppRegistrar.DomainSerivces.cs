@@ -1,6 +1,6 @@
 namespace Adnc.Shared.Application.Registrar;
 
-public abstract partial class AbstractApplicationDependencyRegistrar
+public abstract partial class AbstractAppRegistrar
 {
     /// <summary>
     /// Registers domain services.

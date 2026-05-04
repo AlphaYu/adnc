@@ -12,7 +12,7 @@ using Refit;
 
 namespace Adnc.Shared.Application.Registrar;
 
-public abstract partial class AbstractApplicationDependencyRegistrar
+public abstract partial class AbstractAppRegistrar
 {
     private static bool _theFirstCalled = true;
 

@@ -9,9 +9,9 @@ namespace Adnc.Shared.Application.Registrar;
 /// <summary>
 /// Application dependency registrar
 /// </summary>
-public abstract partial class AbstractApplicationDependencyRegistrar
+public abstract partial class AbstractAppRegistrar
 {
-    public AbstractApplicationDependencyRegistrar(IServiceCollection services, IServiceInfo serviceInfo, IConfiguration configuration, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
+    public AbstractAppRegistrar(IServiceCollection services, IServiceInfo serviceInfo, IConfiguration configuration, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
     {
         ArgumentNullException.ThrowIfNull(services, $"{nameof(IServiceCollection)} is null.");
         ArgumentNullException.ThrowIfNull(serviceInfo, $"{nameof(IServiceInfo)} is null.");
