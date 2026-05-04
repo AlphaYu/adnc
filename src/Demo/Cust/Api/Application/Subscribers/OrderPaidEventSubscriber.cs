@@ -3,10 +3,8 @@ using Adnc.Infra.EventBus.Tracker;
 
 namespace Adnc.Demo.Cust.Api.Application.Subscribers;
 
-public sealed partial class OrderPaidEventSubscriber(IUnitOfWork unitOfWork, ILogger<OrderPaidEventSubscriber> logger, MessageTrackerFactory trackerFactory) : ICapSubscribe
+public sealed partial class OrderPaidEventSubscriber(IMessageTracker<EventTracker> tracker, IUnitOfWork unitOfWork, ILogger<OrderPaidEventSubscriber> logger) : ICapSubscribe
 {
-    private readonly IMessageTracker _tracker = trackerFactory.Create();
-
     /// <summary>
     /// Subscribe to payment events
     /// </summary>
@@ -19,7 +17,7 @@ public sealed partial class OrderPaidEventSubscriber(IUnitOfWork unitOfWork, ILo
 
         var eventId = eventDto.Id;
         var eventHandler = nameof(HandleOrderPaidEvent);
-        var hasProcessed = await _tracker.HasProcessedAsync(eventId, eventHandler);
+        var hasProcessed = await tracker.HasProcessedAsync(eventId, eventHandler);
         if (hasProcessed)
         {
             return;
@@ -35,7 +33,7 @@ public sealed partial class OrderPaidEventSubscriber(IUnitOfWork unitOfWork, ILo
             //
             logger.LogInformation("------Completed processing [{eventId}]------", eventId);
 
-            await _tracker.MarkAsProcessedAsync(eventId, eventHandler);
+            await tracker.MarkAsProcessedAsync(eventId, eventHandler);
 
             await unitOfWork.CommitAsync();
         }
@@ -43,10 +41,6 @@ public sealed partial class OrderPaidEventSubscriber(IUnitOfWork unitOfWork, ILo
         {
             await unitOfWork.RollbackAsync();
             throw new InvalidOperationException($"{eventHandler}-{eventId}", ex);
-        }
-        finally
-        {
-            unitOfWork.Dispose();
         }
     }
 }

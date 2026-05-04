@@ -3,10 +3,8 @@ using Adnc.Infra.EventBus.Tracker;
 
 namespace Adnc.Demo.Cust.Api.Application.Subscribers;
 
-public sealed partial class CustomerRechargedEventSubscriber(IUnitOfWork unitOfWork, IEfRepository<Finance> finaceRepo, IEfRepository<TransactionLog> transactionLogRepo, MessageTrackerFactory trackerFactory) : ICapSubscribe
+public sealed partial class CustomerRechargedEventSubscriber(IMessageTracker<EventTracker> tracker, IUnitOfWork unitOfWork, IEfRepository<Finance> finaceRepo, IEfRepository<TransactionLog> transactionLogRepo) : ICapSubscribe
 {
-    private readonly IMessageTracker _tracker = trackerFactory.Create();
-
     /// <summary>
     /// Subscribe to recharge events
     /// </summary>
@@ -19,7 +17,7 @@ public sealed partial class CustomerRechargedEventSubscriber(IUnitOfWork unitOfW
 
         var eventId = eventDto.Id;
         var eventHandler = nameof(HandleCustomerRechargedEvent);
-        var hasProcessed = await _tracker.HasProcessedAsync(eventId, eventHandler);
+        var hasProcessed = await tracker.HasProcessedAsync(eventId, eventHandler);
         if (hasProcessed)
         {
             return;
@@ -51,7 +49,7 @@ public sealed partial class CustomerRechargedEventSubscriber(IUnitOfWork unitOfW
             transLog.ChangedAmount = changedBalance;
             await transactionLogRepo.UpdateAsync(transLog);
 
-            await _tracker.MarkAsProcessedAsync(eventId, eventHandler);
+            await tracker.MarkAsProcessedAsync(eventId, eventHandler);
 
             await unitOfWork.CommitAsync();
         }
@@ -59,10 +57,6 @@ public sealed partial class CustomerRechargedEventSubscriber(IUnitOfWork unitOfW
         {
             await unitOfWork.RollbackAsync();
             throw new InvalidOperationException($"{eventHandler}-{eventId}", ex);
-        }
-        finally
-        {
-            unitOfWork.Dispose();
         }
     }
 }
