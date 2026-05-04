@@ -1,19 +1,19 @@
 using Adnc.Shared.WebApi.Registrar;
 
-namespace Adnc.Demo.Maint.Api;
+namespace Adnc.Demo.Ord.Api;
 
-public sealed class DependencyRegistrar(IServiceCollection services, IServiceInfo serviceInfo, IConfiguration configuration) : AbstractWebApiDependencyRegistrar(services, serviceInfo, configuration)
+public sealed class ApiRegistrar(IServiceCollection services, IServiceInfo serviceInfo, IConfiguration configuration) : AbstractWebApiRegistrar(services, serviceInfo, configuration)
 {
     private readonly IServiceCollection _services = services;
     private readonly IServiceInfo _serviceInfo = serviceInfo;
     private readonly IConfiguration _configuration = configuration;
 
-    public override void AddAdncServices()
+    public override void AddAdnc()
     {
-        var registrar = new Application.DependencyRegistrar(_services, _serviceInfo, _configuration);
-        registrar.AddApplicationServices();
+        var registrar = new Application.AppRegistrar(_services, _serviceInfo, _configuration);
+        registrar.AddApplication();
 
-        AddWebApiDefaultServices();
+        AddWebApiDefault();
 
         var mysqlSection = _configuration.GetRequiredSection(NodeConsts.Mysql);
         var redisSecton = _configuration.GetRequiredSection(NodeConsts.Redis);

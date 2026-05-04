@@ -1,8 +1,10 @@
+using Adnc.Demo.Maint.Repository.Entities;
+
 namespace Adnc.Demo.Maint.Repository;
 
 public class EntityInfo : AbstractEntityInfo
 {
-    protected override List<Assembly> GetEntityAssemblies() => [GetType().Assembly, typeof(EventTracker).Assembly];
+    protected override Assembly GetEntityAssembly() => typeof(EntityInfo).Assembly;
 
     protected override void SetTableName(ModelBuilder modelBuilder)
     {
