@@ -7,23 +7,13 @@ public class RedisTracker : IMessageTracker
 {
     public TrackerKind Kind => TrackerKind.Redis;
 
-    public async Task<bool> HasProcessedAsync(long eventId, string trackerName)
+    public async Task<bool> TryAcquireAsync(long eventId, string trackerName)
     {
-        return await Task.FromResult(false);
+        return await Task.FromResult(true);
     }
 
-    public async Task MarkAsProcessedAsync(long eventId, string trackerName)
+    public async Task<bool> TryAcquireAsync(IEvent eventModel)
     {
-        await Task.CompletedTask;
-    }
-
-    public async Task<bool> HasProcessedAsync(IEvent eventModel)
-    {
-        return await HasProcessedAsync(eventModel.Id, eventModel.EventTarget);
-    }
-
-    public async Task MarkAsProcessedAsync(IEvent eventModel)
-    {
-        await MarkAsProcessedAsync(eventModel.Id, eventModel.EventTarget);
+        return await TryAcquireAsync(eventModel.Id, eventModel.EventTarget);
     }
 }

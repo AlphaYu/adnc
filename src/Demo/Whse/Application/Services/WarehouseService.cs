@@ -98,6 +98,12 @@ public class WarehouseService(WarehouseManager warehouseManager, IEfBasicReposit
     public async Task BlockQtyAsync(OrderCreatedEvent eventDto, IMessageTracker tracker)
     {
         eventDto.TrimStringFields();
+        var acquired = await tracker.TryAcquireAsync(eventDto);
+        if (!acquired)
+        {
+            return;
+        }
+
         var blockQtyProductsInfo = eventDto.Products.ToDictionary(x => x.ProductId, x => x.Qty);
         var warehouses = await warehouseRepo.Where(x => blockQtyProductsInfo.Keys.Contains(x.ProductId), noTracking: false).ToListAsync();
         // var products = await productRepo.Where(x => blockQtyProductsInfo.Keys.Contains(x.Id)).ToListAsync();
@@ -108,7 +114,6 @@ public class WarehouseService(WarehouseManager warehouseManager, IEfBasicReposit
         if (result)
         {
             await warehouseRepo.UpdateRangeAsync(warehouses);
-            await tracker.MarkAsProcessedAsync(eventDto);
         }
     }
 }

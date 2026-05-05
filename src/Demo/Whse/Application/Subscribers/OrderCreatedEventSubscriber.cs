@@ -6,6 +6,8 @@ namespace Adnc.Demo.Whse.Application.Subscribers;
 
 public sealed class OrderCreatedEventSubscriber(IWarehouseService wareHouserSrv, IMessageTracker<EventTracker> tracker) : ICapSubscribe
 {
+    private const string TrackerName = "whse.order-created.v1";
+
     /// <summary>
     /// Subscribe to order creation events
     /// </summary>
@@ -14,11 +16,7 @@ public sealed class OrderCreatedEventSubscriber(IWarehouseService wareHouserSrv,
     [CapSubscribe(nameof(OrderCreatedEvent))]
     public async Task ProcessOrderCreatedEvent(OrderCreatedEvent eventDto)
     {
-        eventDto.EventTarget = MethodBase.GetCurrentMethod()?.GetMethodName() ?? string.Empty;
-        var hasProcessed = await tracker.HasProcessedAsync(eventDto);
-        if (!hasProcessed)
-        {
-            await wareHouserSrv.BlockQtyAsync(eventDto, tracker);
-        }
+        eventDto.EventTarget = TrackerName;
+        await wareHouserSrv.BlockQtyAsync(eventDto, tracker);
     }
 }

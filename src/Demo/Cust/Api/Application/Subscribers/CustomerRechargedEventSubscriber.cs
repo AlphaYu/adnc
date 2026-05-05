@@ -5,6 +5,8 @@ namespace Adnc.Demo.Cust.Api.Application.Subscribers;
 
 public sealed partial class CustomerRechargedEventSubscriber(IMessageTracker<EventTracker> tracker, IUnitOfWorkFactory unitOfWorkFactory, IEfRepository<Finance> finaceRepo, IEfRepository<TransactionLog> transactionLogRepo) : ICapSubscribe
 {
+    private const string TrackerName = "cust.customer-recharged.v1";
+
     /// <summary>
     /// Subscribe to recharge events
     /// </summary>
@@ -14,15 +16,9 @@ public sealed partial class CustomerRechargedEventSubscriber(IMessageTracker<Eve
     public async Task HandleCustomerRechargedEvent(CustomerRechargedEvent eventDto)
     {
         eventDto.TrimStringFields();
+        eventDto.EventTarget = TrackerName;
 
         var eventId = eventDto.Id;
-        var eventHandler = nameof(HandleCustomerRechargedEvent);
-        var hasProcessed = await tracker.HasProcessedAsync(eventId, eventHandler);
-        if (hasProcessed)
-        {
-            return;
-        }
-
         var transLog = await transactionLogRepo.FetchAsync(x => x.Id == eventDto.TransactionLogId, noTracking: false);
         if (transLog is null)
         {
@@ -35,10 +31,17 @@ public sealed partial class CustomerRechargedEventSubscriber(IMessageTracker<Eve
             return;
         }
 
-        var unitOfWork = unitOfWorkFactory.Create<Finance>();
+        var unitOfWork = unitOfWorkFactory.Create<EventTracker>();
         try
         {
             unitOfWork.BeginTransaction();
+
+            var acquired = await tracker.TryAcquireAsync(eventDto);
+            if (!acquired)
+            {
+                await unitOfWork.RollbackAsync();
+                return;
+            }
 
             var originalBalance = finance.Balance;
             var changedBalance = originalBalance + eventDto.Amount;
@@ -50,14 +53,12 @@ public sealed partial class CustomerRechargedEventSubscriber(IMessageTracker<Eve
             transLog.ChangedAmount = changedBalance;
             await transactionLogRepo.UpdateAsync(transLog);
 
-            await tracker.MarkAsProcessedAsync(eventId, eventHandler);
-
             await unitOfWork.CommitAsync();
         }
         catch (Exception ex)
         {
             await unitOfWork.RollbackAsync();
-            throw new InvalidOperationException($"{eventHandler}-{eventId}", ex);
+            throw new InvalidOperationException($"{TrackerName}-{eventId}", ex);
         }
     }
 }

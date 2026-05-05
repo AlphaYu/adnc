@@ -6,6 +6,8 @@ namespace Adnc.Demo.Ord.Application.EventSubscribers;
 
 public sealed class WarehouseQtyBlockedEventSubscriber(IOrderService orderSrv, IMessageTracker<EventTracker> tracker) : ICapSubscribe
 {
+    private const string TrackerName = "ord.warehouse-qty-blocked.v1";
+
     /// <summary>
     /// Subscribe to inventory reservation events
     /// </summary>
@@ -14,11 +16,7 @@ public sealed class WarehouseQtyBlockedEventSubscriber(IOrderService orderSrv, I
     [CapSubscribe(nameof(WarehouseQtyBlockedEvent))]
     public async Task ProcessWarehouseQtyBlockedEvent(WarehouseQtyBlockedEvent eventDto)
     {
-        eventDto.EventTarget = MethodBase.GetCurrentMethod()?.GetMethodName() ?? string.Empty;
-        var hasProcessed = await tracker.HasProcessedAsync(eventDto);
-        if (!hasProcessed)
-        {
-            await orderSrv.MarkCreatedStatusAsync(eventDto, tracker);
-        }
+        eventDto.EventTarget = TrackerName;
+        await orderSrv.MarkCreatedStatusAsync(eventDto, tracker);
     }
 }

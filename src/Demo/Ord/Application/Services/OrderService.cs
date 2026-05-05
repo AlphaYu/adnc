@@ -51,11 +51,16 @@ public class OrderService(IEfBasicRepository<Order> orderRepo, OrderManager orde
     public async Task MarkCreatedStatusAsync(Remote.Event.WarehouseQtyBlockedEvent eventDto, IMessageTracker tracker)
     {
         eventDto.TrimStringFields();
+        var acquired = await tracker.TryAcquireAsync(eventDto);
+        if (!acquired)
+        {
+            return;
+        }
+
         var order = await orderRepo.GetRequiredAsync(eventDto.OrderId);
         order.MarkCreatedStatus(eventDto.IsSuccess, eventDto.Remark);
 
         await orderRepo.UpdateAsync(order);
-        await tracker.MarkAsProcessedAsync(eventDto);
     }
 
     /// <summary>

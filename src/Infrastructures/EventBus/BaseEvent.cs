@@ -8,7 +8,7 @@ public interface IEvent
     public long Id { get; set; }
 
     /// <summary>
-    /// Method that handles the event
+    /// Stable consumer identifier for idempotent processing
     /// </summary>
     public string EventTarget { get; set; }
 }
@@ -42,7 +42,7 @@ public abstract class BaseEvent : IEvent
     public string EventSource { get; set; } = string.Empty;
 
     /// <summary>
-    /// Method that handles the event
+    /// Stable consumer identifier for idempotent processing
     /// </summary>
     public string EventTarget { get; set; } = string.Empty;
 }

@@ -5,6 +5,8 @@ namespace Adnc.Demo.Cust.Api.Application.Subscribers;
 
 public sealed partial class OrderPaidEventSubscriber(IMessageTracker<EventTracker> tracker, IUnitOfWorkFactory unitOfWorkFactory, ILogger<OrderPaidEventSubscriber> logger) : ICapSubscribe
 {
+    private const string TrackerName = "cust.order-paid.v1";
+
     /// <summary>
     /// Subscribe to payment events
     /// </summary>
@@ -14,19 +16,20 @@ public sealed partial class OrderPaidEventSubscriber(IMessageTracker<EventTracke
     public async Task HandleOrderPaidEvent(OrderPaidEvent eventDto)
     {
         eventDto.TrimStringFields();
+        eventDto.EventTarget = TrackerName;
 
         var eventId = eventDto.Id;
-        var eventHandler = nameof(HandleOrderPaidEvent);
-        var hasProcessed = await tracker.HasProcessedAsync(eventId, eventHandler);
-        if (hasProcessed)
-        {
-            return;
-        }
-
         var unitOfWork = unitOfWorkFactory.Create<EventTracker>();
         try
         {
             unitOfWork.BeginTransaction();
+
+            var acquired = await tracker.TryAcquireAsync(eventDto);
+            if (!acquired)
+            {
+                await unitOfWork.RollbackAsync();
+                return;
+            }
 
             logger.LogInformation("------Start processing [{eventId}]------", eventId);
             //TODO
@@ -34,14 +37,12 @@ public sealed partial class OrderPaidEventSubscriber(IMessageTracker<EventTracke
             //
             logger.LogInformation("------Completed processing [{eventId}]------", eventId);
 
-            await tracker.MarkAsProcessedAsync(eventId, eventHandler);
-
             await unitOfWork.CommitAsync();
         }
         catch (Exception ex)
         {
             await unitOfWork.RollbackAsync();
-            throw new InvalidOperationException($"{eventHandler}-{eventId}", ex);
+            throw new InvalidOperationException($"{TrackerName}-{eventId}", ex);
         }
     }
 }
