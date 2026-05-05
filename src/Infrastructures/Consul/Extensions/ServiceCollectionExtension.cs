@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
-file sealed class ConsulModuleMarker;
+sealed file class ConsulModuleMarker;
 
 public static class ServiceCollectionExtension
 {

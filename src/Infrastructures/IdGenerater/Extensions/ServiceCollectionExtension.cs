@@ -2,7 +2,7 @@ using Adnc.Infra.IdGenerater.Yitter;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
-file sealed class IdGeneratorModuleMarker;
+sealed file class IdGeneratorModuleMarker;
 
 public static class ServiceCollectionExtension
 {

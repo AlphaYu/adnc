@@ -1,14 +1,12 @@
 using System.Reflection;
 using Adnc.Infra.Repository.EfCore;
 using Adnc.Infra.Repository.EfCore.SqlServer.Transaction;
-using DotNetCore.CAP;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
-file sealed class EfCoreSqlServerModuleMarker;
+sealed file class EfCoreSqlServerModuleMarker;
 
 public static class ServiceCollectionExtension
 {
@@ -30,7 +28,7 @@ public static class ServiceCollectionExtension
         services.AddEfRepository(moduleName, assembly, lifetime);
         services.AddEntityInfo(moduleName, assembly);
 
-        var descriptor = ServiceDescriptor.DescribeKeyed(typeof(AdncDbContext), moduleName, (sp, key) =>
+        services.Add(ServiceDescriptor.DescribeKeyed(typeof(AdncDbContext), moduleName, (sp, key) =>
         {
             var entityInfo = sp.GetRequiredKeyedService<IEntityInfo>(key);
             var operater = sp.GetRequiredService<Operater>();
@@ -40,9 +38,8 @@ public static class ServiceCollectionExtension
             builder.UseSqlServer(connString, sqlServerAction);
 
             return new AdncDbContext(builder.Options, entityInfo, operater);
-        }, lifetime);
+        }, lifetime));
 
-        services.TryAdd(descriptor);
         services.Add(ServiceDescriptor.DescribeKeyed(typeof(IUnitOfWork), moduleName, (sp, key) =>
         {
             var dbContext = sp.GetRequiredKeyedService<AdncDbContext>(key);

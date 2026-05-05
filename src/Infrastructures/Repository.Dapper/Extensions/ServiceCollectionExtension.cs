@@ -3,7 +3,7 @@ using Adnc.Infra.Repository.Dapper.Internal;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
-file sealed class DapperModuleMarker;
+sealed file class DapperModuleMarker;
 
 public static class ServiceCollectionExtension
 {

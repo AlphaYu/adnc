@@ -12,10 +12,10 @@ using Refit;
 
 namespace Adnc.Shared.Application.Registrar;
 
+sealed file class RpcClientCommonMarker;
+
 public abstract partial class AbstractAppRegistrar
 {
-    private static bool _theFirstCalled = true;
-
     /// <summary>
     /// Registers REST services for synchronous communication across microservices.
     /// </summary>
@@ -146,15 +146,17 @@ public abstract partial class AbstractAppRegistrar
     /// <param name="rpcInfo"></param>
     private void AddRpcClientCommon(IServiceCollection services, RpcInfo rpcInfo)
     {
-        if (_theFirstCalled)
+        if (services.HasRegistrationMarker<RpcClientCommonMarker>())
         {
-            _theFirstCalled = false;
-            services.AddSingleton(rpcInfo);
-            services.Add(new ServiceDescriptor(typeof(CacheDelegatingHandler), typeof(CacheDelegatingHandler), Lifetime));
-            services.Add(new ServiceDescriptor(typeof(TokenDelegatingHandler), typeof(TokenDelegatingHandler), Lifetime));
-            services.AddSingleton<TokenFactory>();
-            services.AddSingleton<ITokenGenerator, BasicTokenGenerator>();
-            services.AddSingleton<ITokenGenerator, BearerTokenGenerator>();
+            return;
         }
+
+        services.AddRegistrationMarker<RpcClientCommonMarker>();
+        services.TryAddSingleton(rpcInfo);
+        services.TryAdd(new ServiceDescriptor(typeof(CacheDelegatingHandler), typeof(CacheDelegatingHandler), Lifetime));
+        services.TryAdd(new ServiceDescriptor(typeof(TokenDelegatingHandler), typeof(TokenDelegatingHandler), Lifetime));
+        services.TryAddSingleton<TokenFactory>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ITokenGenerator, BasicTokenGenerator>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ITokenGenerator, BearerTokenGenerator>());
     }
 }

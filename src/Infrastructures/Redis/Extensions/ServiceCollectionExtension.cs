@@ -6,7 +6,7 @@ using StackExchangeProvider = Adnc.Infra.Redis.Providers.StackExchange;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
-file sealed class RedisModuleMarker;
+sealed file class RedisModuleMarker;
 
 public static class ServiceCollectionExtension
 {
