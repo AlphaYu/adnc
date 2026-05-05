@@ -2,6 +2,7 @@ using Adnc.Infra.Redis;
 using Adnc.Infra.Redis.Configurations;
 using Adnc.Infra.Redis.Core;
 using Adnc.Infra.Redis.Core.Serialization;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using StackExchangeProvider = Adnc.Infra.Redis.Providers.StackExchange;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -24,7 +25,7 @@ public static class ServiceCollectionExtension
 
         var redisConfig = redisSection.Get<RedisOptions>() ?? throw new InvalidDataException("RedisOptions is null");
         services.Configure<RedisOptions>(redisSection);
-        services.AddSingleton(provider =>
+        services.AddSingleton<ISerializer>(provider =>
         {
             var serializerType = typeof(ISerializer);
             var scanedAssembly = typeof(ISerializer).Assembly;
@@ -58,11 +59,10 @@ public static class ServiceCollectionExtension
 
     private static IServiceCollection AddAdncStackExchange(IServiceCollection services)
     {
-        return
-            services
-            .AddSingleton<StackExchangeProvider.DefaultDatabaseProvider>()
-            .AddSingleton<StackExchangeProvider.DefaultRedisProvider>()
-            .AddSingleton<IRedisProvider>(x => x.GetRequiredService<StackExchangeProvider.DefaultRedisProvider>())
-            .AddSingleton<IDistributedLocker>(x => x.GetRequiredService<StackExchangeProvider.DefaultRedisProvider>());
+        services.AddSingleton<StackExchangeProvider.DefaultDatabaseProvider>();
+        services.AddSingleton<StackExchangeProvider.DefaultRedisProvider>();
+        services.AddSingleton<IRedisProvider>(provider => provider.GetRequiredService<StackExchangeProvider.DefaultRedisProvider>());
+        services.AddSingleton<IDistributedLocker>(provider => provider.GetRequiredService<StackExchangeProvider.DefaultRedisProvider>());
+        return services;
     }
 }

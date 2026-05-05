@@ -1,5 +1,6 @@
 using Adnc.Infra.Repository.Dapper;
 using Adnc.Infra.Repository.Dapper.Internal;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Microsoft.Extensions.DependencyInjection;
 

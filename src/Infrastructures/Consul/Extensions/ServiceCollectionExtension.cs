@@ -29,25 +29,24 @@ public static class ServiceCollectionExtension
 
         services.AddRegistrationMarker<ConsulModuleMarker>();
 
-        services
-           .Configure<ConsulOptions>(consulSection)
-           .AddSingleton(sp =>
-           {
-               var configOptions = sp.GetRequiredService<IOptions<ConsulOptions>>();
-               return new ConsulClient(x =>
-               {
-                   if (configOverride is null)
-                   {
-                       x.Address = new Uri(configOptions.Value.ConsulUrl);
-                       x.Token = configOptions.Value.Token;
-                   }
-                   else
-                   {
-                       configOverride.Invoke(x);
-                   }
-               });
-           })
-           .TryAdd(new ServiceDescriptor(typeof(ConsulDiscoverDelegatingHandler), typeof(ConsulDiscoverDelegatingHandler), lifetime));
+        services.Configure<ConsulOptions>(consulSection);
+        services.AddSingleton(sp =>
+        {
+            var configOptions = sp.GetRequiredService<IOptions<ConsulOptions>>();
+            return new ConsulClient(x =>
+            {
+                if (configOverride is null)
+                {
+                    x.Address = new Uri(configOptions.Value.ConsulUrl);
+                    x.Token = configOptions.Value.Token;
+                }
+                else
+                {
+                    configOverride.Invoke(x);
+                }
+            });
+        });
+        services.TryAdd(new ServiceDescriptor(typeof(ConsulDiscoverDelegatingHandler), typeof(ConsulDiscoverDelegatingHandler), lifetime));
 
         return services;
     }

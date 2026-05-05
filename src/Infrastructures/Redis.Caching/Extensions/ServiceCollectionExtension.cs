@@ -6,6 +6,7 @@ using Adnc.Infra.Redis.Caching.Core.Interceptor;
 using Adnc.Infra.Redis.Caching.Core.Interceptor.Castle;
 using Adnc.Infra.Redis.Caching.Core.Preheater;
 using Adnc.Infra.Redis.Caching.Provider;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using SkyApm;
 using SkyApm.Utilities.DependencyInjection;
 
@@ -48,23 +49,20 @@ public static class ServiceCollectionExtension
             var bloomFilterImpls = assembly.ExportedTypes.Where(type => type.IsAssignableTo(bloomFilterType) && type.IsNotAbstractClass(true)).ToList();
             if (bloomFilterImpls.IsNotNullOrEmpty())
             {
-                bloomFilterImpls.ForEach(implType => services.AddSingleton(bloomFilterType, implType));
-
-                services
-                    .AddSingleton<IBloomFilter, NullBloomFilter>()
-                    .AddSingleton<BloomFilterFactory>()
-                    .AddHostedService<BloomFilterHostedService>();
+                bloomFilterImpls.ForEach(implType => services.TryAddEnumerable(ServiceDescriptor.Singleton(bloomFilterType, implType)));
+                services.TryAddEnumerable(ServiceDescriptor.Singleton<IBloomFilter, NullBloomFilter>());
+                services.TryAddSingleton<BloomFilterFactory>();
+                services.AddHostedService<BloomFilterHostedService>();
             }
         }
 
-        services
-            .AddRedisModule(redisSection)
-            .Configure<CacheOptions>(cachingSection)
-            .AddSingleton<ICacheProvider, DefaultCachingProvider>()
-            .AddSingleton<ICachingKeyGenerator, DefaultCachingKeyGenerator>();
+        services.AddRedisModule(redisSection)
+                .Configure<CacheOptions>(cachingSection);
+        services.TryAddSingleton<ICacheProvider, DefaultCachingProvider>();
+        services.TryAddSingleton<ICachingKeyGenerator, DefaultCachingKeyGenerator>();
 
-        services.Add(new ServiceDescriptor(typeof(CachingInterceptor), typeof(CachingInterceptor), lifetime));
-        services.Add(new ServiceDescriptor(typeof(CachingAsyncInterceptor), typeof(CachingAsyncInterceptor), lifetime));
+        services.TryAdd(new ServiceDescriptor(typeof(CachingInterceptor), typeof(CachingInterceptor), lifetime));
+        services.TryAdd(new ServiceDescriptor(typeof(CachingAsyncInterceptor), typeof(CachingAsyncInterceptor), lifetime));
 
         return services;
     }

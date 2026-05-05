@@ -1,4 +1,5 @@
 using Adnc.Infra.IdGenerater.Yitter;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -20,9 +21,9 @@ public static class ServiceCollectionExtension
         services.AddRegistrationMarker<IdGeneratorModuleMarker>();
 
         //var workerNode = Activator.CreateInstance(typeof(WorkerNode), services) as WorkerNode;
-        return services
-            .AddRedisModule(redisSection, lifetime)
-            .AddSingleton(provider => ActivatorUtilities.CreateInstance<WorkerNode>(provider, name))
-            .AddHostedService<WorkerNodeHostedService>();
+        services.AddRedisModule(redisSection, lifetime);
+        services.TryAddSingleton(provider => ActivatorUtilities.CreateInstance<WorkerNode>(provider, name));
+        services.AddHostedService<WorkerNodeHostedService>();
+        return services;
     }
 }
