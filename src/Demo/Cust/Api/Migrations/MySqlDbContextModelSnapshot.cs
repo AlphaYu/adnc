@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Adnc.Demo.Cust.Api.Migrations
 {
-    [DbContext(typeof(MySqlDbContext))]
+    [DbContext(typeof(AdncDbContext))]
     partial class MySqlDbContextModelSnapshot : ModelSnapshot
     {
         protected override void BuildModel(ModelBuilder modelBuilder)

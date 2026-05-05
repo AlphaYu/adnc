@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Adnc.Demo.Cust.Api.Migrations
 {
-    [DbContext(typeof(MySqlDbContext))]
+    [DbContext(typeof(AdncDbContext))]
     [Migration("20250317152707_Init20250317")]
     partial class Init20250317
     {

@@ -3,7 +3,7 @@ using Adnc.Infra.EventBus.Tracker;
 
 namespace Adnc.Demo.Cust.Api.Application.Subscribers;
 
-public sealed partial class CustomerRechargedEventSubscriber(IMessageTracker<EventTracker> tracker, IUnitOfWork unitOfWork, IEfRepository<Finance> finaceRepo, IEfRepository<TransactionLog> transactionLogRepo) : ICapSubscribe
+public sealed partial class CustomerRechargedEventSubscriber(IMessageTracker<EventTracker> tracker, IUnitOfWorkFactory unitOfWorkFactory, IEfRepository<Finance> finaceRepo, IEfRepository<TransactionLog> transactionLogRepo) : ICapSubscribe
 {
     /// <summary>
     /// Subscribe to recharge events
@@ -35,6 +35,7 @@ public sealed partial class CustomerRechargedEventSubscriber(IMessageTracker<Eve
             return;
         }
 
+        var unitOfWork = unitOfWorkFactory.Create<Finance>();
         try
         {
             unitOfWork.BeginTransaction();

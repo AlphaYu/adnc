@@ -3,7 +3,7 @@ using Adnc.Infra.EventBus.Tracker;
 
 namespace Adnc.Demo.Cust.Api.Application.Subscribers;
 
-public sealed partial class OrderPaidEventSubscriber(IMessageTracker<EventTracker> tracker, IUnitOfWork unitOfWork, ILogger<OrderPaidEventSubscriber> logger) : ICapSubscribe
+public sealed partial class OrderPaidEventSubscriber(IMessageTracker<EventTracker> tracker, IUnitOfWorkFactory unitOfWorkFactory, ILogger<OrderPaidEventSubscriber> logger) : ICapSubscribe
 {
     /// <summary>
     /// Subscribe to payment events
@@ -23,6 +23,7 @@ public sealed partial class OrderPaidEventSubscriber(IMessageTracker<EventTracke
             return;
         }
 
+        var unitOfWork = unitOfWorkFactory.Create<EventTracker>();
         try
         {
             unitOfWork.BeginTransaction();

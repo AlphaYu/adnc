@@ -1,14 +1,31 @@
 using System.Reflection;
 using Castle.DynamicProxy;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Adnc.Infra.Repository.Interceptor.Castle;
 
 /// <summary>
 /// Unit of work interceptor
 /// </summary>
-public class UowAsyncInterceptor(IServiceProvider sp) : IAsyncInterceptor
+public class UowAsyncInterceptor : IAsyncInterceptor
 {
+    private readonly IUnitOfWorkFactory _unitOfWorkFactory;
+    private readonly string? _moduleName;
+
+    public UowAsyncInterceptor(IUnitOfWorkFactory unitOfWorkFactory)
+    {
+        ArgumentNullException.ThrowIfNull(unitOfWorkFactory);
+
+        _unitOfWorkFactory = unitOfWorkFactory;
+    }
+
+    public UowAsyncInterceptor(IUnitOfWorkFactory unitOfWorkFactory, string moduleName)
+        : this(unitOfWorkFactory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(moduleName);
+
+        _moduleName = moduleName;
+    }
+
     /// <summary>
     /// Synchronous interceptor
     /// </summary>
@@ -63,7 +80,7 @@ public class UowAsyncInterceptor(IServiceProvider sp) : IAsyncInterceptor
     /// <param name="attribute"></param>
     private void InternalInterceptSynchronous(IInvocation invocation, UnitOfWorkAttribute attribute)
     {
-        var unitOfWork = sp.GetRequiredService<IUnitOfWork>();
+        var unitOfWork = ResolveUnitOfWork();
         try
         {
             unitOfWork.BeginTransaction(distributed: attribute.Distributed);
@@ -85,7 +102,7 @@ public class UowAsyncInterceptor(IServiceProvider sp) : IAsyncInterceptor
     /// <returns></returns>
     private async Task InternalInterceptAsynchronous(IInvocation invocation, UnitOfWorkAttribute attribute)
     {
-        var unitOfWork = sp.GetRequiredService<IUnitOfWork>();
+        var unitOfWork = ResolveUnitOfWork();
         try
         {
             unitOfWork.BeginTransaction(distributed: attribute.Distributed);
@@ -111,7 +128,7 @@ public class UowAsyncInterceptor(IServiceProvider sp) : IAsyncInterceptor
     private async Task<TResult> InternalInterceptAsynchronous<TResult>(IInvocation invocation, UnitOfWorkAttribute attribute)
     {
         TResult result;
-        var unitOfWork = sp.GetRequiredService<IUnitOfWork>();
+        var unitOfWork = ResolveUnitOfWork();
         try
         {
             unitOfWork.BeginTransaction(distributed: attribute.Distributed);
@@ -166,4 +183,7 @@ public class UowAsyncInterceptor(IServiceProvider sp) : IAsyncInterceptor
         var attribute = methodInfo.GetCustomAttribute<UnitOfWorkAttribute>();
         return attribute;
     }
+
+    private IUnitOfWork ResolveUnitOfWork()
+        => _moduleName is null ? _unitOfWorkFactory.Create() : _unitOfWorkFactory.Create(_moduleName);
 }

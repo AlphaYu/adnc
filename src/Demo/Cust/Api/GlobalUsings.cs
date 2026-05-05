@@ -17,7 +17,7 @@ global using Adnc.Shared.Application.Contracts.ResultModels;
 global using Adnc.Shared.Application.Extensions;
 global using Adnc.Shared.Application.Registrar;
 global using Adnc.Shared.Application.Services;
-global using Adnc.Shared.Application.Services.Trackers;
+global using Adnc.Shared.Application.Trackers;
 global using Adnc.Shared.Repository.EfCoreEntities;
 global using Adnc.Shared.WebApi;
 global using Adnc.Shared.WebApi.Authorization;

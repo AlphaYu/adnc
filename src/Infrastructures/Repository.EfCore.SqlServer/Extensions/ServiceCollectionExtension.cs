@@ -1,7 +1,9 @@
 using System.Reflection;
 using Adnc.Infra.Repository.EfCore;
 using Adnc.Infra.Repository.EfCore.SqlServer.Transaction;
+using DotNetCore.CAP;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -19,7 +21,6 @@ public static class ServiceCollectionExtension
 
         if (!services.HasRegistered(nameof(AddEfCoreSqlServerModule)))
         {
-            services.TryAdd(new ServiceDescriptor(typeof(IUnitOfWork), typeof(SqlServerUnitOfWorkForwarder<AdncDbContext>), lifetime));
             services.AddUowInterceptor(lifetime);
         }
 
@@ -39,6 +40,13 @@ public static class ServiceCollectionExtension
         }, lifetime);
 
         services.TryAdd(descriptor);
+        services.Add(ServiceDescriptor.DescribeKeyed(typeof(IUnitOfWork), moduleName, (sp, key) =>
+        {
+            var dbContext = sp.GetRequiredKeyedService<AdncDbContext>(key);
+            var logger = sp.GetService<ILogger<SqlServerUnitOfWork<AdncDbContext>>>();
+            var publisher = sp.GetService<ICapPublisher>();
+            return new SqlServerUnitOfWork<AdncDbContext>(dbContext, logger, publisher);
+        }, lifetime));
         return services;
     }
 }

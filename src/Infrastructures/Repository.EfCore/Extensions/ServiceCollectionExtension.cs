@@ -2,6 +2,7 @@ using System.Reflection;
 using Adnc.Infra.Repository;
 using Adnc.Infra.Repository.EfCore;
 using Adnc.Infra.Repository.EfCore.Repositories;
+using Adnc.Infra.Repository.EfCore.Transaction;
 using Adnc.Infra.Repository.Interceptor.Castle;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -33,6 +34,8 @@ public static class ServiceCollectionExtension
         ArgumentNullException.ThrowIfNull(services, nameof(services));
         ArgumentNullException.ThrowIfNull(lifetime, nameof(lifetime));
 
+        services.TryAdd(new ServiceDescriptor(typeof(IUnitOfWorkFactory), typeof(EfCoreUnitOfWorkFactory), lifetime));
+        services.TryAdd(new ServiceDescriptor(typeof(IUnitOfWork), sp => sp.GetRequiredService<IUnitOfWorkFactory>().Create(), lifetime));
         services.TryAdd(new ServiceDescriptor(typeof(UowInterceptor), typeof(UowInterceptor), lifetime));
         services.TryAdd(new ServiceDescriptor(typeof(UowAsyncInterceptor), typeof(UowAsyncInterceptor), lifetime));
         return services;

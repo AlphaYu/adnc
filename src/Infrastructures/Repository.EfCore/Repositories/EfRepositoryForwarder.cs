@@ -10,7 +10,5 @@ public class EfRepositoryForwarder<TEntity> : EfRepository<TEntity> where TEntit
             sp.GetRequiredService<Operater>(),
             sp.GetService<IAdoQuerierRepository>()
          )
-    {
-        EntityModuleMap.CurrentModule = EntityModuleMap.Get(typeof(TEntity));
-    }
+    { }
 }

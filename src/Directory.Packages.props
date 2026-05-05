@@ -35,14 +35,12 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="8.0.13"/>
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.13"/>
     <PackageVersion Include="Pomelo.EntityFrameworkCore.MySql" Version="8.0.2"/>
-    <PackageVersion Include="MongoDB.EntityFrameworkCore" Version="8.2.3"/>
     <PackageVersion Include="EFCore.NamingConventions" Version="8.0.3"/>
     <!--Db Driver-->
     <PackageVersion Include="MySqlConnector" Version="2.3.7"/>
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="5.2.2"/>
     <PackageVersion Include="Oracle.ManagedDataAccess.Core" Version="23.7.0"/>
     <PackageVersion Include="Dapper" Version="2.1.66"/>
-    <PackageVersion Include="MongoDB.Driver" Version="3.1.0"/>
     <!--Other-->
     <PackageVersion Include="AutoMapper" Version="15.1.3"/>
     <PackageVersion Include="Consul" Version="1.7.14.7"/>
@@ -77,13 +75,11 @@
     <PackageVersion Include="AspNetCore.HealthChecks.UI.Client" Version="9.0.0"/>
     <PackageVersion Include="AspNetCore.HealthChecks.MySql" Version="9.0.0"/>
     <PackageVersion Include="AspNetCore.HealthChecks.SqlServer" Version="9.0.0"/>
-    <PackageVersion Include="AspNetCore.HealthChecks.MongoDb" Version="9.0.0"/>
     <PackageVersion Include="LiteX.HealthChecks.Redis" Version="3.0.0"/>
     <PackageVersion Include="prometheus-net.AspNetCore" Version="8.2.1"/>
     <PackageVersion Include="prometheus-net.DotNetRuntime" Version="4.4.1"/>
     <PackageVersion Include="NLog.Web.AspNetCore" Version="5.4.0"/>
     <PackageVersion Include="NLog.Targets.Loki" Version="2.2.0"/>
-    <PackageVersion Include="NLog.Mongo" Version="5.0.0"/>
     <PackageVersion Include="SkyAPM.Core" Version="2.2.0"/>
     <PackageVersion Include="SkyAPM.Abstractions" Version="2.2.0"/>
     <PackageVersion Include="SkyAPM.Agent.AspNetCore" Version="2.2.0"/>

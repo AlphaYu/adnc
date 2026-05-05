@@ -1,5 +1,6 @@
 using Adnc.Demo.Remote.Event;
 using Adnc.Infra.EventBus.Tracker;
+using Adnc.Shared.Application.Trackers;
 
 namespace Adnc.Demo.Whse.Application.Subscribers;
 

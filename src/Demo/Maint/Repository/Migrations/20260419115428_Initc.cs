@@ -36,7 +36,7 @@ public partial class Initc : Migration
         migrationBuilder.CreateIndex(
             name: "ix_maint_eventtracker_eventid_trackername",
             table: "maint_eventtracker",
-            columns: new[] { "eventid", "trackername" },
+            columns: ["eventid", "trackername"],
             unique: true);
     }
 

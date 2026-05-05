@@ -8,7 +8,5 @@ public class EfBasicRepositoryForwarder<TEntity> : EfBasicRepository<TEntity> wh
         : base(
             sp.GetRequiredKeyedService<AdncDbContext>(EntityModuleMap.Get(typeof(TEntity)))
          )
-    {
-        EntityModuleMap.CurrentModule = EntityModuleMap.Get(typeof(TEntity));
-    }
+    { }
 }
