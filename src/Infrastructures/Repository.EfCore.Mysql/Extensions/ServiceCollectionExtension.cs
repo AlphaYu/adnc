@@ -8,6 +8,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
+file sealed class EfCoreMySqlModuleMarker;
+
 public static class ServiceCollectionExtension
 {
     public static IServiceCollection AddEfCoreMySqlModule(this IServiceCollection services, string moduleName, string connString, Assembly assembly, Action<DbContextOptionsBuilder> dbAction, Action<MySqlDbContextOptionsBuilder> mysqlAction, ServiceLifetime lifetime = ServiceLifetime.Scoped)
@@ -19,8 +21,9 @@ public static class ServiceCollectionExtension
         ArgumentNullException.ThrowIfNull(dbAction);
         ArgumentNullException.ThrowIfNull(mysqlAction);
 
-        if (!services.HasRegistered(nameof(AddEfCoreMySqlModule)))
+        if (!services.HasRegistrationMarker<EfCoreMySqlModuleMarker>())
         {
+            services.AddRegistrationMarker<EfCoreMySqlModuleMarker>();
             services.AddUowInterceptor(lifetime);
         }
 

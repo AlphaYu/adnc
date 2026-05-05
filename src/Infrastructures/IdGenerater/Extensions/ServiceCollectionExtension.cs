@@ -2,6 +2,8 @@ using Adnc.Infra.IdGenerater.Yitter;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
+file sealed class IdGeneratorModuleMarker;
+
 public static class ServiceCollectionExtension
 {
     public static IServiceCollection AddIdGeneratorModule(this IServiceCollection services, IConfigurationSection redisSection, string name, ServiceLifetime lifetime = ServiceLifetime.Scoped)
@@ -10,10 +12,12 @@ public static class ServiceCollectionExtension
         ArgumentNullException.ThrowIfNull(redisSection, nameof(redisSection));
         ArgumentNullException.ThrowIfNullOrWhiteSpace(name, nameof(name));
 
-        if (services.HasRegistered(nameof(AddIdGeneratorModule)))
+        if (services.HasRegistrationMarker<IdGeneratorModuleMarker>())
         {
             return services;
         }
+
+        services.AddRegistrationMarker<IdGeneratorModuleMarker>();
 
         //var workerNode = Activator.CreateInstance(typeof(WorkerNode), services) as WorkerNode;
         return services

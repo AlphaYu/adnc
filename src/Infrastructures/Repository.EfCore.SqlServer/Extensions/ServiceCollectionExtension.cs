@@ -8,6 +8,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
+file sealed class EfCoreSqlServerModuleMarker;
+
 public static class ServiceCollectionExtension
 {
     public static IServiceCollection AddEfCoreSqlServerModule(this IServiceCollection services, string moduleName, string connString, Assembly assembly, Action<DbContextOptionsBuilder> dbAction, Action<SqlServerDbContextOptionsBuilder> sqlServerAction, ServiceLifetime lifetime = ServiceLifetime.Scoped)
@@ -19,8 +21,9 @@ public static class ServiceCollectionExtension
         ArgumentNullException.ThrowIfNull(dbAction);
         ArgumentNullException.ThrowIfNull(sqlServerAction);
 
-        if (!services.HasRegistered(nameof(AddEfCoreSqlServerModule)))
+        if (!services.HasRegistrationMarker<EfCoreSqlServerModuleMarker>())
         {
+            services.AddRegistrationMarker<EfCoreSqlServerModuleMarker>();
             services.AddUowInterceptor(lifetime);
         }
 

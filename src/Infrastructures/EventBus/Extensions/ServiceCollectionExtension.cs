@@ -11,6 +11,9 @@ using SkyApm.Utilities.DependencyInjection;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
+sealed file class CapModuleMarker;
+sealed file class RabbitMqModuleMarker;
+
 public static class ServiceCollectionExtension
 {
     public static IServiceCollection AddCapModule(this IServiceCollection services, IEnumerable<Type> capSubscribes, Action<CapOptions> setupAction, Action<IServiceCollection>? registrarAction = null, ServiceLifetime lifetime = ServiceLifetime.Scoped)
@@ -31,11 +34,12 @@ public static class ServiceCollectionExtension
 
         capSubscribes.ForEach(subScriber => services.TryAdd(new ServiceDescriptor(subScriber, subScriber, lifetime)));
 
-        if (services.HasRegistered(nameof(AddCapModule)))
+        if (services.HasRegistrationMarker<CapModuleMarker>())
         {
             return services;
         }
 
+        services.AddRegistrationMarker<CapModuleMarker>();
         registrarAction?.Invoke(services);
 
         if (IsEnableSkyApm())
@@ -57,11 +61,12 @@ public static class ServiceCollectionExtension
         ArgumentNullException.ThrowIfNull(rabitmqSection, nameof(rabitmqSection));
         ArgumentNullException.ThrowIfNullOrWhiteSpace(clientProvidedName, nameof(clientProvidedName));
 
-        if (services.HasRegistered(nameof(AddRabbitMqModule)))
+        if (services.HasRegistrationMarker<RabbitMqModuleMarker>())
         {
             return services;
         }
 
+        services.AddRegistrationMarker<RabbitMqModuleMarker>();
         registrarAction?.Invoke(services);
         services.Configure<RabbitMQOptions>(rabitmqSection);
 

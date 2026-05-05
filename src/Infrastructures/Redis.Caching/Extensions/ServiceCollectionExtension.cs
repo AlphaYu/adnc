@@ -11,6 +11,8 @@ using SkyApm.Utilities.DependencyInjection;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
+sealed file class RedisCachingModuleMarker;
+
 public static class ServiceCollectionExtension
 {
     public static IServiceCollection AddRedisCachingModule(this IServiceCollection services, Assembly? assembly, IConfigurationSection redisSection, IConfigurationSection cachingSection, ServiceLifetime lifetime = ServiceLifetime.Scoped)
@@ -19,10 +21,12 @@ public static class ServiceCollectionExtension
         ArgumentNullException.ThrowIfNull(redisSection, nameof(redisSection));
         ArgumentNullException.ThrowIfNull(cachingSection, nameof(cachingSection));
 
-        if (services.HasRegistered(nameof(AddRedisCachingModule)))
+        if (services.HasRegistrationMarker<RedisCachingModuleMarker>())
         {
             return services;
         }
+
+        services.AddRegistrationMarker<RedisCachingModuleMarker>();
 
         if (IsEnableSkyApm())
         {

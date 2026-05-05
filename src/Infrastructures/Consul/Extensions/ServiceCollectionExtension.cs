@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
+file sealed class ConsulModuleMarker;
+
 public static class ServiceCollectionExtension
 {
     public static IServiceCollection AddConsulModule(this IServiceCollection services, Func<bool> conditionAction, IConfigurationSection consulSection, Action<ConsulClientConfiguration>? configOverride = null, ServiceLifetime lifetime = ServiceLifetime.Scoped)
@@ -20,10 +22,12 @@ public static class ServiceCollectionExtension
         ArgumentNullException.ThrowIfNull(services, nameof(services));
         ArgumentNullException.ThrowIfNull(consulSection, nameof(consulSection));
 
-        if (services.HasRegistered(nameof(AddConsulModule)))
+        if (services.HasRegistrationMarker<ConsulModuleMarker>())
         {
             return services;
         }
+
+        services.AddRegistrationMarker<ConsulModuleMarker>();
 
         services
            .Configure<ConsulOptions>(consulSection)

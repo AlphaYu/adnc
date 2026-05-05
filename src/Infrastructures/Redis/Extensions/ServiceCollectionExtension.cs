@@ -6,6 +6,8 @@ using StackExchangeProvider = Adnc.Infra.Redis.Providers.StackExchange;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
+file sealed class RedisModuleMarker;
+
 public static class ServiceCollectionExtension
 {
     public static IServiceCollection AddRedisModule(this IServiceCollection services, IConfigurationSection redisSection, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
@@ -13,10 +15,12 @@ public static class ServiceCollectionExtension
         ArgumentNullException.ThrowIfNull(services, nameof(services));
         ArgumentNullException.ThrowIfNull(redisSection, nameof(redisSection));
 
-        if (services.HasRegistered(nameof(AddRedisModule)))
+        if (services.HasRegistrationMarker<RedisModuleMarker>())
         {
             return services;
         }
+
+        services.AddRegistrationMarker<RedisModuleMarker>();
 
         var redisConfig = redisSection.Get<RedisOptions>() ?? throw new InvalidDataException("RedisOptions is null");
         services.Configure<RedisOptions>(redisSection);
