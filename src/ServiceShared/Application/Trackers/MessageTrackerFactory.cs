@@ -2,6 +2,7 @@ using Adnc.Infra.EventBus.Tracker;
 
 namespace Adnc.Shared.Application.Trackers;
 
+[Obsolete($"use {nameof(IMessageTracker<object>)}/DbEFCoreTracker instead")]
 public sealed class MessageTrackerFactory(IEnumerable<IMessageTracker> trackers)
 {
     public IEnumerable<IMessageTracker> _trackers = trackers;
