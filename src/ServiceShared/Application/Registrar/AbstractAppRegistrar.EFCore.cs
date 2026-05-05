@@ -9,7 +9,7 @@ public abstract partial class AbstractAppRegistrar
     /// <summary>
     /// Registers the EF Core context and repositories.
     /// </summary>
-    protected virtual void AddEfCoreModule()
+    protected virtual void AddEFCoreModule()
     {
         var connString = Configuration[NodeConsts.Mysql_ConnectionString] ?? throw new InvalidOperationException($"Configuration value '{NodeConsts.Mysql_ConnectionString}' is not set.");
 

@@ -38,7 +38,7 @@ public sealed class AppRegistrar(IServiceCollection services, IServiceInfo servi
         AddCapEventBus(DbTypes.SQLSERVER, [typeof(OrderCreatedEventSubscriber)]);
     }
 
-    protected override void AddEfCoreModule()
+    protected override void AddEFCoreModule()
     {
         AddOperater();
 

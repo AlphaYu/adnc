@@ -54,7 +54,7 @@ public abstract partial class AbstractAppRegistrar
                      .AddDapperModule(Lifetime)
                      .AddConsulModule(enableConsul, consulSection, null, Lifetime);
 
-        AddEfCoreModule();
+        AddEFCoreModule();
 
         Services.AddValidatorsFromAssembly(ApplicationLayerAssembly, Lifetime);
         Services.AddAutoMapper(cfg => { }, ApplicationLayerAssembly);
@@ -63,7 +63,7 @@ public abstract partial class AbstractAppRegistrar
         Services.TryAddSingleton(typeof(Lazy<>));
         Services.TryAdd(new ServiceDescriptor(typeof(UserContext), typeof(UserContext), Lifetime));
         Services.TryAdd(new ServiceDescriptor(typeof(IMessageTracker<>), typeof(DbEFCoreTracker<>), Lifetime));
-        Services.AddHostedService<Channels.LogConsumersHostedService>();
+        Services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, Channels.LogConsumersHostedService>());
         Services.TryAdd(new ServiceDescriptor(typeof(OperateLogInterceptor), typeof(OperateLogInterceptor), Lifetime));
         Services.TryAdd(new ServiceDescriptor(typeof(OperateLogAsyncInterceptor), typeof(OperateLogAsyncInterceptor), Lifetime));
         AddAppService();

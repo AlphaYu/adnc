@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
 namespace Adnc.Shared.Application.Registrar;
 
 public abstract partial class AbstractAppRegistrar
@@ -12,7 +14,7 @@ public abstract partial class AbstractAppRegistrar
         var implTypes = RepositoryOrDomainLayerAssembly.ExportedTypes.Where(type => type.IsAssignableTo(serviceType) && type.IsNotAbstractClass(true)).ToList();
         implTypes?.ForEach(implType =>
         {
-            Services.Add(new ServiceDescriptor(implType, implType, Lifetime));
+            Services.TryAdd(new ServiceDescriptor(implType, implType, Lifetime));
         });
     }
 }
