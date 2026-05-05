@@ -1,5 +1,4 @@
 using Adnc.Infra.EventBus.Tracker;
-using Adnc.Infra.Repository.Interceptor.Castle;
 using Adnc.Shared.Application.Mapper.AutoMapper;
 using Adnc.Shared.Application.Trackers;
 using Castle.DynamicProxy.Internal;
@@ -72,7 +71,6 @@ public abstract partial class AbstractAppRegistrar
     private void AddAppService()
     {
         Services.TryAddSingleton(new ProxyGenerator());
-        var moduleName = GetModuleName();
         var options = new ProxyGenerationOptions
         {
             Selector = new InterceptorSelector()
@@ -90,30 +88,12 @@ public abstract partial class AbstractAppRegistrar
                 {
                     var interfaceToProxy = serviceType;
                     var target = sp.GetRequiredService(implType);
-                    var interceptors = CreateAppServiceInterceptors(sp, moduleName);
+                    var interceptors = InterceptorSelector.DefaultInterceptors.Select(type => sp.GetRequiredService(type) as IInterceptor).ToArray(); ;
                     var proxyGenerator = sp.GetRequiredService<ProxyGenerator>();
                     var proxy = proxyGenerator.CreateInterfaceProxyWithTargetInterface(interfaceToProxy, target, options, interceptors);
                     return proxy;
                 }, Lifetime));
             }
         });
-    }
-
-    private IInterceptor[] CreateAppServiceInterceptors(IServiceProvider serviceProvider, string moduleName)
-    {
-        return InterceptorSelector.DefaultInterceptors
-                                  .Select(type => ResolveAppServiceInterceptor(serviceProvider, type, moduleName))
-                                  .ToArray();
-    }
-
-    private IInterceptor ResolveAppServiceInterceptor(IServiceProvider serviceProvider, Type interceptorType, string moduleName)
-    {
-        if (interceptorType == typeof(UowInterceptor))
-        {
-            return new UowInterceptor(new UowAsyncInterceptor(serviceProvider.GetRequiredService<IUnitOfWorkFactory>(), moduleName));
-        }
-
-        return serviceProvider.GetRequiredService(interceptorType) as IInterceptor
-            ?? throw new InvalidOperationException($"{interceptorType.FullName} is not registered as {nameof(IInterceptor)}.");
     }
 }

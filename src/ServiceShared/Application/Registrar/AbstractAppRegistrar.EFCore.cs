@@ -15,10 +15,9 @@ public abstract partial class AbstractAppRegistrar
 
         AddOperater();
 
-        var moduleName = GetModuleName();
         var dbAction = GetDbBuilderAction();
         var mysqlAction = GetMysqlBuilderAction();
-        Services.AddEfCoreMySqlModule(moduleName, connString, RepositoryOrDomainLayerAssembly, dbAction, mysqlAction, Lifetime);
+        Services.AddEfCoreMySqlModule(connString, RepositoryOrDomainLayerAssembly, dbAction, mysqlAction, Lifetime);
     }
 
     protected void AddOperater()
@@ -89,15 +88,5 @@ public abstract partial class AbstractAppRegistrar
         var parts = repositoryOrDomainAssemblyName.Split('.');
         var suffix = parts.Length >= 2 ? parts[^2].ToLower() : throw new ArgumentException($"{nameof(RepositoryOrDomainLayerAssembly)} is invalid: {repositoryOrDomainAssemblyName}");
         return $"__ef_history_{suffix}";
-    }
-
-    /// <summary>
-    /// Gets the module name based on the repository or domain layer assembly name.
-    /// </summary>
-    /// <returns></returns>
-    /// <exception cref="InvalidOperationException"></exception>
-    protected string GetModuleName()
-    {
-        return RepositoryOrDomainLayerAssembly.GetName().Name ?? throw new InvalidOperationException("Assembly name cannot be null.");
     }
 }

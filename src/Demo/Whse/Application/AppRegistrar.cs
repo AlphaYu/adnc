@@ -42,10 +42,9 @@ public sealed class AppRegistrar(IServiceCollection services, IServiceInfo servi
     {
         AddOperater();
 
-        var moduleName = GetModuleName();
         var dbAction = GetDbBuilderAction();
         var sqlServerAction = GetSqlServerBuilderAction();
         var connString = _configuration[NodeConsts.SqlServer_ConnectionString] ?? throw new InvalidOperationException($"Configuration value '{NodeConsts.SqlServer_ConnectionString}' is not set.");
-        _services.AddEfCoreSqlServerModule(moduleName, connString, RepositoryOrDomainLayerAssembly, dbAction, sqlServerAction, _lifetime);
+        _services.AddEfCoreSqlServerModule(connString, RepositoryOrDomainLayerAssembly, dbAction, sqlServerAction, _lifetime);
     }
 }

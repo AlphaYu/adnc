@@ -6,26 +6,8 @@ namespace Adnc.Infra.Repository.Interceptor.Castle;
 /// <summary>
 /// Unit of work interceptor
 /// </summary>
-public class UowAsyncInterceptor : IAsyncInterceptor
+public class UowAsyncInterceptor(IUnitOfWork unitOfWork) : IAsyncInterceptor
 {
-    private readonly IUnitOfWorkFactory _unitOfWorkFactory;
-    private readonly string? _moduleName;
-
-    public UowAsyncInterceptor(IUnitOfWorkFactory unitOfWorkFactory)
-    {
-        ArgumentNullException.ThrowIfNull(unitOfWorkFactory);
-
-        _unitOfWorkFactory = unitOfWorkFactory;
-    }
-
-    public UowAsyncInterceptor(IUnitOfWorkFactory unitOfWorkFactory, string moduleName)
-        : this(unitOfWorkFactory)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(moduleName);
-
-        _moduleName = moduleName;
-    }
-
     /// <summary>
     /// Synchronous interceptor
     /// </summary>
@@ -80,7 +62,6 @@ public class UowAsyncInterceptor : IAsyncInterceptor
     /// <param name="attribute"></param>
     private void InternalInterceptSynchronous(IInvocation invocation, UnitOfWorkAttribute attribute)
     {
-        var unitOfWork = ResolveUnitOfWork();
         try
         {
             unitOfWork.BeginTransaction(distributed: attribute.Distributed);
@@ -102,7 +83,6 @@ public class UowAsyncInterceptor : IAsyncInterceptor
     /// <returns></returns>
     private async Task InternalInterceptAsynchronous(IInvocation invocation, UnitOfWorkAttribute attribute)
     {
-        var unitOfWork = ResolveUnitOfWork();
         try
         {
             unitOfWork.BeginTransaction(distributed: attribute.Distributed);
@@ -128,7 +108,6 @@ public class UowAsyncInterceptor : IAsyncInterceptor
     private async Task<TResult> InternalInterceptAsynchronous<TResult>(IInvocation invocation, UnitOfWorkAttribute attribute)
     {
         TResult result;
-        var unitOfWork = ResolveUnitOfWork();
         try
         {
             unitOfWork.BeginTransaction(distributed: attribute.Distributed);
@@ -184,6 +163,4 @@ public class UowAsyncInterceptor : IAsyncInterceptor
         return attribute;
     }
 
-    private IUnitOfWork ResolveUnitOfWork()
-        => _moduleName is null ? _unitOfWorkFactory.Create() : _unitOfWorkFactory.Create(_moduleName);
 }
