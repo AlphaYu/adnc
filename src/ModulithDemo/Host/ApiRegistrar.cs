@@ -1,3 +1,5 @@
+using Adnc.Infra.Repository.EfCore;
+
 namespace Adnc.Modulith.Host;
 
 public sealed class ApiRegistrar(IServiceCollection services, IServiceInfo serviceInfo, IConfiguration configuration) : AbstractWebApiRegistrar(services, serviceInfo, configuration)
@@ -8,11 +10,23 @@ public sealed class ApiRegistrar(IServiceCollection services, IServiceInfo servi
 
     public override void AddAdnc()
     {
+        _services.AddModulithEFCoreDbContext(_serviceInfo, _configuration);
         new global::Adnc.Modulith.Customer.Application.AppRegistrar(_services, _serviceInfo, _configuration).AddApplication();
         new global::Adnc.Modulith.Catalog.Application.AppRegistrar(_services, _serviceInfo, _configuration).AddApplication();
         new global::Adnc.Modulith.Ordering.Application.AppRegistrar(_services, _serviceInfo, _configuration).AddApplication();
 
         AddWebApiDefault();
-        _services.AddHealthChecks();
+
+        var mysqlSection = _configuration.GetRequiredSection(NodeConsts.Mysql);
+        var redisSecton = _configuration.GetRequiredSection(NodeConsts.Redis);
+        var rabbitSecton = _configuration.GetRequiredSection(NodeConsts.RabbitMq);
+        var clientProvidedName = _serviceInfo.Id;
+        _services.AddHealthChecks(checksBuilder =>
+        {
+            checksBuilder
+                    .AddMySql(mysqlSection)
+                    .AddRedis(redisSecton)
+                    .AddRabbitMQ(rabbitSecton, clientProvidedName);
+        });
     }
 }

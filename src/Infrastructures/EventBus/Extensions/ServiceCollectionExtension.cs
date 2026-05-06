@@ -39,7 +39,6 @@ public static class ServiceCollectionExtension
             return services;
         }
 
-        services.AddRegistrationMarker<CapModuleMarker>();
         registrarAction?.Invoke(services);
 
         if (IsEnableSkyApm())
@@ -66,7 +65,6 @@ public static class ServiceCollectionExtension
             return services;
         }
 
-        services.AddRegistrationMarker<RabbitMqModuleMarker>();
         registrarAction?.Invoke(services);
         services.Configure<RabbitMQOptions>(rabitmqSection);
 

@@ -9,7 +9,7 @@ public sealed class AppRegistrar(IServiceCollection services, IServiceInfo servi
 
     public override void AddApplication()
     {
-        AddApplicaitonModulith();
+        AddApplModulithDefault();
         AddCapEventBus(DbTypes.MYSQL, [typeof(Subscribers.OrderSubmittedEventSubscriber), typeof(Subscribers.CustomerBalanceRefundRequestedEventSubscriber)]);
     }
 }

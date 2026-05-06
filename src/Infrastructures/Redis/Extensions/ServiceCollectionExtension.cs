@@ -2,7 +2,6 @@ using Adnc.Infra.Redis;
 using Adnc.Infra.Redis.Configurations;
 using Adnc.Infra.Redis.Core;
 using Adnc.Infra.Redis.Core.Serialization;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using StackExchangeProvider = Adnc.Infra.Redis.Providers.StackExchange;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -20,8 +19,6 @@ public static class ServiceCollectionExtension
         {
             return services;
         }
-
-        services.AddRegistrationMarker<RedisModuleMarker>();
 
         var redisConfig = redisSection.Get<RedisOptions>() ?? throw new InvalidDataException("RedisOptions is null");
         services.Configure<RedisOptions>(redisSection);

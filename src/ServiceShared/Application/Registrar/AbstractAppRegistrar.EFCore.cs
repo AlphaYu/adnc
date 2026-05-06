@@ -16,7 +16,8 @@ public abstract partial class AbstractAppRegistrar
         AddOperater();
 
         var dbAction = GetDbBuilderAction();
-        var mysqlAction = GetMysqlBuilderAction();
+        var migratorProject = GetMigratorProject();
+        var mysqlAction = GetMysqlBuilderAction(migratorProject);
         Services.AddEfCoreMySqlModule(connString, RepositoryOrDomainLayerAssembly, dbAction, mysqlAction, Lifetime);
     }
 
@@ -35,7 +36,7 @@ public abstract partial class AbstractAppRegistrar
         }, Lifetime));
     }
 
-    protected virtual Action<DbContextOptionsBuilder> GetDbBuilderAction()
+    protected Action<DbContextOptionsBuilder> GetDbBuilderAction()
     {
         return new Action<DbContextOptionsBuilder>(dbBuilder =>
         {
@@ -43,31 +44,26 @@ public abstract partial class AbstractAppRegistrar
         });
     }
 
-    protected virtual Action<MySqlDbContextOptionsBuilder> GetMysqlBuilderAction()
+    protected Action<MySqlDbContextOptionsBuilder> GetMysqlBuilderAction(string migratorProject)
     {
-        var migratorProject = GetMigratorProject();
-        var migratorHistoryTable = GetMigratorHistoryTable();
         return new Action<MySqlDbContextOptionsBuilder>(mySqlbuilder =>
         {
             mySqlbuilder
                     .MinBatchSize(4)
                     .MigrationsAssembly(migratorProject)
-                    .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
-                    .MigrationsHistoryTable(migratorHistoryTable);
+                    .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
         });
     }
 
-    protected virtual Action<SqlServerDbContextOptionsBuilder> GetSqlServerBuilderAction()
+    protected Action<SqlServerDbContextOptionsBuilder> GetSqlServerBuilderAction()
     {
         var migratorProject = GetMigratorProject();
-        var migratorHistoryTable = GetMigratorHistoryTable();
         return new Action<SqlServerDbContextOptionsBuilder>(sqlServerbuilder =>
         {
             sqlServerbuilder
                     .MinBatchSize(4)
                     .MigrationsAssembly(migratorProject)
-                    .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
-                    .MigrationsHistoryTable(migratorHistoryTable);
+                    .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
         });
     }
 
@@ -76,17 +72,4 @@ public abstract partial class AbstractAppRegistrar
     /// </summary>
     /// <returns></returns>
     protected virtual string GetMigratorProject() => RepositoryOrDomainLayerAssembly.GetName().Name ?? string.Empty;
-
-    /// <summary>
-    /// Gets the migrations historytable.
-    /// </summary>
-    /// <returns></returns>
-    /// <exception cref="ArgumentException"></exception>
-    protected virtual string GetMigratorHistoryTable()
-    {
-        var repositoryOrDomainAssemblyName = RepositoryOrDomainLayerAssembly.GetName().Name ?? string.Empty;
-        var parts = repositoryOrDomainAssemblyName.Split('.');
-        var suffix = parts.Length >= 2 ? parts[^2].ToLower() : throw new ArgumentException($"{nameof(RepositoryOrDomainLayerAssembly)} is invalid: {repositoryOrDomainAssemblyName}");
-        return $"__ef_history_{suffix}";
-    }
 }

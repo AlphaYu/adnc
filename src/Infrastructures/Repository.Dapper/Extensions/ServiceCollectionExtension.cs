@@ -1,6 +1,5 @@
 using Adnc.Infra.Repository.Dapper;
 using Adnc.Infra.Repository.Dapper.Internal;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -16,8 +15,6 @@ public static class ServiceCollectionExtension
         {
             return services;
         }
-
-        services.AddRegistrationMarker<DapperModuleMarker>();
 
         services.Add(new ServiceDescriptor(typeof(IAdoExecuterWithQuerierRepository), typeof(DapperRepository), lifetime));
         services.Add(new ServiceDescriptor(typeof(IAdoExecuterRepository), typeof(DapperRepository), lifetime));

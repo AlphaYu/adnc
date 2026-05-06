@@ -27,8 +27,6 @@ public static class ServiceCollectionExtension
             return services;
         }
 
-        services.AddRegistrationMarker<ConsulModuleMarker>();
-
         services.Configure<ConsulOptions>(consulSection);
         services.AddSingleton(sp =>
         {

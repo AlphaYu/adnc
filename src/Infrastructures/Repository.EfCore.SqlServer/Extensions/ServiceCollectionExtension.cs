@@ -10,10 +10,9 @@ sealed file class EfCoreSqlServerModuleMarker;
 
 public static class ServiceCollectionExtension
 {
-    public static IServiceCollection AddEfCoreSqlServerModule(this IServiceCollection services, string connString, Assembly assembly, Action<DbContextOptionsBuilder> dbAction, Action<SqlServerDbContextOptionsBuilder> sqlServerAction, ServiceLifetime lifetime = ServiceLifetime.Scoped)
+    public static IServiceCollection AddEfCoreSqlServerInfrastructure(this IServiceCollection services, string connString, Action<DbContextOptionsBuilder> dbAction, Action<SqlServerDbContextOptionsBuilder> sqlServerAction, ServiceLifetime lifetime = ServiceLifetime.Scoped)
     {
         ArgumentNullException.ThrowIfNullOrEmpty(connString);
-        ArgumentNullException.ThrowIfNull(assembly);
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(dbAction);
         ArgumentNullException.ThrowIfNull(sqlServerAction);
@@ -40,6 +39,18 @@ public static class ServiceCollectionExtension
             services.TryAdd(new ServiceDescriptor(typeof(IUnitOfWork), typeof(SqlServerUnitOfWork<AdncDbContext>), lifetime));
         }
 
+        return services;
+    }
+
+    public static IServiceCollection AddEfCoreSqlServerModule(this IServiceCollection services, string connString, Assembly assembly, Action<DbContextOptionsBuilder> dbAction, Action<SqlServerDbContextOptionsBuilder> sqlServerAction, ServiceLifetime lifetime = ServiceLifetime.Scoped)
+    {
+        ArgumentNullException.ThrowIfNullOrEmpty(connString);
+        ArgumentNullException.ThrowIfNull(assembly);
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(dbAction);
+        ArgumentNullException.ThrowIfNull(sqlServerAction);
+
+        services.AddEfCoreSqlServerInfrastructure(connString, dbAction, sqlServerAction, lifetime);
         services.AddEfRepository(assembly, lifetime);
         services.AddEntityInfo(assembly);
         return services;

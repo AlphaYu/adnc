@@ -151,7 +151,6 @@ public abstract partial class AbstractAppRegistrar
             return;
         }
 
-        services.AddRegistrationMarker<RpcClientCommonMarker>();
         services.TryAddSingleton(rpcInfo);
         services.TryAdd(new ServiceDescriptor(typeof(CacheDelegatingHandler), typeof(CacheDelegatingHandler), Lifetime));
         services.TryAdd(new ServiceDescriptor(typeof(TokenDelegatingHandler), typeof(TokenDelegatingHandler), Lifetime));

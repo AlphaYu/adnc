@@ -18,8 +18,6 @@ public static class ServiceCollectionExtension
             return services;
         }
 
-        services.AddRegistrationMarker<IdGeneratorModuleMarker>();
-
         //var workerNode = Activator.CreateInstance(typeof(WorkerNode), services) as WorkerNode;
         services.AddRedisModule(redisSection, lifetime);
         services.TryAddSingleton(provider => ActivatorUtilities.CreateInstance<WorkerNode>(provider, name));

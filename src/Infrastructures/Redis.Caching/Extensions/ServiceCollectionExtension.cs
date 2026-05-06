@@ -27,8 +27,6 @@ public static class ServiceCollectionExtension
             return services;
         }
 
-        services.AddRegistrationMarker<RedisCachingModuleMarker>();
-
         if (IsEnableSkyApm())
         {
             services.AddSkyApmExtensions().Services.AddSingleton<ITracingDiagnosticProcessor, CacheTracingDiagnosticProcessor>();

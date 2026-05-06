@@ -2,7 +2,6 @@ using System.Reflection;
 using Adnc.Infra.Repository;
 using Adnc.Infra.Repository.EfCore;
 using Adnc.Infra.Repository.EfCore.Repositories;
-using Adnc.Infra.Repository.EfCore.Transaction;
 using Adnc.Infra.Repository.Interceptor.Castle;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

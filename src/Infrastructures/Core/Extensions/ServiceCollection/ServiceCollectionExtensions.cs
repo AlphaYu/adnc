@@ -6,13 +6,13 @@ public static partial class ServiceCollectionExtensions
 {
     public static bool HasRegistrationMarker<TMarker>(this IServiceCollection services)
         where TMarker : class
-        => services.Any(d => d.ServiceType == typeof(TMarker));
-
-    public static IServiceCollection AddRegistrationMarker<TMarker>(this IServiceCollection services)
-        where TMarker : class
     {
-        services.TryAddSingleton<TMarker>();
-        return services;
+        var exists = services.Any(d => d.ServiceType == typeof(TMarker));
+        if (!exists)
+        {
+            services.TryAddSingleton<TMarker>();
+        }
+        return exists;
     }
 
     public static IServiceCollection ReplaceConfiguration(this IServiceCollection services, IConfiguration configuration)

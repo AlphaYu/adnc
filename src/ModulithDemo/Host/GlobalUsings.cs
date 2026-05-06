@@ -5,6 +5,7 @@ global using Adnc.Modulith.Customer.Application.Contracts.Interfaces;
 global using Adnc.Modulith.Ordering.Application.Contracts.Dtos;
 global using Adnc.Modulith.Ordering.Application.Contracts.Interfaces;
 global using Adnc.Shared;
+global using Adnc.Shared.Application.Registrar;
 global using Adnc.Shared.Application.Contracts.Dtos;
 global using Adnc.Shared.WebApi;
 global using Adnc.Shared.WebApi.Registrar;
