@@ -19,11 +19,11 @@ public static class ServiceCollectionExtension
         var implType = assembly.ExportedTypes.SingleOrDefault(m => serviceType.IsAssignableFrom(m) && m.IsNotAbstractClass(true) && m.IsClass);
         if (implType is not null)
         {
-            services.TryAddSingleton(serviceType, implType);
+            services.TryAddEnumerable(ServiceDescriptor.Singleton(serviceType, implType));
         }
         else
         {
-            services.TryAddSingleton(serviceType, typeof(NullEntityInfo));
+            services.TryAddEnumerable(ServiceDescriptor.Singleton(serviceType, typeof(NullEntityInfo)));
         }
         return services;
     }

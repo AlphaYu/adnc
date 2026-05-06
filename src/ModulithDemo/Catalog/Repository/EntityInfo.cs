@@ -1,0 +1,12 @@
+namespace Adnc.Modulith.Catalog.Repository;
+
+public class EntityInfo : AbstractEntityInfo
+{
+    protected override Assembly GetEntityAssembly() => typeof(EntityInfo).Assembly;
+
+    protected override void SetTableName(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Product>().ToTable("mod_catalog_product");
+        modelBuilder.Entity<EventTracker>().ToTable("mod_catalog_eventtracker");
+    }
+}

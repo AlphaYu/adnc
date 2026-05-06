@@ -25,11 +25,19 @@ public static class ServiceCollectionExtension
 
             var contextOptionsLifetime = lifetime == ServiceLifetime.Singleton ? ServiceLifetime.Singleton : ServiceLifetime.Scoped;
             var lazyVersion = new Lazy<ServerVersion>(() => ServerVersion.AutoDetect(connString));
-            services.AddDbContext<DbContext, AdncDbContext>((sp, builder) =>
+            services.AddDbContext<AdncDbContext>((sp, builder) =>
             {
                 dbAction.Invoke(builder);
                 builder.UseMySql(connString, lazyVersion.Value, mysqlAction);
             }, contextLifetime: lifetime, optionsLifetime: contextOptionsLifetime);
+            services.Replace(new ServiceDescriptor(typeof(AdncDbContext), sp =>
+            {
+                var options = sp.GetRequiredService<DbContextOptions<AdncDbContext>>();
+                var entityInfos = sp.GetServices<IEntityInfo>();
+                var operater = sp.GetRequiredService<Operater>();
+                return new AdncDbContext(options, entityInfos, operater);
+            }, lifetime));
+            services.TryAdd(new ServiceDescriptor(typeof(DbContext), sp => sp.GetRequiredService<AdncDbContext>(), lifetime));
             services.TryAdd(new ServiceDescriptor(typeof(IUnitOfWork), typeof(MySqlUnitOfWork<AdncDbContext>), lifetime));
         }
 

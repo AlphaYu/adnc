@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Customer modulith application contracts</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Infrastructures\EventBus\Adnc.Infra.EventBus.csproj" />
+    <ProjectReference Include="..\..\..\ServiceShared\Application.Contracts\Adnc.Shared.Application.Contracts.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,68 @@
+namespace Adnc.Modulith.Ordering.Application.Services;
+
+public class OrderingAppService(IEfRepository<Order> orderRepo, IEventPublisher eventPublisher, ICustomerReadService customerReadService, ICatalogReadService catalogReadService) : AbstractAppService, IOrderingAppService
+{
+    public async Task<ServiceResult<IdDto>> CreateAsync(OrderCreationDto input)
+    {
+        var customer = await customerReadService.GetAsync(input.CustomerId);
+        if (customer is null)
+        {
+            return Problem(HttpStatusCode.NotFound, "The customer does not exist.");
+        }
+
+        var product = await catalogReadService.GetAsync(input.ProductId);
+        if (product is null)
+        {
+            return Problem(HttpStatusCode.NotFound, "The product does not exist.");
+        }
+
+        var totalAmount = product.Price * input.Quantity;
+        if (customer.Balance < totalAmount)
+        {
+            return Problem(HttpStatusCode.Conflict, "The customer balance is insufficient.");
+        }
+
+        var order = new Order
+        {
+            Id = IdGenerater.GetNextId(),
+            CustomerId = input.CustomerId,
+            ProductId = input.ProductId,
+            Quantity = input.Quantity,
+            UnitPrice = product.Price,
+            TotalAmount = totalAmount,
+            Status = "Submitted",
+            Items =
+            [
+                new OrderItem
+                {
+                    Id = IdGenerater.GetNextId(),
+                    ProductId = input.ProductId,
+                    Quantity = input.Quantity
+                }
+            ]
+        };
+
+        await orderRepo.InsertAsync(order);
+
+        var @event = new OrderSubmittedEvent
+        {
+            Id = IdGenerater.GetNextId(),
+            EventSource = nameof(CreateAsync),
+            OrderId = order.Id,
+            CustomerId = order.CustomerId,
+            ProductId = order.ProductId,
+            Quantity = order.Quantity,
+            UnitPrice = order.UnitPrice,
+            TotalAmount = order.TotalAmount
+        };
+        await eventPublisher.PublishAsync(@event);
+
+        return new IdDto(order.Id);
+    }
+
+    public async Task<OrderDto?> GetAsync(long id)
+    {
+        var order = await orderRepo.FetchAsync(x => x.Id == id);
+        return order is null ? null : Mapper.Map<OrderDto>(order);
+    }
+}

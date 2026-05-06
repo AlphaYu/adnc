@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <Description>ADNC modulith host</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Update="NLog\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="swagger_miniprofiler.html" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Migrations\Adnc.Modulith.Migrations.csproj" />
+    <ProjectReference Include="..\Customer\Application.Contracts\Adnc.Modulith.Customer.Application.Contracts.csproj" />
+    <ProjectReference Include="..\Customer\Application\Adnc.Modulith.Customer.Application.csproj" />
+    <ProjectReference Include="..\Catalog\Application.Contracts\Adnc.Modulith.Catalog.Application.Contracts.csproj" />
+    <ProjectReference Include="..\Catalog\Application\Adnc.Modulith.Catalog.Application.csproj" />
+    <ProjectReference Include="..\Ordering\Application.Contracts\Adnc.Modulith.Ordering.Application.Contracts.csproj" />
+    <ProjectReference Include="..\Ordering\Application\Adnc.Modulith.Ordering.Application.csproj" />
+    <ProjectReference Include="..\..\ServiceShared\WebApi\Adnc.Shared.WebApi.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <TreatAsUsed>true</TreatAsUsed>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <TreatAsUsed>true</TreatAsUsed>
+    </PackageReference>
+  </ItemGroup>
+</Project>

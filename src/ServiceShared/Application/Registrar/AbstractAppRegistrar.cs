@@ -76,14 +76,27 @@ public abstract partial class AbstractAppRegistrar
             Selector = new InterceptorSelector()
         };
 
-        var implTypes = ApplicationLayerAssembly.GetExportedTypes().Where(type => type.IsClass && type.IsNotAbstractClass(true) && type.IsAssignableTo(typeof(IAppService))).ToList();
+        var markerTypes = new[] { typeof(IAppService), typeof(IAppReadService) };
+        var implTypes = ApplicationLayerAssembly.GetExportedTypes()
+            .Where(type => type.IsClass
+                && type.IsNotAbstractClass(true)
+                && markerTypes.Any(markerType => type.IsAssignableTo(markerType)))
+            .ToList();
         implTypes?.ForEach(implType =>
         {
             var allInterfaces = implType.GetAllInterfaces().ToList();
-            var serviceType = allInterfaces.FirstOrDefault(x => x.IsAssignableTo(typeof(IAppService)));
-            if (serviceType is not null)
+            var serviceTypes = allInterfaces
+                .Where(x => x != typeof(IAppService)
+                    && x != typeof(IAppReadService)
+                    && markerTypes.Any(markerType => x.IsAssignableTo(markerType)))
+                .ToList();
+            if (serviceTypes.IsNullOrEmpty())
             {
-                Services.TryAdd(new ServiceDescriptor(implType, implType, Lifetime));
+                return;
+            }
+            Services.TryAdd(new ServiceDescriptor(implType, implType, Lifetime));
+            serviceTypes.ForEach(serviceType =>
+            {
                 Services.TryAdd(new ServiceDescriptor(serviceType, sp =>
                 {
                     var interfaceToProxy = serviceType;
@@ -93,7 +106,7 @@ public abstract partial class AbstractAppRegistrar
                     var proxy = proxyGenerator.CreateInterfaceProxyWithTargetInterface(interfaceToProxy, target, options, interceptors);
                     return proxy;
                 }, Lifetime));
-            }
+            });
         });
     }
 }

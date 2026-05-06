@@ -1,0 +1,16 @@
+global using Adnc.Modulith.Catalog.Application.Contracts.Dtos;
+global using Adnc.Modulith.Catalog.Application.Contracts.Interfaces;
+global using Adnc.Modulith.Customer.Application.Contracts.Dtos;
+global using Adnc.Modulith.Customer.Application.Contracts.Interfaces;
+global using Adnc.Modulith.Ordering.Application.Contracts.Dtos;
+global using Adnc.Modulith.Ordering.Application.Contracts.Interfaces;
+global using Adnc.Shared;
+global using Adnc.Shared.Application.Contracts.Dtos;
+global using Adnc.Shared.WebApi;
+global using Adnc.Shared.WebApi.Registrar;
+global using Microsoft.AspNetCore.Authorization;
+global using Microsoft.AspNetCore.Mvc;
+global using Microsoft.Extensions.Configuration;
+global using Microsoft.Extensions.DependencyInjection;
+global using NLog;
+global using NLog.Web;

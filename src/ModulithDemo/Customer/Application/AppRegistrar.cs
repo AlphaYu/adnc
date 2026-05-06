@@ -1,0 +1,15 @@
+namespace Adnc.Modulith.Customer.Application;
+
+public sealed class AppRegistrar(IServiceCollection services, IServiceInfo serviceInfo, IConfiguration configuration, ServiceLifetime lifetime = ServiceLifetime.Scoped)
+    : AbstractAppRegistrar(services, serviceInfo, configuration, lifetime)
+{
+    protected override Assembly ApplicationLayerAssembly => Assembly.GetExecutingAssembly();
+
+    protected override Assembly RepositoryOrDomainLayerAssembly => typeof(EntityInfo).Assembly;
+
+    public override void AddApplication()
+    {
+        AddApplicaitonModulith();
+        AddCapEventBus(DbTypes.MYSQL, [typeof(Subscribers.OrderSubmittedEventSubscriber), typeof(Subscribers.CustomerBalanceRefundRequestedEventSubscriber)]);
+    }
+}
