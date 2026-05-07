@@ -1,0 +1,193 @@
+using System.Xml.Linq;
+
+namespace Adnc.Modulith.ArchitectureTests.TestCases;
+
+public class ModulithArchitectureTests
+{
+    public static IEnumerable<object[]> ModuleNames =>
+    [
+        ["Customer"],
+        ["Catalog"],
+        ["Ordering"]
+    ];
+
+    [Theory]
+    [MemberData(nameof(ModuleNames))]
+    public void Application_projects_should_only_reference_allowed_projects(string moduleName)
+    {
+        var module = ModuleDefinition.All[moduleName];
+
+        var actual = ReadProjectReferenceNames(module.ApplicationProjectPath);
+
+        Assert.Equal(module.AllowedApplicationProjectReferences, actual);
+    }
+
+    [Theory]
+    [MemberData(nameof(ModuleNames))]
+    public void Application_contract_projects_should_not_reference_other_modules(string moduleName)
+    {
+        var module = ModuleDefinition.All[moduleName];
+
+        var actual = ReadProjectReferenceNames(module.ApplicationContractsProjectPath);
+
+        Assert.Equal(module.AllowedApplicationContractsProjectReferences, actual);
+    }
+
+    [Theory]
+    [MemberData(nameof(ModuleNames))]
+    public void Repository_projects_should_not_reference_other_modules(string moduleName)
+    {
+        var module = ModuleDefinition.All[moduleName];
+
+        var actual = ReadProjectReferenceNames(module.RepositoryProjectPath);
+
+        Assert.Equal(module.AllowedRepositoryProjectReferences, actual);
+    }
+
+    [Theory]
+    [MemberData(nameof(ModuleNames))]
+    public void Application_code_should_only_use_other_modules_via_events_or_facades(string moduleName)
+    {
+        var module = ModuleDefinition.All[moduleName];
+
+        var violations = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(module.ApplicationDirectoryPath, "*.cs", SearchOption.AllDirectories))
+        {
+            if (file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
+                || file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var lines = File.ReadAllLines(file);
+            for (var i = 0; i < lines.Length; i++)
+            {
+                foreach (Match match in NamespacePattern.Matches(lines[i]))
+                {
+                    var namespaceValue = match.Groups["namespace"].Value;
+                    if (IsForbiddenCrossModuleNamespace(moduleName, namespaceValue))
+                    {
+                        var relativePath = Path.GetRelativePath(RepositoryRoot, file);
+                        violations.Add($"{relativePath}:{i + 1} -> {namespaceValue}");
+                    }
+                }
+            }
+        }
+
+        Assert.True(violations.Count == 0, $"Forbidden cross-module dependencies:{Environment.NewLine}{string.Join(Environment.NewLine, violations)}");
+    }
+
+    private static bool IsForbiddenCrossModuleNamespace(string currentModuleName, string namespaceValue)
+    {
+        if (!namespaceValue.StartsWith("Adnc.Modulith.", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var segments = namespaceValue.Split('.');
+        if (segments.Length < 4)
+        {
+            return false;
+        }
+
+        var targetModuleName = segments[2];
+        if (string.Equals(targetModuleName, currentModuleName, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (string.Equals(segments[3], "Application", StringComparison.Ordinal))
+        {
+            var allowedPrefixes = new[]
+            {
+                $"Adnc.Modulith.{targetModuleName}.Application.Contracts.Events",
+                $"Adnc.Modulith.{targetModuleName}.Application.Contracts.Facades"
+            };
+
+            return !allowedPrefixes.Any(namespaceValue.StartsWith);
+        }
+
+        return true;
+    }
+
+    private static IReadOnlyList<string> ReadProjectReferenceNames(string projectPath)
+    {
+        var document = XDocument.Load(projectPath);
+
+        return document
+            .Descendants()
+            .Where(x => x.Name.LocalName == "ProjectReference")
+            .Select(x => x.Attribute("Include")?.Value)
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Select(x => Path.GetFileNameWithoutExtension(x!))
+            .OrderBy(x => x, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            var srcPath = Path.Combine(directory.FullName, "src");
+            var testPath = Path.Combine(directory.FullName, "test");
+            if (Directory.Exists(srcPath) && Directory.Exists(testPath))
+            {
+                return directory.FullName;
+            }
+
+            directory = directory.Parent;
+        }
+
+        throw new DirectoryNotFoundException("Repository root could not be located.");
+    }
+
+    private static readonly string RepositoryRoot = FindRepositoryRoot();
+    private static readonly Regex NamespacePattern = new(@"(?<namespace>Adnc\.Modulith\.(Customer|Catalog|Ordering)\.[A-Za-z0-9_.]+)", RegexOptions.Compiled);
+
+    private sealed record ModuleDefinition(
+        string ApplicationProjectPath,
+        string ApplicationContractsProjectPath,
+        string RepositoryProjectPath,
+        string ApplicationDirectoryPath,
+        IReadOnlyList<string> AllowedApplicationProjectReferences,
+        IReadOnlyList<string> AllowedApplicationContractsProjectReferences,
+        IReadOnlyList<string> AllowedRepositoryProjectReferences)
+    {
+        public static IReadOnlyDictionary<string, ModuleDefinition> All { get; } = new Dictionary<string, ModuleDefinition>(StringComparer.Ordinal)
+        {
+            ["Customer"] = Create(
+                "Customer",
+                ["Adnc.Modulith.Customer.Application.Contracts", "Adnc.Modulith.Customer.Repository", "Adnc.Modulith.Ordering.Application.Contracts", "Adnc.Shared.Application"],
+                ["Adnc.Infra.EventBus", "Adnc.Shared.Application.Contracts"],
+                ["Adnc.Infra.Repository", "Adnc.Infra.Repository.EfCore.MySql", "Adnc.Shared.Repository"]),
+            ["Catalog"] = Create(
+                "Catalog",
+                ["Adnc.Modulith.Catalog.Application.Contracts", "Adnc.Modulith.Catalog.Repository", "Adnc.Modulith.Ordering.Application.Contracts", "Adnc.Shared.Application"],
+                ["Adnc.Infra.EventBus", "Adnc.Shared.Application.Contracts"],
+                ["Adnc.Infra.Repository", "Adnc.Infra.Repository.EfCore.MySql", "Adnc.Shared.Repository"]),
+            ["Ordering"] = Create(
+                "Ordering",
+                ["Adnc.Modulith.Catalog.Application.Contracts", "Adnc.Modulith.Customer.Application.Contracts", "Adnc.Modulith.Ordering.Application.Contracts", "Adnc.Modulith.Ordering.Repository", "Adnc.Shared.Application"],
+                ["Adnc.Infra.EventBus", "Adnc.Shared.Application.Contracts"],
+                ["Adnc.Infra.Repository", "Adnc.Infra.Repository.EfCore.MySql", "Adnc.Shared.Repository"])
+        };
+
+        private static ModuleDefinition Create(
+            string moduleName,
+            IReadOnlyList<string> allowedApplicationProjectReferences,
+            IReadOnlyList<string> allowedApplicationContractsProjectReferences,
+            IReadOnlyList<string> allowedRepositoryProjectReferences)
+        {
+            var moduleRoot = Path.Combine(RepositoryRoot, "src", "ModulithDemo", moduleName);
+            return new ModuleDefinition(
+                Path.Combine(moduleRoot, "Application", $"Adnc.Modulith.{moduleName}.Application.csproj"),
+                Path.Combine(moduleRoot, "Application.Contracts", $"Adnc.Modulith.{moduleName}.Application.Contracts.csproj"),
+                Path.Combine(moduleRoot, "Repository", $"Adnc.Modulith.{moduleName}.Repository.csproj"),
+                Path.Combine(moduleRoot, "Application"),
+                allowedApplicationProjectReferences.OrderBy(x => x, StringComparer.Ordinal).ToArray(),
+                allowedApplicationContractsProjectReferences.OrderBy(x => x, StringComparer.Ordinal).ToArray(),
+                allowedRepositoryProjectReferences.OrderBy(x => x, StringComparer.Ordinal).ToArray());
+        }
+    }
+}
