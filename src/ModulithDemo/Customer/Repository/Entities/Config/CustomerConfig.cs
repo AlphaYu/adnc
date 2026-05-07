@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Customer.Repository.Entities.Config;
 
-public class CustomerConfig : AbstractEntityTypeConfiguration<Customer>
+internal class CustomerConfig : AbstractEntityTypeConfiguration<Customer>
 {
     public override void Configure(EntityTypeBuilder<Customer> builder)
     {

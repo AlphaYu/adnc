@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Catalog.Repository.Entities.Config;
 
-public class ProductConfig : AbstractEntityTypeConfiguration<Product>
+internal class ProductConfig : AbstractEntityTypeConfiguration<Product>
 {
     public override void Configure(EntityTypeBuilder<Product> builder)
     {

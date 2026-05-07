@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Ordering.Repository.Entities.Config;
 
-public class OrderConfig : AbstractEntityTypeConfiguration<Order>
+internal class OrderConfig : AbstractEntityTypeConfiguration<Order>
 {
     public override void Configure(EntityTypeBuilder<Order> builder)
     {
@@ -11,7 +11,7 @@ public class OrderConfig : AbstractEntityTypeConfiguration<Order>
     }
 }
 
-public class OrderItemConfig : AbstractEntityTypeConfiguration<OrderItem>
+internal class OrderItemConfig : AbstractEntityTypeConfiguration<OrderItem>
 {
     public override void Configure(EntityTypeBuilder<OrderItem> builder)
     {

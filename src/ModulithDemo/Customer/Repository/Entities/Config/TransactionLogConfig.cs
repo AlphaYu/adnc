@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Customer.Repository.Entities.Config;
 
-public class TransactionLogConfig : AbstractEntityTypeConfiguration<TransactionLog>
+internal class TransactionLogConfig : AbstractEntityTypeConfiguration<TransactionLog>
 {
     public override void Configure(EntityTypeBuilder<TransactionLog> builder)
     {
