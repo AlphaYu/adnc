@@ -37,7 +37,7 @@ public static class ServiceCollectionExtension
         }, contextLifetime: lifetime, optionsLifetime: contextOptionsLifetime);
     }
 
-    public static IServiceCollection AddModulithEFCoreMySqlDbContext(this IServiceCollection services, string connString, string migratorProject, ServiceLifetime lifetime = ServiceLifetime.Scoped)
+    public static IServiceCollection AddModulithEFCoreSqlServerDbContext(this IServiceCollection services, string connString, string migratorProject, ServiceLifetime lifetime = ServiceLifetime.Scoped)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNullOrEmpty(connString);

@@ -1,4 +1,4 @@
-namespace Adnc.Modulith.Catalog.Application.Services;
+namespace Adnc.Modulith.Catalog.Application.Facades;
 
 public class CatalogOrderingFacade(IEfRepository<Product> productRepo) : ICatalogOrderingFacade
 {

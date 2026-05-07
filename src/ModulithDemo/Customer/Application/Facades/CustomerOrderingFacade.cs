@@ -1,4 +1,4 @@
-namespace Adnc.Modulith.Customer.Application.Services;
+namespace Adnc.Modulith.Customer.Application.Facades;
 
 public class CustomerOrderingFacade(IEfRepository<Repository.Entities.Customer> customerRepo) : ICustomerOrderingFacade
 {

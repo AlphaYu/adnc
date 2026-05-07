@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Customer.Application;
 
-public sealed class AppRegistrar(IServiceCollection services, IServiceInfo serviceInfo, IConfiguration configuration, ServiceLifetime lifetime = ServiceLifetime.Scoped)
+internal sealed class AppRegistrar(IServiceCollection services, IServiceInfo serviceInfo, IConfiguration configuration, ServiceLifetime lifetime = ServiceLifetime.Scoped)
     : AbstractAppRegistrar(services, serviceInfo, configuration, lifetime)
 {
     protected override Assembly ApplicationLayerAssembly => Assembly.GetExecutingAssembly();
