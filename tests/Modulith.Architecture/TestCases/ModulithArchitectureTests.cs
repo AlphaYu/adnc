@@ -94,6 +94,34 @@ public class ModulithArchitectureTests
         Assert.Contains("protected override async Task HandleCoreAsync(", source, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Modulith_public_types_should_stay_within_allowed_surface_areas()
+    {
+        var violations = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "src", "ModulithDemo"), "*.cs", SearchOption.AllDirectories))
+        {
+            if (file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
+                || file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var relativePath = Path.GetRelativePath(RepositoryRoot, file);
+            var source = File.ReadAllText(file);
+            if (!PublicTypePattern.IsMatch(source))
+            {
+                continue;
+            }
+
+            if (!AllowedPublicSurfacePatterns.Any(pattern => Regex.IsMatch(relativePath, pattern, RegexOptions.IgnoreCase)))
+            {
+                violations.Add(relativePath);
+            }
+        }
+
+        Assert.True(violations.Count == 0, $"Public modulith types must stay within contracts, module entrypoints, services, facades, subscribers, validators, mapping, repositories, or host controllers:{Environment.NewLine}{string.Join(Environment.NewLine, violations)}");
+    }
+
     private static bool IsForbiddenCrossModuleNamespace(string currentModuleName, string namespaceValue)
     {
         if (!namespaceValue.StartsWith("Adnc.Modulith.", StringComparison.Ordinal))
@@ -164,6 +192,19 @@ public class ModulithArchitectureTests
     private static readonly Regex ThinHandleAsyncPattern = new(
         @"public\s+override\s+Task\s+HandleAsync\s*\(\s*[^)]+\s+(?<arg>\w+)\s*\)\s*=>\s*ExecuteInTransactionAsync\s*\(\s*\k<arg>\s*\)\s*;",
         RegexOptions.Compiled | RegexOptions.Singleline);
+    private static readonly Regex PublicTypePattern = new(@"^\s*public\s+(?:sealed\s+|static\s+|abstract\s+|partial\s+)*(?:class|interface|record|enum)\s+", RegexOptions.Compiled | RegexOptions.Multiline);
+    private static readonly string[] AllowedPublicSurfacePatterns =
+    [
+        @"^src\\ModulithDemo\\(Customer|Catalog|Ordering)\\Application\.Contracts\\.+\.cs$",
+        @"^src\\ModulithDemo\\(Customer|Catalog|Ordering)\\Application\\(Services|Facades|Subscribers|Validators)\\.+\.cs$",
+        @"^src\\ModulithDemo\\(Customer|Catalog|Ordering)\\Application\\(CustomerModule|CatalogModule|OrderingModule|MapperProfile)\.cs$",
+        @"^src\\ModulithDemo\\(Customer|Catalog|Ordering)\\Repository\\EntityInfo\.cs$",
+        @"^src\\ModulithDemo\\(Customer|Catalog|Ordering)\\Repository\\Entities\\.+\.cs$",
+        @"^src\\ModulithDemo\\Ordering\\Repository\\OrderStatuses\.cs$",
+        @"^src\\ModulithDemo\\Host\\(ApiRegistrar|MiddlewareRegistrar)\.cs$",
+        @"^src\\ModulithDemo\\Host\\Controllers\\.+\.cs$",
+        @"^src\\ModulithDemo\\Migrations\\Migrations\\.+\.cs$"
+    ];
 
     private sealed record ModuleDefinition(
         string ApplicationProjectPath,

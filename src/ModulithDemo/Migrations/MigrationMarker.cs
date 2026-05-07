@@ -1,5 +1,5 @@
 namespace Adnc.Modulith.Migrations;
 
-public sealed class MigrationMarker
+internal sealed class MigrationMarker
 {
 }
