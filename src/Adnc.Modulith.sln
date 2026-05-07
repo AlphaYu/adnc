@@ -27,7 +27,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Infra.Repository.EfCor
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Infra.Repository.EfCore.MySql", "Infrastructures\Repository.EfCore.Mysql\Adnc.Infra.Repository.EfCore.MySql.csproj", "{5F065819-EF45-4A0A-B30C-D836413979D2}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "22.Adnc.Modulith.Catalog", "22.Adnc.Modulith.Catalog", "{420523B4-BFB0-9CA4-4287-89EBDBC93C22}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "81.Adnc.Modulith.Catalog", "81.Adnc.Modulith.Catalog", "{420523B4-BFB0-9CA4-4287-89EBDBC93C22}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Modulith.Catalog.Application.Contracts", "ModulithDemo\Catalog\Application.Contracts\Adnc.Modulith.Catalog.Application.Contracts.csproj", "{AD5A995E-FFC2-4467-AC27-A8225ECB0F6F}"
 EndProject
@@ -35,13 +35,13 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Modulith.Catalog.Appli
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Modulith.Catalog.Repository", "ModulithDemo\Catalog\Repository\Adnc.Modulith.Catalog.Repository.csproj", "{FC3F3586-C2D2-41F1-AA9D-3F7C2D62164E}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "24.Adnc.Modulith.Host", "24.Adnc.Modulith.Host", "{E9548690-1D31-D844-4D72-3A21E7C8A40B}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "88.Adnc.Modulith.Host", "88.Adnc.Modulith.Host", "{E9548690-1D31-D844-4D72-3A21E7C8A40B}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Modulith.Host", "ModulithDemo\Host\Adnc.Modulith.Host.csproj", "{8DDBD56E-01DD-4F81-8844-856009A4DCD0}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Modulith.Migrations", "ModulithDemo\Migrations\Adnc.Modulith.Migrations.csproj", "{2D2EAEF0-D0DF-4E1E-9A2D-52AE40D02502}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "23.Adnc.Modulith.Ordering", "23.Adnc.Modulith.Ordering", "{322ABC45-3275-EA13-ED78-56016B8F21B7}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "82.Adnc.Modulith.Ordering", "82.Adnc.Modulith.Ordering", "{322ABC45-3275-EA13-ED78-56016B8F21B7}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Modulith.Ordering.Application.Contracts", "ModulithDemo\Ordering\Application.Contracts\Adnc.Modulith.Ordering.Application.Contracts.csproj", "{A92E3600-378B-43BF-930B-E12465A53831}"
 EndProject
@@ -49,7 +49,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Modulith.Ordering.Appl
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Modulith.Ordering.Repository", "ModulithDemo\Ordering\Repository\Adnc.Modulith.Ordering.Repository.csproj", "{520C5FC2-CDAD-463A-B4CE-244C2300684C}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "21.Adnc.Modulith.Customer", "21.Adnc.Modulith.Customer", "{7C80F6C6-5F4F-19E2-9307-B392ABCB3675}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "80.Adnc.Modulith.Customer", "80.Adnc.Modulith.Customer", "{7C80F6C6-5F4F-19E2-9307-B392ABCB3675}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Modulith.Customer.Application.Contracts", "ModulithDemo\Customer\Application.Contracts\Adnc.Modulith.Customer.Application.Contracts.csproj", "{5FA8B318-2565-4BD9-852E-619BADE4EE39}"
 EndProject
@@ -70,6 +70,17 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Shared.Remote", "ServiceShared\Remote\Adnc.Shared.Remote.csproj", "{511BF36C-FF14-422F-8513-BE5C743B96C0}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Shared.WebApi", "ServiceShared\WebApi\Adnc.Shared.WebApi.csproj", "{615A927B-879D-4AAC-AAF1-D81BABA642B6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Infra.Repository.EfCore.SqlServer", "Infrastructures\Repository.EfCore.SqlServer\Adnc.Infra.Repository.EfCore.SqlServer.csproj", "{E0F3EFEF-312B-B57E-DC89-5930C4C56AEA}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "01.Solution Items", "01.Solution Items", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
+	ProjectSection(SolutionItems) = preProject
+		.editorconfig = .editorconfig
+		Directory.Build.props = Directory.Build.props
+		Directory.Packages.props = Directory.Packages.props
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "08.Samples", "08.Samples", "{E1A2E4A7-2610-4853-9512-3A91FDFE2A29}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -417,6 +428,18 @@ Global
 		{615A927B-879D-4AAC-AAF1-D81BABA642B6}.Release|x64.Build.0 = Release|Any CPU
 		{615A927B-879D-4AAC-AAF1-D81BABA642B6}.Release|x86.ActiveCfg = Release|Any CPU
 		{615A927B-879D-4AAC-AAF1-D81BABA642B6}.Release|x86.Build.0 = Release|Any CPU
+		{E0F3EFEF-312B-B57E-DC89-5930C4C56AEA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E0F3EFEF-312B-B57E-DC89-5930C4C56AEA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E0F3EFEF-312B-B57E-DC89-5930C4C56AEA}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{E0F3EFEF-312B-B57E-DC89-5930C4C56AEA}.Debug|x64.Build.0 = Debug|Any CPU
+		{E0F3EFEF-312B-B57E-DC89-5930C4C56AEA}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{E0F3EFEF-312B-B57E-DC89-5930C4C56AEA}.Debug|x86.Build.0 = Debug|Any CPU
+		{E0F3EFEF-312B-B57E-DC89-5930C4C56AEA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E0F3EFEF-312B-B57E-DC89-5930C4C56AEA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E0F3EFEF-312B-B57E-DC89-5930C4C56AEA}.Release|x64.ActiveCfg = Release|Any CPU
+		{E0F3EFEF-312B-B57E-DC89-5930C4C56AEA}.Release|x64.Build.0 = Release|Any CPU
+		{E0F3EFEF-312B-B57E-DC89-5930C4C56AEA}.Release|x86.ActiveCfg = Release|Any CPU
+		{E0F3EFEF-312B-B57E-DC89-5930C4C56AEA}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -433,14 +456,18 @@ Global
 		{CD71CC2B-89C8-4A41-9B6E-4440779B9752} = {42839EED-21F1-9023-D113-2F94ABA2E1A6}
 		{F8460178-E9E1-492B-A5EE-05AC59D267BC} = {42839EED-21F1-9023-D113-2F94ABA2E1A6}
 		{5F065819-EF45-4A0A-B30C-D836413979D2} = {42839EED-21F1-9023-D113-2F94ABA2E1A6}
+		{420523B4-BFB0-9CA4-4287-89EBDBC93C22} = {E1A2E4A7-2610-4853-9512-3A91FDFE2A29}
 		{AD5A995E-FFC2-4467-AC27-A8225ECB0F6F} = {420523B4-BFB0-9CA4-4287-89EBDBC93C22}
 		{1CE1DD70-C138-482E-9D60-44FAF1F56588} = {420523B4-BFB0-9CA4-4287-89EBDBC93C22}
 		{FC3F3586-C2D2-41F1-AA9D-3F7C2D62164E} = {420523B4-BFB0-9CA4-4287-89EBDBC93C22}
+		{E9548690-1D31-D844-4D72-3A21E7C8A40B} = {E1A2E4A7-2610-4853-9512-3A91FDFE2A29}
 		{8DDBD56E-01DD-4F81-8844-856009A4DCD0} = {E9548690-1D31-D844-4D72-3A21E7C8A40B}
 		{2D2EAEF0-D0DF-4E1E-9A2D-52AE40D02502} = {E9548690-1D31-D844-4D72-3A21E7C8A40B}
+		{322ABC45-3275-EA13-ED78-56016B8F21B7} = {E1A2E4A7-2610-4853-9512-3A91FDFE2A29}
 		{A92E3600-378B-43BF-930B-E12465A53831} = {322ABC45-3275-EA13-ED78-56016B8F21B7}
 		{1FEA2D34-8CBD-49D3-B365-DBE162C90627} = {322ABC45-3275-EA13-ED78-56016B8F21B7}
 		{520C5FC2-CDAD-463A-B4CE-244C2300684C} = {322ABC45-3275-EA13-ED78-56016B8F21B7}
+		{7C80F6C6-5F4F-19E2-9307-B392ABCB3675} = {E1A2E4A7-2610-4853-9512-3A91FDFE2A29}
 		{5FA8B318-2565-4BD9-852E-619BADE4EE39} = {7C80F6C6-5F4F-19E2-9307-B392ABCB3675}
 		{AA30847F-E319-4B7E-8758-587BC0B3E89B} = {7C80F6C6-5F4F-19E2-9307-B392ABCB3675}
 		{CE7D2E3B-98B4-46DE-B13D-D0F71F0F7830} = {7C80F6C6-5F4F-19E2-9307-B392ABCB3675}
@@ -450,6 +477,7 @@ Global
 		{DD2EF3BC-FDB1-4662-8463-DE8EE2BB1124} = {F5D77EEA-5C56-5A85-599A-2EC30DE35364}
 		{511BF36C-FF14-422F-8513-BE5C743B96C0} = {F5D77EEA-5C56-5A85-599A-2EC30DE35364}
 		{615A927B-879D-4AAC-AAF1-D81BABA642B6} = {F5D77EEA-5C56-5A85-599A-2EC30DE35364}
+		{E0F3EFEF-312B-B57E-DC89-5930C4C56AEA} = {42839EED-21F1-9023-D113-2F94ABA2E1A6}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {C09894D1-0607-45FD-A827-F587BABA6940}
