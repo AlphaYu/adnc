@@ -5,11 +5,14 @@ using Adnc.Infra.EventBus.Tracker;
 using Adnc.Infra.Repository;
 using Adnc.Modulith.Catalog.Application.Subscribers;
 using Adnc.Modulith.Catalog.Repository.Entities;
+using Adnc.Modulith.Customer.Repository.Entities;
 using Adnc.Modulith.Customer.Application.Contracts.Events;
 using Adnc.Modulith.Ordering.Application.Subscribers;
 using Adnc.Modulith.Ordering.Repository.Entities;
 using Microsoft.EntityFrameworkCore.Query;
 using Microsoft.Extensions.Logging.Abstractions;
+using CustomerEntity = Adnc.Modulith.Customer.Repository.Entities.Customer;
+using CustomerOrderSubmittedEventSubscriber = Adnc.Modulith.Customer.Application.Subscribers.OrderSubmittedEventSubscriber;
 
 namespace Adnc.Modulith.AcceptanceTests.TestCases;
 
@@ -76,6 +79,41 @@ public sealed class ConcreteSubscriberIdempotencyTests
         Assert.Equal(10, product.Stock);
         Assert.Equal(0, productRepo.FetchCount);
         Assert.Equal(0, productRepo.UpdateCount);
+        Assert.Empty(publisher.PublishedEvents);
+        Assert.Equal(1, unitOfWork.BeginCount);
+        Assert.Equal(1, unitOfWork.RollbackAsyncCount);
+        Assert.Equal(0, unitOfWork.CommitAsyncCount);
+    }
+
+    [Fact]
+    public async Task CustomerOrderSubmitted_subscriber_ignores_duplicate_message_before_touching_balance_and_transaction_log()
+    {
+        var tracker = new FixedMessageTracker<Adnc.Modulith.Customer.Repository.Entities.EventTracker>(false);
+        var unitOfWork = new FakeUnitOfWork();
+        var customer = new CustomerEntity { Id = 7001, Account = "alice", Balance = 120m };
+        var customerRepo = new TrackingEfRepository<CustomerEntity>(customer);
+        var transactionLogRepo = new TrackingEfRepository<TransactionLog>(new TransactionLog());
+        var publisher = new RecordingEventPublisher();
+        var subscriber = new CustomerOrderSubmittedEventSubscriber(
+            tracker,
+            unitOfWork,
+            customerRepo,
+            transactionLogRepo,
+            publisher,
+            NullLogger<CustomerOrderSubmittedEventSubscriber>.Instance);
+
+        await subscriber.HandleAsync(new Adnc.Modulith.Ordering.Application.Contracts.Events.OrderSubmittedEvent
+        {
+            Id = 8001,
+            OrderId = 9001,
+            CustomerId = customer.Id,
+            TotalAmount = 80m
+        });
+
+        Assert.Equal(120m, customer.Balance);
+        Assert.Equal(0, customerRepo.FetchCount);
+        Assert.Equal(0, customerRepo.UpdateCount);
+        Assert.Equal(0, transactionLogRepo.InsertCount);
         Assert.Empty(publisher.PublishedEvents);
         Assert.Equal(1, unitOfWork.BeginCount);
         Assert.Equal(1, unitOfWork.RollbackAsyncCount);
@@ -234,6 +272,7 @@ public sealed class ConcreteSubscriberIdempotencyTests
     {
         public int FetchCount { get; private set; }
         public int UpdateCount { get; private set; }
+        public int InsertCount { get; private set; }
 
         public IAdoQuerierRepository AdoQuerier => throw new NotSupportedException();
         public IDbTransaction? CurrentDbTransaction => null;
@@ -260,7 +299,11 @@ public sealed class ConcreteSubscriberIdempotencyTests
 
         public Task<int> DeleteAsync(long keyValue, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<int> ExecuteDeleteAsync(Expression<Func<TEntity, bool>> whereExpression, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<int> InsertAsync(TEntity entity, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<int> InsertAsync(TEntity entity, CancellationToken cancellationToken = default)
+        {
+            InsertCount++;
+            return Task.FromResult(1);
+        }
         public Task<int> InsertRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         public Task<int> UpdateAsync(TEntity entity, CancellationToken cancellationToken = default)
