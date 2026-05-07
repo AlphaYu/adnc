@@ -17,6 +17,11 @@ public class ModulithArchitectureTests
             .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
             .Select(x => new object[] { Path.GetRelativePath(RepositoryRoot, x), x });
 
+    public static IEnumerable<object[]> HostControllerFiles =>
+        Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "src", "ModulithDemo", "Host", "Controllers"), "*Controller.cs", SearchOption.AllDirectories)
+            .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+            .Select(x => new object[] { Path.GetRelativePath(RepositoryRoot, x), x });
+
     [Theory]
     [MemberData(nameof(ModuleNames))]
     public void Application_projects_should_only_reference_allowed_projects(string moduleName)
@@ -94,6 +99,28 @@ public class ModulithArchitectureTests
         Assert.Contains("protected override async Task HandleCoreAsync(", source, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [MemberData(nameof(HostControllerFiles))]
+    public void Host_controllers_should_only_depend_on_modulith_application_contracts(string relativePath, string filePath)
+    {
+        var violations = new List<string>();
+        var lines = File.ReadAllLines(filePath);
+
+        for (var i = 0; i < lines.Length; i++)
+        {
+            foreach (Match match in NamespacePattern.Matches(lines[i]))
+            {
+                var namespaceValue = match.Groups["namespace"].Value;
+                if (IsForbiddenHostControllerNamespace(namespaceValue))
+                {
+                    violations.Add($"{relativePath}:{i + 1} -> {namespaceValue}");
+                }
+            }
+        }
+
+        Assert.True(violations.Count == 0, $"Host controllers must depend on modulith contracts only:{Environment.NewLine}{string.Join(Environment.NewLine, violations)}");
+    }
+
     [Fact]
     public void Modulith_public_types_should_stay_within_allowed_surface_areas()
     {
@@ -153,6 +180,23 @@ public class ModulithArchitectureTests
         }
 
         return true;
+    }
+
+    private static bool IsForbiddenHostControllerNamespace(string namespaceValue)
+    {
+        if (!namespaceValue.StartsWith("Adnc.Modulith.", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var allowedPrefixes = new[]
+        {
+            "Adnc.Modulith.Customer.Application.Contracts",
+            "Adnc.Modulith.Catalog.Application.Contracts",
+            "Adnc.Modulith.Ordering.Application.Contracts"
+        };
+
+        return !allowedPrefixes.Any(namespaceValue.StartsWith);
     }
 
     private static IReadOnlyList<string> ReadProjectReferenceNames(string projectPath)
