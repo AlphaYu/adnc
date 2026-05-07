@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Customer.Repository.Entities;
 
-public class TransactionLog : EfFullAuditEntity
+internal class TransactionLog : EfFullAuditEntity
 {
     public const int Account_MaxLength = 32;
     public const int Remark_MaxLength = 128;
@@ -22,13 +22,13 @@ public class TransactionLog : EfFullAuditEntity
     public string Remark { get; set; } = string.Empty;
 }
 
-public enum ExchangeBehavior
+internal enum ExchangeBehavior
 {
     Recharge = 8000,
     Order = 8008
 }
 
-public enum ExchageStatus
+internal enum ExchageStatus
 {
     Processing = 2000,
     Finished = 2008,
