@@ -11,7 +11,7 @@ public abstract partial class AbstractAppRegistrar
         where TDomainService : class
     {
         var serviceType = typeof(TDomainService);
-        var implTypes = RepositoryOrDomainLayerAssembly.ExportedTypes.Where(type => type.IsAssignableTo(serviceType) && type.IsNotAbstractClass(true)).ToList();
+        var implTypes = RepositoryOrDomainLayerAssembly.GetTypes().Where(type => type.IsAssignableTo(serviceType) && type.IsNotAbstractClass(false)).ToList();
         implTypes?.ForEach(implType =>
         {
             Services.TryAdd(new ServiceDescriptor(implType, implType, Lifetime));

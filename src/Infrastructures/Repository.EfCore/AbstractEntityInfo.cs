@@ -38,7 +38,7 @@ public abstract class AbstractEntityInfo : IEntityInfo
 
     protected virtual List<Type> GetEntityTypes(Assembly assembly)
     {
-        var typeList = assembly.GetExportedTypes()
+        var typeList = assembly.GetTypes()
                                                  .Where(m => m.FullName != null
                                                  && typeof(EfEntity).IsAssignableFrom(m)
                                                  && !m.IsAbstract);

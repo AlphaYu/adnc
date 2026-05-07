@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Host;
 
-public sealed class ApiRegistrar(IServiceCollection services, IServiceInfo serviceInfo, IConfiguration configuration) : AbstractWebApiRegistrar(services, serviceInfo, configuration)
+internal sealed class ApiRegistrar(IServiceCollection services, IServiceInfo serviceInfo, IConfiguration configuration) : AbstractWebApiRegistrar(services, serviceInfo, configuration)
 {
     private readonly IServiceCollection _services = services;
     private readonly IServiceInfo _serviceInfo = serviceInfo;

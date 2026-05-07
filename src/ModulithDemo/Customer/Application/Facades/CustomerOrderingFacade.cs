@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Customer.Application.Facades;
 
-public class CustomerOrderingFacade(IEfRepository<Repository.Entities.Customer> customerRepo) : ICustomerOrderingFacade
+internal class CustomerOrderingFacade(IEfRepository<Repository.Entities.Customer> customerRepo) : ICustomerOrderingFacade
 {
     public async Task<OrderingCustomerSnapshotDto?> GetOrderingCustomerSnapshotAsync(long customerId)
     {

@@ -71,7 +71,7 @@ public static class ServiceCollectionExtension
         if (assembly is not null)
         {
             var serviceType = typeof(BaseRabbitMqConsumer);
-            var implTypes = assembly.ExportedTypes.Where(type => type.IsAssignableTo(serviceType) && type.IsNotAbstractClass(true));
+            var implTypes = assembly.GetTypes().Where(type => type.IsAssignableTo(serviceType) && type.IsNotAbstractClass(false));
             if (implTypes is not null && implTypes.Any())
             {
                 var descriptors = implTypes.Select(implType => new ServiceDescriptor(typeof(IHostedService), implType, ServiceLifetime.Singleton));

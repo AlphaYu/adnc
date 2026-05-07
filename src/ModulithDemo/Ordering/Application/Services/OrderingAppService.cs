@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Ordering.Application.Services;
 
-public class OrderingAppService(IEfRepository<Order> orderRepo, IEventPublisher eventPublisher, ICustomerOrderingFacade customerOrderingFacade, ICatalogOrderingFacade catalogOrderingFacade) : AbstractAppService, IOrderingAppService
+internal class OrderingAppService(IEfRepository<Order> orderRepo, IEventPublisher eventPublisher, ICustomerOrderingFacade customerOrderingFacade, ICatalogOrderingFacade catalogOrderingFacade) : AbstractAppService, IOrderingAppService
 {
     public async Task<ServiceResult<IdDto>> CreateAsync(OrderCreationDto input)
     {

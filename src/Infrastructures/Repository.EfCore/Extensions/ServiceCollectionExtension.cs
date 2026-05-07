@@ -15,7 +15,7 @@ public static class ServiceCollectionExtension
         ArgumentNullException.ThrowIfNull(assembly, nameof(assembly));
 
         var serviceType = typeof(IEntityInfo);
-        var implType = assembly.ExportedTypes.SingleOrDefault(m => serviceType.IsAssignableFrom(m) && m.IsNotAbstractClass(true) && m.IsClass);
+        var implType = assembly.GetTypes().SingleOrDefault(m => serviceType.IsAssignableFrom(m) && m.IsNotAbstractClass(false) && m.IsClass);
         if (implType is not null)
         {
             services.TryAddEnumerable(ServiceDescriptor.Singleton(serviceType, implType));

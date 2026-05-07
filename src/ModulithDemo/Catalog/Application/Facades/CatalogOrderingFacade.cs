@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Catalog.Application.Facades;
 
-public class CatalogOrderingFacade(IEfRepository<Product> productRepo) : ICatalogOrderingFacade
+internal class CatalogOrderingFacade(IEfRepository<Product> productRepo) : ICatalogOrderingFacade
 {
     public async Task<OrderingProductSnapshotDto?> GetOrderingProductSnapshotAsync(long productId)
     {

@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Catalog.Application.Services;
 
-public class CatalogAppService(IEfRepository<Product> productRepo) : AbstractAppService, ICatalogAppService
+internal class CatalogAppService(IEfRepository<Product> productRepo) : AbstractAppService, ICatalogAppService
 {
     public async Task<ServiceResult<IdDto>> CreateAsync(ProductCreationDto input)
     {

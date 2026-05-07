@@ -9,7 +9,7 @@ public static class WebApplicationrExtension
         ArgumentNullException.ThrowIfNull(app, $"{nameof(WebApplication)} is null.");
 
         var serviceInfo = app.Services.GetRequiredService<IServiceInfo>();
-        var middlewareRegistrarType = serviceInfo.StartAssembly.ExportedTypes.Single(type => type.IsAssignableTo(typeof(AbstractMiddlewareRegistrar)) && type.IsNotAbstractClass(true));
+        var middlewareRegistrarType = serviceInfo.StartAssembly.GetTypes().Single(type => type.IsAssignableTo(typeof(AbstractMiddlewareRegistrar)) && type.IsNotAbstractClass(false));
         var middlewareRegistrar = (AbstractMiddlewareRegistrar?)Activator.CreateInstance(middlewareRegistrarType, app) ?? throw new InvalidOperationException($"Unable to create an instance of {middlewareRegistrarType.FullName}");
         middlewareRegistrar.UseAdnc();
         return app;

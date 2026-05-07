@@ -203,7 +203,27 @@ public class ModulithArchitectureTests
             }
         }
 
-        Assert.True(violations.Count == 0, $"Public modulith types must stay within contracts, module entrypoints, services, facades, subscribers, validators, mapping, repositories, or host controllers:{Environment.NewLine}{string.Join(Environment.NewLine, violations)}");
+        Assert.True(violations.Count == 0, $"Public modulith types must stay within contracts, modules, subscribers, validators, mapping, repositories, or host controllers:{Environment.NewLine}{string.Join(Environment.NewLine, violations)}");
+    }
+
+    [Fact]
+    public void Source_should_not_use_exportedtypes_based_discovery()
+    {
+        var violations = Directory
+            .EnumerateFiles(Path.Combine(RepositoryRoot, "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
+                && !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
+            .Select(file => new
+            {
+                RelativePath = Path.GetRelativePath(RepositoryRoot, file),
+                Source = File.ReadAllText(file)
+            })
+            .Where(x => x.Source.Contains(".ExportedTypes", StringComparison.Ordinal) || x.Source.Contains("GetExportedTypes(", StringComparison.Ordinal))
+            .Select(x => x.RelativePath)
+            .OrderBy(x => x, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.True(violations.Length == 0, $"Use GetTypes-based discovery instead of ExportedTypes/GetExportedTypes:{Environment.NewLine}{string.Join(Environment.NewLine, violations)}");
     }
 
     private static bool IsForbiddenCrossModuleNamespace(string currentModuleName, string namespaceValue)
@@ -331,12 +351,10 @@ public class ModulithArchitectureTests
     private static readonly string[] AllowedPublicSurfacePatterns =
     [
         @"^src\\ModulithDemo\\(Customer|Catalog|Ordering)\\Application\.Contracts\\.+\.cs$",
-        @"^src\\ModulithDemo\\(Customer|Catalog|Ordering)\\Application\\(Services|Facades|Subscribers|Validators)\\.+\.cs$",
+        @"^src\\ModulithDemo\\(Customer|Catalog|Ordering)\\Application\\(Subscribers|Validators)\\.+\.cs$",
         @"^src\\ModulithDemo\\(Customer|Catalog|Ordering)\\Application\\(CustomerModule|CatalogModule|OrderingModule|MapperProfile)\.cs$",
-        @"^src\\ModulithDemo\\(Customer|Catalog|Ordering)\\Repository\\EntityInfo\.cs$",
         @"^src\\ModulithDemo\\(Customer|Catalog|Ordering)\\Repository\\Entities\\.+\.cs$",
         @"^src\\ModulithDemo\\Ordering\\Repository\\OrderStatuses\.cs$",
-        @"^src\\ModulithDemo\\Host\\(ApiRegistrar|MiddlewareRegistrar)\.cs$",
         @"^src\\ModulithDemo\\Host\\Controllers\\.+\.cs$",
         @"^src\\ModulithDemo\\Migrations\\Migrations\\.+\.cs$"
     ];

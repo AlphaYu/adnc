@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Ordering.Repository;
 
-public class EntityInfo : AbstractEntityInfo
+internal class EntityInfo : AbstractEntityInfo
 {
     protected override Assembly GetEntityAssembly() => typeof(EntityInfo).Assembly;
 

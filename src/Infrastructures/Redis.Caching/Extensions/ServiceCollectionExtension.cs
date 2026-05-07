@@ -34,7 +34,7 @@ public static class ServiceCollectionExtension
 
         if (assembly is not null)
         {
-            var preheatableImpl = assembly.ExportedTypes.SingleOrDefault(type => type.IsAssignableTo(typeof(ICachePreheatable)) && type.IsNotAbstractClass(true));
+            var preheatableImpl = assembly.GetTypes().SingleOrDefault(type => type.IsAssignableTo(typeof(ICachePreheatable)) && type.IsNotAbstractClass(false));
             if (preheatableImpl is not null)
             {
                 services
@@ -44,7 +44,7 @@ public static class ServiceCollectionExtension
             }
 
             var bloomFilterType = typeof(IBloomFilter);
-            var bloomFilterImpls = assembly.ExportedTypes.Where(type => type.IsAssignableTo(bloomFilterType) && type.IsNotAbstractClass(true)).ToList();
+            var bloomFilterImpls = assembly.GetTypes().Where(type => type.IsAssignableTo(bloomFilterType) && type.IsNotAbstractClass(false)).ToList();
             if (bloomFilterImpls.IsNotNullOrEmpty())
             {
                 bloomFilterImpls.ForEach(implType => services.TryAddEnumerable(ServiceDescriptor.Singleton(bloomFilterType, implType)));
