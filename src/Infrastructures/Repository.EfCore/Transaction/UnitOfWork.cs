@@ -2,10 +2,9 @@ using Microsoft.Extensions.Logging;
 
 namespace Adnc.Infra.Repository.EfCore.Transaction;
 
-public abstract class UnitOfWork<TDbContext>(TDbContext context, ILogger<UnitOfWork<TDbContext>>? logger) : IUnitOfWork
-    where TDbContext : DbContext
+public abstract class UnitOfWork(AdncDbContext context, ILogger<UnitOfWork>? logger) : IUnitOfWork
 {
-    protected TDbContext AdncDbContext { get; init; } = context ?? throw new ArgumentNullException(nameof(context));
+    protected AdncDbContext AdncDbContext { get; init; } = context ?? throw new ArgumentNullException(nameof(context));
 
     protected IDbContextTransaction? DbTransaction { get; set; }
 

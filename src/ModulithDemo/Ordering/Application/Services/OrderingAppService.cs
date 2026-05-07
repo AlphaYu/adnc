@@ -1,22 +1,22 @@
 namespace Adnc.Modulith.Ordering.Application.Services;
 
-public class OrderingAppService(IEfRepository<Order> orderRepo, IEventPublisher eventPublisher, ICustomerReadService customerReadService, ICatalogReadService catalogReadService) : AbstractAppService, IOrderingAppService
+public class OrderingAppService(IEfRepository<Order> orderRepo, IEventPublisher eventPublisher, ICustomerOrderingFacade customerOrderingFacade, ICatalogOrderingFacade catalogOrderingFacade) : AbstractAppService, IOrderingAppService
 {
     public async Task<ServiceResult<IdDto>> CreateAsync(OrderCreationDto input)
     {
-        var customer = await customerReadService.GetAsync(input.CustomerId);
+        var customer = await customerOrderingFacade.GetOrderingCustomerSnapshotAsync(input.CustomerId);
         if (customer is null)
         {
             return Problem(HttpStatusCode.NotFound, "The customer does not exist.");
         }
 
-        var product = await catalogReadService.GetAsync(input.ProductId);
+        var product = await catalogOrderingFacade.GetOrderingProductSnapshotAsync(input.ProductId);
         if (product is null)
         {
             return Problem(HttpStatusCode.NotFound, "The product does not exist.");
         }
 
-        var totalAmount = product.Price * input.Quantity;
+        var totalAmount = product.UnitPrice * input.Quantity;
         if (customer.Balance < totalAmount)
         {
             return Problem(HttpStatusCode.Conflict, "The customer balance is insufficient.");
@@ -28,7 +28,7 @@ public class OrderingAppService(IEfRepository<Order> orderRepo, IEventPublisher 
             CustomerId = input.CustomerId,
             ProductId = input.ProductId,
             Quantity = input.Quantity,
-            UnitPrice = product.Price,
+            UnitPrice = product.UnitPrice,
             TotalAmount = totalAmount,
             Status = "Submitted",
             Items =

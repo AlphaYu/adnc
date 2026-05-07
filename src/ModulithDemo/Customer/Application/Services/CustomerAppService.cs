@@ -1,7 +1,7 @@
 namespace Adnc.Modulith.Customer.Application.Services;
 
 public class CustomerAppService(IEfRepository<Repository.Entities.Customer> customerRepo, IEfRepository<TransactionLog> transactionLogRepo)
-    : AbstractAppService, ICustomerAppService, ICustomerReadService
+    : AbstractAppService, ICustomerAppService
 {
     public async Task<ServiceResult<IdDto>> CreateAsync(CustomerCreationDto input)
     {

@@ -2,12 +2,9 @@ using Microsoft.Extensions.Logging;
 
 namespace Adnc.Infra.Repository.EfCore.SqlServer.Transaction;
 
-public class SqlServerUnitOfWork<TDbContext>(TDbContext context, ILogger<SqlServerUnitOfWork<TDbContext>>? logger, ICapPublisher? publisher = null) : UnitOfWork<TDbContext>(context, logger)
-    where TDbContext : DbContext
+public class SqlServerUnitOfWork(AdncDbContext context, ILogger<SqlServerUnitOfWork>? logger, ICapPublisher? publisher = null) : UnitOfWork(context, logger)
 {
-    private readonly TDbContext _context = context;
     private readonly ICapPublisher? _publisher = publisher;
-    //private readonly ILogger<MySqlUnitOfWork<TDbContext>>? _logger = logger;
 
     protected override IDbContextTransaction GetDbContextTransaction(IsolationLevel isolationLevel = IsolationLevel.ReadCommitted, bool distributed = false)
     {
@@ -19,12 +16,12 @@ public class SqlServerUnitOfWork<TDbContext>(TDbContext context, ILogger<SqlServ
             }
             else
             {
-                return _context.Database.BeginTransaction(isolationLevel, _publisher, false);
+                return AdncDbContext.Database.BeginTransaction(isolationLevel, _publisher, false);
             }
         }
         else
         {
-            return _context.Database.BeginTransaction(isolationLevel);
+            return AdncDbContext.Database.BeginTransaction(isolationLevel);
         }
     }
 }

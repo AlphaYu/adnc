@@ -4,7 +4,7 @@ namespace Adnc.Infra.Repository.EfCore.Repositories;
 /// Simple, basic EF repository — suitable for DDD development where entities must inherit AggregateRoot.
 /// </summary>
 /// <typeparam name="TEntity"></typeparam>
-public class EfBasicRepository<TEntity>(DbContext dbContext) : AbstractEfBaseRepository<DbContext, TEntity>(dbContext), IEfBasicRepository<TEntity>
+public class EfBasicRepository<TEntity>(AdncDbContext dbContext) : AbstractEfBaseRepository<TEntity>(dbContext), IEfBasicRepository<TEntity>
         where TEntity : Entity, IEfEntity<long>
 {
     public virtual async Task<int> RemoveAsync(TEntity entity, CancellationToken cancellationToken = default)

@@ -35,8 +35,7 @@ public static class ServiceCollectionExtension
                 var operater = sp.GetRequiredService<Operater>();
                 return new AdncDbContext(options, entityInfos, operater, multipleEntityInfos: true);
             }, lifetime));
-            services.TryAdd(new ServiceDescriptor(typeof(DbContext), sp => sp.GetRequiredService<AdncDbContext>(), lifetime));
-            services.TryAdd(new ServiceDescriptor(typeof(IUnitOfWork), typeof(SqlServerUnitOfWork<AdncDbContext>), lifetime));
+            services.TryAdd(new ServiceDescriptor(typeof(IUnitOfWork), typeof(SqlServerUnitOfWork), lifetime));
         }
 
         return services;

@@ -6,6 +6,8 @@ global using Adnc.Infra.IdGenerater.Yitter;
 global using Adnc.Infra.Repository;
 global using Adnc.Modulith.Catalog.Application.Contracts.Dtos;
 global using Adnc.Modulith.Catalog.Application.Contracts.Events;
+global using Adnc.Modulith.Catalog.Application.Contracts.Facades;
+global using Adnc.Modulith.Catalog.Application.Contracts.Facades.Dtos;
 global using Adnc.Modulith.Catalog.Application.Contracts.Interfaces;
 global using Adnc.Modulith.Ordering.Application.Contracts.Events;
 global using Adnc.Modulith.Catalog.Repository;

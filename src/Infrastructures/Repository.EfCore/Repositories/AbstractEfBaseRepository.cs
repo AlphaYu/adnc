@@ -3,13 +3,11 @@ namespace Adnc.Infra.Repository.EfCore.Repositories;
 /// <summary>
 /// Abstract base class for EF repositories.
 /// </summary>
-/// <typeparam name="TDbContext"></typeparam>
 /// <typeparam name="TEntity"></typeparam>
-public abstract class AbstractEfBaseRepository<TDbContext, TEntity>(TDbContext dbContext) : IEfBaseRepository<TEntity>
-   where TDbContext : DbContext
+public abstract class AbstractEfBaseRepository<TEntity>(AdncDbContext dbContext) : IEfBaseRepository<TEntity>
    where TEntity : Entity, IEfEntity<long>
 {
-    protected virtual TDbContext DbContext { get; } = dbContext;
+    protected virtual AdncDbContext DbContext { get; } = dbContext;
 
     public virtual IQueryable<TEntity> Where(Expression<Func<TEntity, bool>> expression, bool writeDb = false, bool noTracking = true)
         => GetDbSet(writeDb, noTracking).Where(expression);

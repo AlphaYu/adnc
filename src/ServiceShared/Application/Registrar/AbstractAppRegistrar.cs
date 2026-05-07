@@ -76,7 +76,7 @@ public abstract partial class AbstractAppRegistrar
             Selector = new InterceptorSelector()
         };
 
-        var markerTypes = new[] { typeof(IAppService), typeof(IAppReadService) };
+        var markerTypes = new[] { typeof(IAppService), typeof(IAppFacade) };
         var implTypes = ApplicationLayerAssembly.GetExportedTypes().Where(type => type.IsClass && type.IsNotAbstractClass(true) && markerTypes.Any(markerType => type.IsAssignableTo(markerType))).ToList();
         implTypes?.ForEach(implType =>
         {

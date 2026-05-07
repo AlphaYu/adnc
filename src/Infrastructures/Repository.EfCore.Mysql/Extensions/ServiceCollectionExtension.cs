@@ -24,14 +24,14 @@ public static class ServiceCollectionExtension
             return services;
         }
 
-        services.TryAdd(new ServiceDescriptor(typeof(IUnitOfWork), typeof(MySqlUnitOfWork<AdncDbContext>), lifetime));
+        services.TryAdd(new ServiceDescriptor(typeof(IUnitOfWork), typeof(MySqlUnitOfWork), lifetime));
         services.AddUowInterceptor(lifetime);
         services.AddEfRepository(assembly, lifetime);
         services.AddEntityInfo(assembly);
 
         var contextOptionsLifetime = lifetime == ServiceLifetime.Singleton ? ServiceLifetime.Singleton : ServiceLifetime.Scoped;
         var lazyVersion = new Lazy<ServerVersion>(() => ServerVersion.AutoDetect(connString));
-        return services.AddDbContext<DbContext, AdncDbContext>((sp, builder) =>
+        return services.AddDbContext<AdncDbContext>((sp, builder) =>
         {
             dbAction.Invoke(builder);
             builder.UseMySql(connString, lazyVersion.Value, mysqlAction);
@@ -50,12 +50,12 @@ public static class ServiceCollectionExtension
             return services;
         }
 
-        services.TryAdd(new ServiceDescriptor(typeof(IUnitOfWork), typeof(MySqlUnitOfWork<AdncDbContext>), lifetime));
+        services.TryAdd(new ServiceDescriptor(typeof(IUnitOfWork), typeof(MySqlUnitOfWork), lifetime));
         services.AddUowInterceptor(lifetime);
 
         var contextOptionsLifetime = lifetime == ServiceLifetime.Singleton ? ServiceLifetime.Singleton : ServiceLifetime.Scoped;
         var lazyVersion = new Lazy<ServerVersion>(() => ServerVersion.AutoDetect(connString));
-        services.AddDbContext<DbContext, AdncDbContext>((sp, builder) =>
+        services.AddDbContext<AdncDbContext>((sp, builder) =>
         {
             dbAction(builder);
             builder.UseMySql(connString, lazyVersion.Value, mysqlAction);
