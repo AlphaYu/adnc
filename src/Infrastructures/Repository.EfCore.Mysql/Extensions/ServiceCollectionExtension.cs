@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Microsoft.Extensions.DependencyInjection;
 
 sealed file class EfCoreMySqlModuleMarker;
-sealed file class EFCoreMySqlDbContextMarker;
+sealed file class ModulithEFCoreMySqlDbContextMarker;
 
 public static class ServiceCollectionExtension
 {
@@ -38,14 +38,13 @@ public static class ServiceCollectionExtension
         }, contextLifetime: lifetime, optionsLifetime: contextOptionsLifetime);
     }
 
-    public static IServiceCollection AddEFCoreMySqlDbContext(this IServiceCollection services, string connString, Action<DbContextOptionsBuilder> dbAction, Action<MySqlDbContextOptionsBuilder> mysqlAction, ServiceLifetime lifetime = ServiceLifetime.Scoped)
+    public static IServiceCollection AddModulithEFCoreMySqlDbContext(this IServiceCollection services, string connString, string migratorProject, ServiceLifetime lifetime = ServiceLifetime.Scoped)
     {
-        ArgumentNullException.ThrowIfNullOrEmpty(connString);
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(dbAction);
-        ArgumentNullException.ThrowIfNull(mysqlAction);
+        ArgumentNullException.ThrowIfNullOrEmpty(connString);
+        ArgumentNullException.ThrowIfNullOrEmpty(migratorProject);
 
-        if (services.HasRegistrationMarker<EFCoreMySqlDbContextMarker>())
+        if (services.HasRegistrationMarker<ModulithEFCoreMySqlDbContextMarker>())
         {
             return services;
         }
@@ -53,6 +52,14 @@ public static class ServiceCollectionExtension
         services.TryAdd(new ServiceDescriptor(typeof(IUnitOfWork), typeof(MySqlUnitOfWork), lifetime));
         services.AddUowInterceptor(lifetime);
 
+        var dbAction = new Action<DbContextOptionsBuilder>(dbBuilder => dbBuilder.UseLowerCaseNamingConvention());
+        var mysqlAction = new Action<MySqlDbContextOptionsBuilder>(mySqlbuilder =>
+        {
+            mySqlbuilder
+                    .MinBatchSize(4)
+                    .MigrationsAssembly(migratorProject)
+                    .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
+        });
         var contextOptionsLifetime = lifetime == ServiceLifetime.Singleton ? ServiceLifetime.Singleton : ServiceLifetime.Scoped;
         var lazyVersion = new Lazy<ServerVersion>(() => ServerVersion.AutoDetect(connString));
         services.AddDbContext<AdncDbContext>((sp, builder) =>
@@ -71,5 +78,4 @@ public static class ServiceCollectionExtension
 
         return services;
     }
-
 }

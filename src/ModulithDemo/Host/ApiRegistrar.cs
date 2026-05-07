@@ -1,5 +1,3 @@
-using Adnc.Infra.Repository.EfCore;
-
 namespace Adnc.Modulith.Host;
 
 public sealed class ApiRegistrar(IServiceCollection services, IServiceInfo serviceInfo, IConfiguration configuration) : AbstractWebApiRegistrar(services, serviceInfo, configuration)
@@ -10,7 +8,9 @@ public sealed class ApiRegistrar(IServiceCollection services, IServiceInfo servi
 
     public override void AddAdnc()
     {
-        _services.AddModulithEFCoreDbContext(_serviceInfo, _configuration);
+        var connString = _configuration[NodeConsts.Mysql_ConnectionString] ?? throw new InvalidOperationException($"Configuration value '{NodeConsts.Mysql_ConnectionString}' is not set.");
+        var migratorProject = "Adnc.Modulith.Migrations";
+        _services.AddModulithEFCoreMySqlDbContext(connString, migratorProject);
         new global::Adnc.Modulith.Customer.Application.AppRegistrar(_services, _serviceInfo, _configuration).AddApplication();
         new global::Adnc.Modulith.Catalog.Application.AppRegistrar(_services, _serviceInfo, _configuration).AddApplication();
         new global::Adnc.Modulith.Ordering.Application.AppRegistrar(_services, _serviceInfo, _configuration).AddApplication();

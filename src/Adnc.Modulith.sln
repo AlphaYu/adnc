@@ -3,7 +3,7 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "03.Infrastructures", "03.Infrastructures", "{42839EED-21F1-9023-D113-2F94ABA2E1A6}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "02.Infrastructures", "02.Infrastructures", "{42839EED-21F1-9023-D113-2F94ABA2E1A6}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Infra.Core", "Infrastructures\Core\Adnc.Infra.Core.csproj", "{E110413D-4E02-47AD-8A1D-2E32D03C9224}"
 EndProject
@@ -57,7 +57,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Modulith.Customer.Appl
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Modulith.Customer.Repository", "ModulithDemo\Customer\Repository\Adnc.Modulith.Customer.Repository.csproj", "{CE7D2E3B-98B4-46DE-B13D-D0F71F0F7830}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "02.ServiceShared", "02.ServiceShared", "{F5D77EEA-5C56-5A85-599A-2EC30DE35364}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "03.ServiceShared", "03.ServiceShared", "{F5D77EEA-5C56-5A85-599A-2EC30DE35364}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Shared", "ServiceShared\Shared\Adnc.Shared.csproj", "{8532D65C-25F2-4927-9B4F-351242CBD5D8}"
 EndProject
@@ -450,5 +450,8 @@ Global
 		{DD2EF3BC-FDB1-4662-8463-DE8EE2BB1124} = {F5D77EEA-5C56-5A85-599A-2EC30DE35364}
 		{511BF36C-FF14-422F-8513-BE5C743B96C0} = {F5D77EEA-5C56-5A85-599A-2EC30DE35364}
 		{615A927B-879D-4AAC-AAF1-D81BABA642B6} = {F5D77EEA-5C56-5A85-599A-2EC30DE35364}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {C09894D1-0607-45FD-A827-F587BABA6940}
 	EndGlobalSection
 EndGlobal
