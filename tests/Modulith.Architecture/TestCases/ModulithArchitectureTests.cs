@@ -22,6 +22,18 @@ public class ModulithArchitectureTests
             .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
             .Select(x => new object[] { Path.GetRelativePath(RepositoryRoot, x), x });
 
+    public static IEnumerable<object[]> FacadeFiles =>
+        Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "src", "ModulithDemo"), "*Facade.cs", SearchOption.AllDirectories)
+            .Where(x => x.Contains($"{Path.DirectorySeparatorChar}Application{Path.DirectorySeparatorChar}Facades{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+            .Select(x => new object[] { Path.GetRelativePath(RepositoryRoot, x), x });
+
+    public static IEnumerable<object[]> AppServiceFiles =>
+        Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "src", "ModulithDemo"), "*AppService.cs", SearchOption.AllDirectories)
+            .Where(x => x.Contains($"{Path.DirectorySeparatorChar}Application{Path.DirectorySeparatorChar}Services{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+            .Select(x => new object[] { Path.GetRelativePath(RepositoryRoot, x), x });
+
     [Theory]
     [MemberData(nameof(ModuleNames))]
     public void Application_projects_should_only_reference_allowed_projects(string moduleName)
@@ -121,6 +133,51 @@ public class ModulithArchitectureTests
         Assert.True(violations.Count == 0, $"Host controllers must depend on modulith contracts only:{Environment.NewLine}{string.Join(Environment.NewLine, violations)}");
     }
 
+    [Theory]
+    [MemberData(nameof(FacadeFiles))]
+    public void Facades_should_not_publish_events_or_depend_on_subscribers_or_controllers(string relativePath, string filePath)
+    {
+        var source = File.ReadAllText(filePath);
+        var violations = new List<string>();
+
+        if (source.Contains("IEventPublisher", StringComparison.Ordinal))
+        {
+            violations.Add("IEventPublisher");
+        }
+
+        foreach (Match match in NamespacePattern.Matches(source))
+        {
+            var namespaceValue = match.Groups["namespace"].Value;
+            if (namespaceValue.Contains(".Application.Subscribers", StringComparison.Ordinal)
+                || namespaceValue.Contains(".Host.Controllers", StringComparison.Ordinal))
+            {
+                violations.Add(namespaceValue);
+            }
+        }
+
+        Assert.True(violations.Count == 0, $"Facades should stay query-only and avoid event/subscriber/controller dependencies: {relativePath}{Environment.NewLine}{string.Join(Environment.NewLine, violations.Distinct(StringComparer.Ordinal))}");
+    }
+
+    [Theory]
+    [MemberData(nameof(AppServiceFiles))]
+    public void App_services_should_not_depend_on_other_modules_repository_or_entity_namespaces(string relativePath, string filePath)
+    {
+        var moduleName = ExtractModuleName(filePath);
+        var source = File.ReadAllText(filePath);
+        var violations = new List<string>();
+
+        foreach (Match match in NamespacePattern.Matches(source))
+        {
+            var namespaceValue = match.Groups["namespace"].Value;
+            if (IsForbiddenAppServiceNamespace(moduleName, namespaceValue))
+            {
+                violations.Add(namespaceValue);
+            }
+        }
+
+        Assert.True(violations.Count == 0, $"App services must use other modules through contracts/facades instead of repository or entity namespaces: {relativePath}{Environment.NewLine}{string.Join(Environment.NewLine, violations.Distinct(StringComparer.Ordinal))}");
+    }
+
     [Fact]
     public void Modulith_public_types_should_stay_within_allowed_surface_areas()
     {
@@ -197,6 +254,40 @@ public class ModulithArchitectureTests
         };
 
         return !allowedPrefixes.Any(namespaceValue.StartsWith);
+    }
+
+    private static bool IsForbiddenAppServiceNamespace(string currentModuleName, string namespaceValue)
+    {
+        if (!namespaceValue.StartsWith("Adnc.Modulith.", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var segments = namespaceValue.Split('.');
+        if (segments.Length < 4)
+        {
+            return false;
+        }
+
+        var targetModuleName = segments[2];
+        if (string.Equals(targetModuleName, currentModuleName, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return namespaceValue.StartsWith($"Adnc.Modulith.{targetModuleName}.Repository", StringComparison.Ordinal);
+    }
+
+    private static string ExtractModuleName(string filePath)
+    {
+        var segments = filePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var modulithDemoIndex = Array.FindIndex(segments, segment => string.Equals(segment, "ModulithDemo", StringComparison.OrdinalIgnoreCase));
+        if (modulithDemoIndex >= 0 && modulithDemoIndex + 1 < segments.Length)
+        {
+            return segments[modulithDemoIndex + 1];
+        }
+
+        throw new InvalidOperationException($"Unable to determine module name from path '{filePath}'.");
     }
 
     private static IReadOnlyList<string> ReadProjectReferenceNames(string projectPath)
