@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Customer.Application.Validators;
 
-public class CustomerCreationDtoValidator : AbstractValidator<CustomerCreationDto>
+internal class CustomerCreationDtoValidator : AbstractValidator<CustomerCreationDto>
 {
     public CustomerCreationDtoValidator()
     {
@@ -9,7 +9,7 @@ public class CustomerCreationDtoValidator : AbstractValidator<CustomerCreationDt
     }
 }
 
-public class CustomerRechargeDtoValidator : AbstractValidator<CustomerRechargeDto>
+internal class CustomerRechargeDtoValidator : AbstractValidator<CustomerRechargeDto>
 {
     public CustomerRechargeDtoValidator()
     {

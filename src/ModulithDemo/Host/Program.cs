@@ -17,8 +17,7 @@ internal static class Program
             var app = builder.Build();
             app.UseAdnc();
 
-            app.ChangeThreadPoolSettings()
-                .UseRegistrationCenter();
+            app.ChangeThreadPoolSettings();
 
             app.MapGet("/", async context =>
             {

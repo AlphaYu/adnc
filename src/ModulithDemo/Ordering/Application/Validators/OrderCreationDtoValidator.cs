@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Ordering.Application.Validators;
 
-public class OrderCreationDtoValidator : AbstractValidator<OrderCreationDto>
+internal class OrderCreationDtoValidator : AbstractValidator<OrderCreationDto>
 {
     public OrderCreationDtoValidator()
     {

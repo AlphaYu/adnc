@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Catalog.Application.Subscribers;
 
-public sealed class ProductStockRestoreRequestedEventSubscriber(
+internal sealed class ProductStockRestoreRequestedEventSubscriber(
     IMessageTracker<EventTracker> tracker,
     IUnitOfWork unitOfWork,
     IEfRepository<Product> productRepo,

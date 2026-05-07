@@ -36,7 +36,7 @@ public abstract partial class AbstractAppRegistrar
         }
 
         // 每个模块都需要注册自己的 Validators 和 AutoMapper Profile
-        Services.AddValidatorsFromAssembly(ApplicationLayerAssembly, Lifetime);
+        Services.AddValidatorsFromAssembly(ApplicationLayerAssembly, Lifetime, includeInternalTypes: true);
         Services.AddAutoMapper(cfg => { }, ApplicationLayerAssembly);
 
         Services.AddEfRepository(RepositoryOrDomainLayerAssembly, Lifetime);

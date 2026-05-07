@@ -55,7 +55,7 @@ public abstract partial class AbstractAppRegistrar
 
         AddEFCoreModule();
 
-        Services.AddValidatorsFromAssembly(ApplicationLayerAssembly, Lifetime);
+        Services.AddValidatorsFromAssembly(ApplicationLayerAssembly, Lifetime, includeInternalTypes: true);
         Services.AddAutoMapper(cfg => { }, ApplicationLayerAssembly);
         Services.TryAddSingleton<IObjectMapper, AutoMapperObject>();
         Services.TryAddSingleton(ServiceInfo);

@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Customer.Application.Subscribers;
 
-public sealed class CustomerBalanceRefundRequestedEventSubscriber(
+internal sealed class CustomerBalanceRefundRequestedEventSubscriber(
     IMessageTracker<EventTracker> tracker,
     IUnitOfWork unitOfWork,
     IEfRepository<Repository.Entities.Customer> customerRepo,

@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Ordering.Application.Subscribers;
 
-public sealed class CustomerBalanceDebitedEventSubscriber(
+internal sealed class CustomerBalanceDebitedEventSubscriber(
     IMessageTracker<EventTracker> tracker,
     IUnitOfWork unitOfWork,
     IEfRepository<Order> orderRepo,

@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Catalog.Application.Validators;
 
-public class ProductCreationDtoValidator : AbstractValidator<ProductCreationDto>
+internal class ProductCreationDtoValidator : AbstractValidator<ProductCreationDto>
 {
     public ProductCreationDtoValidator()
     {

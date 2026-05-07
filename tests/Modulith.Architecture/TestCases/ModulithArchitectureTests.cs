@@ -203,7 +203,7 @@ public class ModulithArchitectureTests
             }
         }
 
-        Assert.True(violations.Count == 0, $"Public modulith types must stay within contracts, modules, subscribers, validators, mapping, repositories, or host controllers:{Environment.NewLine}{string.Join(Environment.NewLine, violations)}");
+        Assert.True(violations.Count == 0, $"Public modulith types must stay within contracts, modules, mapping, repositories, or host controllers:{Environment.NewLine}{string.Join(Environment.NewLine, violations)}");
     }
 
     [Fact]
@@ -351,7 +351,6 @@ public class ModulithArchitectureTests
     private static readonly string[] AllowedPublicSurfacePatterns =
     [
         @"^src\\ModulithDemo\\(Customer|Catalog|Ordering)\\Application\.Contracts\\.+\.cs$",
-        @"^src\\ModulithDemo\\(Customer|Catalog|Ordering)\\Application\\(Subscribers|Validators)\\.+\.cs$",
         @"^src\\ModulithDemo\\(Customer|Catalog|Ordering)\\Application\\(CustomerModule|CatalogModule|OrderingModule|MapperProfile)\.cs$",
         @"^src\\ModulithDemo\\(Customer|Catalog|Ordering)\\Repository\\Entities\\.+\.cs$",
         @"^src\\ModulithDemo\\Ordering\\Repository\\OrderStatuses\.cs$",
