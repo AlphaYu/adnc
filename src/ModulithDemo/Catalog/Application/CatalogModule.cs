@@ -2,7 +2,7 @@ using Adnc.Shared.Application.Modulith;
 
 namespace Adnc.Modulith.Catalog.Application;
 
-public sealed class CatalogModule : IModulithModule
+internal sealed class CatalogModule : IModulithModule
 {
     public string Name => nameof(Catalog);
 

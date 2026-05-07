@@ -203,7 +203,7 @@ public class ModulithArchitectureTests
             }
         }
 
-        Assert.True(violations.Count == 0, $"Public modulith types must stay within contracts, modules, mapping, repositories, or host controllers:{Environment.NewLine}{string.Join(Environment.NewLine, violations)}");
+        Assert.True(violations.Count == 0, $"Public modulith types must stay within contracts, repositories, or host controllers:{Environment.NewLine}{string.Join(Environment.NewLine, violations)}");
     }
 
     [Fact]
@@ -224,6 +224,37 @@ public class ModulithArchitectureTests
             .ToArray();
 
         Assert.True(violations.Length == 0, $"Use GetTypes-based discovery instead of ExportedTypes/GetExportedTypes:{Environment.NewLine}{string.Join(Environment.NewLine, violations)}");
+    }
+
+    [Fact]
+    public void Host_source_should_not_reference_modulith_implementation_namespaces()
+    {
+        var violations = new List<string>();
+        var hostRoot = Path.Combine(RepositoryRoot, "src", "ModulithDemo", "Host");
+        foreach (var file in Directory.EnumerateFiles(hostRoot, "*.cs", SearchOption.AllDirectories))
+        {
+            if (file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
+                || file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var relativePath = Path.GetRelativePath(RepositoryRoot, file);
+            var lines = File.ReadAllLines(file);
+            for (var i = 0; i < lines.Length; i++)
+            {
+                foreach (Match match in NamespacePattern.Matches(lines[i]))
+                {
+                    var namespaceValue = match.Groups["namespace"].Value;
+                    if (IsForbiddenHostImplementationNamespace(namespaceValue))
+                    {
+                        violations.Add($"{relativePath}:{i + 1} -> {namespaceValue}");
+                    }
+                }
+            }
+        }
+
+        Assert.True(violations.Count == 0, $"Host must not depend on modulith implementation namespaces:{Environment.NewLine}{string.Join(Environment.NewLine, violations)}");
     }
 
     private static bool IsForbiddenCrossModuleNamespace(string currentModuleName, string namespaceValue)
@@ -298,6 +329,12 @@ public class ModulithArchitectureTests
         return namespaceValue.StartsWith($"Adnc.Modulith.{targetModuleName}.Repository", StringComparison.Ordinal);
     }
 
+    private static bool IsForbiddenHostImplementationNamespace(string namespaceValue)
+        => namespaceValue.Contains(".Application.Services", StringComparison.Ordinal)
+            || namespaceValue.Contains(".Application.Subscribers", StringComparison.Ordinal)
+            || namespaceValue.Contains(".Application.Validators", StringComparison.Ordinal)
+            || namespaceValue.Contains(".Repository", StringComparison.Ordinal);
+
     private static string ExtractModuleName(string filePath)
     {
         var segments = filePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
@@ -351,7 +388,6 @@ public class ModulithArchitectureTests
     private static readonly string[] AllowedPublicSurfacePatterns =
     [
         @"^src\\ModulithDemo\\(Customer|Catalog|Ordering)\\Application\.Contracts\\.+\.cs$",
-        @"^src\\ModulithDemo\\(Customer|Catalog|Ordering)\\Application\\(CustomerModule|CatalogModule|OrderingModule|MapperProfile)\.cs$",
         @"^src\\ModulithDemo\\(Customer|Catalog|Ordering)\\Repository\\Entities\\.+\.cs$",
         @"^src\\ModulithDemo\\Ordering\\Repository\\OrderStatuses\.cs$",
         @"^src\\ModulithDemo\\Host\\Controllers\\.+\.cs$",

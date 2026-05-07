@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Ordering.Application;
 
-public class MapperProfile : Profile
+internal class MapperProfile : Profile
 {
     public MapperProfile()
     {

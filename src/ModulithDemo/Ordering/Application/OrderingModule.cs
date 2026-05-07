@@ -2,7 +2,7 @@ using Adnc.Shared.Application.Modulith;
 
 namespace Adnc.Modulith.Ordering.Application;
 
-public sealed class OrderingModule : IModulithModule
+internal sealed class OrderingModule : IModulithModule
 {
     public string Name => nameof(Ordering);
 
