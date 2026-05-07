@@ -40,6 +40,29 @@ public sealed class ModulithAcceptanceTests(ModulithHostFixture fixture) : IClas
         Assert.Equal(0, product.Stock);
     }
 
+    [Fact]
+    public async Task Place_order_when_balance_is_insufficient_returns_conflict_and_keeps_state_unchanged()
+    {
+        var customerId = await CreateCustomerAsync("balance");
+        await RechargeCustomerAsync(customerId, 10m);
+
+        var productId = await CreateProductAsync("balance-product", 20m, 5);
+
+        using var response = await fixture.Client.PostAsJsonAsync("/api/ordering/orders", new
+        {
+            customerId,
+            productId,
+            quantity = 1
+        });
+
+        var customer = await GetAsync<CustomerDto>($"/api/customer/customers/{customerId}");
+        var product = await GetAsync<ProductDto>($"/api/catalog/products/{productId}");
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(10m, customer.Balance);
+        Assert.Equal(5, product.Stock);
+    }
+
     private async Task<long> CreateCustomerAsync(string prefix)
     {
         var account = $"{prefix}-{Guid.NewGuid():N}"[..14];
