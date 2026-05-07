@@ -11,6 +11,12 @@ public class ModulithArchitectureTests
         ["Ordering"]
     ];
 
+    public static IEnumerable<object[]> SubscriberFiles =>
+        Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "src", "ModulithDemo"), "*Subscriber.cs", SearchOption.AllDirectories)
+            .Where(x => x.Contains($"{Path.DirectorySeparatorChar}Application{Path.DirectorySeparatorChar}Subscribers{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+            .Select(x => new object[] { Path.GetRelativePath(RepositoryRoot, x), x });
+
     [Theory]
     [MemberData(nameof(ModuleNames))]
     public void Application_projects_should_only_reference_allowed_projects(string moduleName)
@@ -75,6 +81,17 @@ public class ModulithArchitectureTests
         }
 
         Assert.True(violations.Count == 0, $"Forbidden cross-module dependencies:{Environment.NewLine}{string.Join(Environment.NewLine, violations)}");
+    }
+
+    [Theory]
+    [MemberData(nameof(SubscriberFiles))]
+    public void Concrete_subscribers_should_keep_HandleAsync_as_thin_transactional_entrypoint(string relativePath, string filePath)
+    {
+        var source = File.ReadAllText(filePath);
+        var match = ThinHandleAsyncPattern.Match(source);
+
+        Assert.True(match.Success, $"Subscriber entrypoint should delegate directly to ExecuteInTransactionAsync: {relativePath}");
+        Assert.Contains("protected override async Task HandleCoreAsync(", source, StringComparison.Ordinal);
     }
 
     private static bool IsForbiddenCrossModuleNamespace(string currentModuleName, string namespaceValue)
@@ -144,6 +161,9 @@ public class ModulithArchitectureTests
 
     private static readonly string RepositoryRoot = FindRepositoryRoot();
     private static readonly Regex NamespacePattern = new(@"(?<namespace>Adnc\.Modulith\.(Customer|Catalog|Ordering)\.[A-Za-z0-9_.]+)", RegexOptions.Compiled);
+    private static readonly Regex ThinHandleAsyncPattern = new(
+        @"public\s+override\s+Task\s+HandleAsync\s*\(\s*[^)]+\s+(?<arg>\w+)\s*\)\s*=>\s*ExecuteInTransactionAsync\s*\(\s*\k<arg>\s*\)\s*;",
+        RegexOptions.Compiled | RegexOptions.Singleline);
 
     private sealed record ModuleDefinition(
         string ApplicationProjectPath,
