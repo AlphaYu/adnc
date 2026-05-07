@@ -35,15 +35,11 @@ public sealed class CustomerBalanceDebitedEventSubscriber(
                     OrderId = order.Id,
                     CustomerId = order.CustomerId,
                     Amount = order.TotalAmount
-                };
-                await eventPublisher.PublishAsync(refundRequestedEvent);
-            }
-            order.Status = "Compensating";
+                    };
+                    await eventPublisher.PublishAsync(refundRequestedEvent);
+                }
         }
-        else
-        {
-            order.Status = order.CatalogConfirmed ? "Completed" : "CustomerConfirmed";
-        }
+        OrderStatusTransitions.ApplyCustomerConfirmed(order);
         await orderRepo.UpdateAsync(order);
 
         logger.LogInformation("Updated order {OrderId} after customer debit confirmation.", order.Id);

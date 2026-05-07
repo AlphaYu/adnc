@@ -24,9 +24,9 @@ public sealed class CustomerBalanceDebitFailedEventSubscriber(
 
         order.CustomerFailed = true;
         if (order.CatalogConfirmed)
-        {
-            if (!order.CatalogCompensationRequested)
             {
+                if (!order.CatalogCompensationRequested)
+                {
                 order.CatalogCompensationRequested = true;
                 var restoreRequestedEvent = new ProductStockRestoreRequestedEvent
                 {
@@ -35,17 +35,11 @@ public sealed class CustomerBalanceDebitFailedEventSubscriber(
                     OrderId = order.Id,
                     ProductId = order.ProductId,
                     Quantity = order.Quantity
-                };
-                await eventPublisher.PublishAsync(restoreRequestedEvent);
+                    };
+                    await eventPublisher.PublishAsync(restoreRequestedEvent);
+                }
             }
-
-            order.Status = "Compensating";
-        }
-        else
-        {
-            order.Status = "Failed";
-        }
-
+        OrderStatusTransitions.ApplyCustomerFailed(order);
         await orderRepo.UpdateAsync(order);
         logger.LogInformation("Marked order {OrderId} as customer debit failed.", order.Id);
     }

@@ -24,9 +24,9 @@ public sealed class ProductStockDeductedEventSubscriber(
 
         order.CatalogConfirmed = true;
         if (order.CustomerFailed)
-        {
-            if (!order.CatalogCompensationRequested)
             {
+                if (!order.CatalogCompensationRequested)
+                {
                 order.CatalogCompensationRequested = true;
                 var restoreRequestedEvent = new ProductStockRestoreRequestedEvent
                 {
@@ -35,15 +35,11 @@ public sealed class ProductStockDeductedEventSubscriber(
                     OrderId = order.Id,
                     ProductId = order.ProductId,
                     Quantity = order.Quantity
-                };
-                await eventPublisher.PublishAsync(restoreRequestedEvent);
-            }
-            order.Status = "Compensating";
+                    };
+                    await eventPublisher.PublishAsync(restoreRequestedEvent);
+                }
         }
-        else
-        {
-            order.Status = order.CustomerConfirmed ? "Completed" : "CatalogConfirmed";
-        }
+        OrderStatusTransitions.ApplyCatalogConfirmed(order);
         await orderRepo.UpdateAsync(order);
 
         logger.LogInformation("Updated order {OrderId} after catalog stock confirmation.", order.Id);

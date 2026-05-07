@@ -22,6 +22,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ModulithDemo\Host\Adnc.Modulith.Host.csproj" />
+    <ProjectReference Include="..\..\src\ModulithDemo\Ordering\Application\Adnc.Modulith.Ordering.Application.csproj" />
+    <ProjectReference Include="..\..\src\ModulithDemo\Ordering\Repository\Adnc.Modulith.Ordering.Repository.csproj" />
     <ProjectReference Include="..\..\src\ServiceShared\Application\Adnc.Shared.Application.csproj" />
   </ItemGroup>
 

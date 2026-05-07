@@ -13,11 +13,11 @@ public sealed class ModulithAcceptanceTests(ModulithHostFixture fixture) : IClas
         var productId = await CreateProductAsync("happy-product", 12.5m, 10);
 
         var orderId = await CreateOrderAsync(customerId, productId, 2);
-        var order = await WaitForOrderStatusAsync(orderId, "Completed");
+        var order = await WaitForOrderStatusAsync(orderId, OrderStatuses.Completed);
         var customer = await GetAsync<CustomerDto>($"/api/customer/customers/{customerId}");
         var product = await GetAsync<ProductDto>($"/api/catalog/products/{productId}");
 
-        Assert.Equal("Completed", order.Status);
+        Assert.Equal(OrderStatuses.Completed, order.Status);
         Assert.Equal(75m, customer.Balance);
         Assert.Equal(8, product.Stock);
     }
@@ -31,11 +31,11 @@ public sealed class ModulithAcceptanceTests(ModulithHostFixture fixture) : IClas
         var productId = await CreateProductAsync("comp-product", 20m, 0);
 
         var orderId = await CreateOrderAsync(customerId, productId, 1);
-        var order = await WaitForOrderStatusAsync(orderId, "Compensated");
+        var order = await WaitForOrderStatusAsync(orderId, OrderStatuses.Compensated);
         var customer = await GetAsync<CustomerDto>($"/api/customer/customers/{customerId}");
         var product = await GetAsync<ProductDto>($"/api/catalog/products/{productId}");
 
-        Assert.Equal("Compensated", order.Status);
+        Assert.Equal(OrderStatuses.Compensated, order.Status);
         Assert.Equal(100m, customer.Balance);
         Assert.Equal(0, product.Stock);
     }

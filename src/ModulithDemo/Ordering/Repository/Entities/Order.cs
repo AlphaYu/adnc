@@ -30,7 +30,7 @@ public class Order : EfFullAuditEntity
 
     public bool CatalogCompensated { get; set; }
 
-    public string Status { get; set; } = "Submitted";
+    public string Status { get; set; } = OrderStatuses.Submitted;
 
     public List<OrderItem> Items { get; set; } = [];
 }

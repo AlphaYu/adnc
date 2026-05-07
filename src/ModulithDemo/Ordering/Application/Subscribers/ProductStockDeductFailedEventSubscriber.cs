@@ -24,9 +24,9 @@ public sealed class ProductStockDeductFailedEventSubscriber(
 
         order.CatalogFailed = true;
         if (order.CustomerConfirmed)
-        {
-            if (!order.CustomerCompensationRequested)
             {
+                if (!order.CustomerCompensationRequested)
+                {
                 order.CustomerCompensationRequested = true;
                 var refundRequestedEvent = new CustomerBalanceRefundRequestedEvent
                 {
@@ -35,17 +35,11 @@ public sealed class ProductStockDeductFailedEventSubscriber(
                     OrderId = order.Id,
                     CustomerId = order.CustomerId,
                     Amount = order.TotalAmount
-                };
-                await eventPublisher.PublishAsync(refundRequestedEvent);
+                    };
+                    await eventPublisher.PublishAsync(refundRequestedEvent);
+                }
             }
-
-            order.Status = "Compensating";
-        }
-        else
-        {
-            order.Status = "Failed";
-        }
-
+        OrderStatusTransitions.ApplyCatalogFailed(order);
         await orderRepo.UpdateAsync(order);
         logger.LogInformation("Marked order {OrderId} as catalog deduction failed.", order.Id);
     }

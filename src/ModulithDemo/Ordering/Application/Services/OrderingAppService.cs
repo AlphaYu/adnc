@@ -30,7 +30,7 @@ public class OrderingAppService(IEfRepository<Order> orderRepo, IEventPublisher 
             Quantity = input.Quantity,
             UnitPrice = product.UnitPrice,
             TotalAmount = totalAmount,
-            Status = "Submitted",
+            Status = OrderStatuses.Submitted,
             Items =
             [
                 new OrderItem
