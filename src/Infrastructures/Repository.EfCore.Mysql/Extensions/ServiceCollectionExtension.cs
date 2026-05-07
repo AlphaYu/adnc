@@ -61,13 +61,12 @@ public static class ServiceCollectionExtension
             builder.UseMySql(connString, lazyVersion.Value, mysqlAction);
         }, contextLifetime: lifetime, optionsLifetime: contextOptionsLifetime);
 
-        // 使用显式工厂替换类型注册，避免双构造函数歧义
         services.Replace(new ServiceDescriptor(typeof(AdncDbContext), sp =>
         {
             var options = sp.GetRequiredService<DbContextOptions<AdncDbContext>>();
             var entityInfos = sp.GetServices<IEntityInfo>();
             var operater = sp.GetRequiredService<Operater>();
-            return new AdncDbContext(options, entityInfos, operater);
+            return new AdncDbContext(options, entityInfos, operater, multipleEntityInfos: true);
         }, lifetime));
 
         services.TryAdd(new ServiceDescriptor(

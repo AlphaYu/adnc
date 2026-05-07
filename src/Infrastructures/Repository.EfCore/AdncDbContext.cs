@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-
 namespace Adnc.Infra.Repository.EfCore;
 
 public class AdncDbContext : DbContext
@@ -8,12 +6,11 @@ public class AdncDbContext : DbContext
     private readonly Operater _operater;
 
     public AdncDbContext(DbContextOptions options, IEntityInfo entityInfo, Operater operater)
-        : this(options, [entityInfo], operater)
+        : this(options, new[] { entityInfo }, operater, multipleEntityInfos: false)
     {
     }
 
-    [ActivatorUtilitiesConstructor]
-    public AdncDbContext(DbContextOptions options, IEnumerable<IEntityInfo> entityInfos, Operater operater)
+    public AdncDbContext(DbContextOptions options, IEnumerable<IEntityInfo> entityInfos, Operater operater, bool multipleEntityInfos)
         : base(options)
     {
         _entityInfos = entityInfos ?? throw new ArgumentNullException(nameof(entityInfos));
