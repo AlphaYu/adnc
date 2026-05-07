@@ -5,52 +5,36 @@ public sealed class ProductStockRestoreRequestedEventSubscriber(
     IUnitOfWork unitOfWork,
     IEfRepository<Product> productRepo,
     IEventPublisher eventPublisher,
-    ILogger<ProductStockRestoreRequestedEventSubscriber> logger) : ICapSubscribe
+    ILogger<ProductStockRestoreRequestedEventSubscriber> logger)
+    : AbstractEventSubscriber<ProductStockRestoreRequestedEvent, EventTracker>(tracker, unitOfWork), ICapSubscribe
 {
-    private const string TrackerName = "modulith.catalog.stock-restore-requested.v1";
+    protected override string TrackerName => "modulith.catalog.stock-restore-requested.v1";
 
     [CapSubscribe(nameof(ProductStockRestoreRequestedEvent), Group = GroupConsts.Default)]
-    public async Task HandleAsync(ProductStockRestoreRequestedEvent eventDto)
+    public override Task HandleAsync(ProductStockRestoreRequestedEvent eventDto)
+        => ExecuteInTransactionAsync(eventDto);
+
+    protected override async Task HandleCoreAsync(ProductStockRestoreRequestedEvent dto)
     {
-        eventDto.EventTarget = TrackerName;
-
-        try
+        var product = await productRepo.FetchAsync(x => x.Id == dto.ProductId, noTracking: false);
+        if (product is null)
         {
-            unitOfWork.BeginTransaction();
-
-            var acquired = await tracker.TryAcquireAsync(eventDto);
-            if (!acquired)
-            {
-                await unitOfWork.RollbackAsync();
-                return;
-            }
-
-            var product = await productRepo.FetchAsync(x => x.Id == eventDto.ProductId, noTracking: false);
-            if (product is null)
-            {
-                throw new InvalidOperationException($"The product {eventDto.ProductId} does not exist.");
-            }
-
-            product.Stock += eventDto.Quantity;
-            await productRepo.UpdateAsync(product);
-
-            var restoredEvent = new ProductStockRestoredEvent
-            {
-                Id = IdGenerater.GetNextId(),
-                EventSource = nameof(HandleAsync),
-                OrderId = eventDto.OrderId,
-                ProductId = product.Id,
-                Quantity = eventDto.Quantity
-            };
-            await eventPublisher.PublishAsync(restoredEvent);
-
-            logger.LogInformation("Restored product {ProductId} stock for order {OrderId}.", product.Id, eventDto.OrderId);
-            await unitOfWork.CommitAsync();
+            throw new InvalidOperationException($"The product {dto.ProductId} does not exist.");
         }
-        catch (Exception ex)
+
+        product.Stock += dto.Quantity;
+        await productRepo.UpdateAsync(product);
+
+        var restoredEvent = new ProductStockRestoredEvent
         {
-            await unitOfWork.RollbackAsync();
-            throw new InvalidOperationException($"{TrackerName}-{eventDto.Id}", ex);
-        }
+            Id = IdGenerater.GetNextId(),
+            EventSource = nameof(HandleAsync),
+            OrderId = dto.OrderId,
+            ProductId = product.Id,
+            Quantity = dto.Quantity
+        };
+        await eventPublisher.PublishAsync(restoredEvent);
+
+        logger.LogInformation("Restored product {ProductId} stock for order {OrderId}.", product.Id, dto.OrderId);
     }
 }

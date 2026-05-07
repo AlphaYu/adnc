@@ -4,42 +4,26 @@ public sealed class CustomerBalanceRefundedEventSubscriber(
     IMessageTracker<EventTracker> tracker,
     IUnitOfWork unitOfWork,
     IEfRepository<Order> orderRepo,
-    ILogger<CustomerBalanceRefundedEventSubscriber> logger) : ICapSubscribe
+    ILogger<CustomerBalanceRefundedEventSubscriber> logger)
+    : AbstractEventSubscriber<CustomerBalanceRefundedEvent, EventTracker>(tracker, unitOfWork), ICapSubscribe
 {
-    private const string TrackerName = "modulith.ordering.customer-balance-refunded.v1";
+    protected override string TrackerName => "modulith.ordering.customer-balance-refunded.v1";
 
     [CapSubscribe(nameof(CustomerBalanceRefundedEvent), Group = GroupConsts.Default)]
-    public async Task HandleAsync(CustomerBalanceRefundedEvent eventDto)
+    public override Task HandleAsync(CustomerBalanceRefundedEvent eventDto)
+        => ExecuteInTransactionAsync(eventDto);
+
+    protected override async Task HandleCoreAsync(CustomerBalanceRefundedEvent dto)
     {
-        eventDto.EventTarget = TrackerName;
-
-        try
+        var order = await orderRepo.FetchAsync(x => x.Id == dto.OrderId, noTracking: false);
+        if (order is null)
         {
-            unitOfWork.BeginTransaction();
-
-            var acquired = await tracker.TryAcquireAsync(eventDto);
-            if (!acquired)
-            {
-                await unitOfWork.RollbackAsync();
-                return;
-            }
-
-            var order = await orderRepo.FetchAsync(x => x.Id == eventDto.OrderId, noTracking: false);
-            if (order is null)
-            {
-                throw new InvalidOperationException($"The order {eventDto.OrderId} does not exist.");
-            }
-
-            order.CustomerCompensated = true;
-            await OrderCompensationHelper.UpdateFinalStatusAsync(order, orderRepo);
-
-            logger.LogInformation("Marked order {OrderId} customer compensation completed.", order.Id);
-            await unitOfWork.CommitAsync();
+            throw new InvalidOperationException($"The order {dto.OrderId} does not exist.");
         }
-        catch (Exception ex)
-        {
-            await unitOfWork.RollbackAsync();
-            throw new InvalidOperationException($"{TrackerName}-{eventDto.Id}", ex);
-        }
+
+        order.CustomerCompensated = true;
+        await OrderCompensationHelper.UpdateFinalStatusAsync(order, orderRepo);
+
+        logger.LogInformation("Marked order {OrderId} customer compensation completed.", order.Id);
     }
 }

@@ -6,67 +6,51 @@ public sealed class CustomerBalanceRefundRequestedEventSubscriber(
     IEfRepository<Repository.Entities.Customer> customerRepo,
     IEfRepository<TransactionLog> transactionLogRepo,
     IEventPublisher eventPublisher,
-    ILogger<CustomerBalanceRefundRequestedEventSubscriber> logger) : ICapSubscribe
+    ILogger<CustomerBalanceRefundRequestedEventSubscriber> logger)
+    : AbstractEventSubscriber<CustomerBalanceRefundRequestedEvent, EventTracker>(tracker, unitOfWork), ICapSubscribe
 {
-    private const string TrackerName = "modulith.customer.balance-refund-requested.v1";
+    protected override string TrackerName => "modulith.customer.balance-refund-requested.v1";
 
     [CapSubscribe(nameof(CustomerBalanceRefundRequestedEvent), Group = GroupConsts.Default)]
-    public async Task HandleAsync(CustomerBalanceRefundRequestedEvent eventDto)
+    public override Task HandleAsync(CustomerBalanceRefundRequestedEvent eventDto)
+        => ExecuteInTransactionAsync(eventDto);
+
+    protected override async Task HandleCoreAsync(CustomerBalanceRefundRequestedEvent dto)
     {
-        eventDto.EventTarget = TrackerName;
-
-        try
+        var customer = await customerRepo.FetchAsync(x => x.Id == dto.CustomerId, noTracking: false);
+        if (customer is null)
         {
-            unitOfWork.BeginTransaction();
-
-            var acquired = await tracker.TryAcquireAsync(eventDto);
-            if (!acquired)
-            {
-                await unitOfWork.RollbackAsync();
-                return;
-            }
-
-            var customer = await customerRepo.FetchAsync(x => x.Id == eventDto.CustomerId, noTracking: false);
-            if (customer is null)
-            {
-                throw new InvalidOperationException($"The customer {eventDto.CustomerId} does not exist.");
-            }
-
-            var originalBalance = customer.Balance;
-            customer.Balance += eventDto.Amount;
-            await customerRepo.UpdateAsync(customer);
-
-            var transactionLog = new TransactionLog
-            {
-                Id = IdGenerater.GetNextId(),
-                CustomerId = customer.Id,
-                Account = customer.Account,
-                ExchangeType = ExchangeBehavior.Recharge,
-                ExchageStatus = ExchageStatus.Finished,
-                ChangingAmount = originalBalance,
-                Amount = eventDto.Amount,
-                ChangedAmount = customer.Balance,
-                Remark = $"refund:{eventDto.OrderId}"
-            };
-            await transactionLogRepo.InsertAsync(transactionLog);
-
-            var refundedEvent = new CustomerBalanceRefundedEvent
-            {
-                Id = IdGenerater.GetNextId(),
-                EventSource = nameof(HandleAsync),
-                OrderId = eventDto.OrderId,
-                CustomerId = customer.Id,
-                Amount = eventDto.Amount
-            };
-            await eventPublisher.PublishAsync(refundedEvent);
-
-            logger.LogInformation("Refunded customer {CustomerId} balance for order {OrderId}.", customer.Id, eventDto.OrderId);
-            await unitOfWork.CommitAsync();
+            throw new InvalidOperationException($"The customer {dto.CustomerId} does not exist.");
         }
-        catch (Exception ex)
+
+        var originalBalance = customer.Balance;
+        customer.Balance += dto.Amount;
+        await customerRepo.UpdateAsync(customer);
+
+        var transactionLog = new TransactionLog
         {
-            await unitOfWork.RollbackAsync();
-            throw new InvalidOperationException($"{TrackerName}-{eventDto.Id}", ex);
-        }
+            Id = IdGenerater.GetNextId(),
+            CustomerId = customer.Id,
+            Account = customer.Account,
+            ExchangeType = ExchangeBehavior.Recharge,
+            ExchageStatus = ExchageStatus.Finished,
+            ChangingAmount = originalBalance,
+            Amount = dto.Amount,
+            ChangedAmount = customer.Balance,
+            Remark = $"refund:{dto.OrderId}"
+        };
+        await transactionLogRepo.InsertAsync(transactionLog);
+
+        var refundedEvent = new CustomerBalanceRefundedEvent
+        {
+            Id = IdGenerater.GetNextId(),
+            EventSource = nameof(HandleAsync),
+            OrderId = dto.OrderId,
+            CustomerId = customer.Id,
+            Amount = dto.Amount
+        };
+        await eventPublisher.PublishAsync(refundedEvent);
+
+        logger.LogInformation("Refunded customer {CustomerId} balance for order {OrderId}.", customer.Id, dto.OrderId);
     }
 }

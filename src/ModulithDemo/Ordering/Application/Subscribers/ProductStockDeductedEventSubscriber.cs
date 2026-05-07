@@ -5,63 +5,47 @@ public sealed class ProductStockDeductedEventSubscriber(
     IUnitOfWork unitOfWork,
     IEfRepository<Order> orderRepo,
     IEventPublisher eventPublisher,
-    ILogger<ProductStockDeductedEventSubscriber> logger) : ICapSubscribe
+    ILogger<ProductStockDeductedEventSubscriber> logger)
+    : AbstractEventSubscriber<ProductStockDeductedEvent, EventTracker>(tracker, unitOfWork), ICapSubscribe
 {
-    private const string TrackerName = "modulith.ordering.product-stock-deducted.v1";
+    protected override string TrackerName => "modulith.ordering.product-stock-deducted.v1";
 
     [CapSubscribe(nameof(ProductStockDeductedEvent), Group = GroupConsts.Default)]
-    public async Task HandleAsync(ProductStockDeductedEvent eventDto)
+    public override Task HandleAsync(ProductStockDeductedEvent eventDto)
+        => ExecuteInTransactionAsync(eventDto);
+
+    protected override async Task HandleCoreAsync(ProductStockDeductedEvent dto)
     {
-        eventDto.EventTarget = TrackerName;
-
-        try
+        var order = await orderRepo.FetchAsync(x => x.Id == dto.OrderId, noTracking: false);
+        if (order is null)
         {
-            unitOfWork.BeginTransaction();
+            throw new InvalidOperationException($"The order {dto.OrderId} does not exist.");
+        }
 
-            var acquired = await tracker.TryAcquireAsync(eventDto);
-            if (!acquired)
+        order.CatalogConfirmed = true;
+        if (order.CustomerFailed)
+        {
+            if (!order.CatalogCompensationRequested)
             {
-                await unitOfWork.RollbackAsync();
-                return;
-            }
-
-            var order = await orderRepo.FetchAsync(x => x.Id == eventDto.OrderId, noTracking: false);
-            if (order is null)
-            {
-                throw new InvalidOperationException($"The order {eventDto.OrderId} does not exist.");
-            }
-
-            order.CatalogConfirmed = true;
-            if (order.CustomerFailed)
-            {
-                if (!order.CatalogCompensationRequested)
+                order.CatalogCompensationRequested = true;
+                var restoreRequestedEvent = new ProductStockRestoreRequestedEvent
                 {
-                    order.CatalogCompensationRequested = true;
-                    var restoreRequestedEvent = new ProductStockRestoreRequestedEvent
-                    {
-                        Id = IdGenerater.GetNextId(),
-                        EventSource = nameof(HandleAsync),
-                        OrderId = order.Id,
-                        ProductId = order.ProductId,
-                        Quantity = order.Quantity
-                    };
-                    await eventPublisher.PublishAsync(restoreRequestedEvent);
-                }
-                order.Status = "Compensating";
+                    Id = IdGenerater.GetNextId(),
+                    EventSource = nameof(HandleAsync),
+                    OrderId = order.Id,
+                    ProductId = order.ProductId,
+                    Quantity = order.Quantity
+                };
+                await eventPublisher.PublishAsync(restoreRequestedEvent);
             }
-            else
-            {
-                order.Status = order.CustomerConfirmed ? "Completed" : "CatalogConfirmed";
-            }
-            await orderRepo.UpdateAsync(order);
-
-            logger.LogInformation("Updated order {OrderId} after catalog stock confirmation.", order.Id);
-            await unitOfWork.CommitAsync();
+            order.Status = "Compensating";
         }
-        catch (Exception ex)
+        else
         {
-            await unitOfWork.RollbackAsync();
-            throw new InvalidOperationException($"{TrackerName}-{eventDto.Id}", ex);
+            order.Status = order.CustomerConfirmed ? "Completed" : "CatalogConfirmed";
         }
+        await orderRepo.UpdateAsync(order);
+
+        logger.LogInformation("Updated order {OrderId} after catalog stock confirmation.", order.Id);
     }
 }

@@ -5,79 +5,61 @@ public sealed class OrderSubmittedEventSubscriber(
     IUnitOfWork unitOfWork,
     IEfRepository<Product> productRepo,
     IEventPublisher eventPublisher,
-    ILogger<OrderSubmittedEventSubscriber> logger) : ICapSubscribe
+    ILogger<OrderSubmittedEventSubscriber> logger)
+    : AbstractEventSubscriber<OrderSubmittedEvent, EventTracker>(tracker, unitOfWork), ICapSubscribe
 {
-    private const string TrackerName = "modulith.catalog.order-submitted.v1";
+    protected override string TrackerName => "modulith.catalog.order-submitted.v1";
 
     [CapSubscribe(nameof(OrderSubmittedEvent), Group = GroupConsts.Default)]
-    public async Task HandleAsync(OrderSubmittedEvent eventDto)
+    public override Task HandleAsync(OrderSubmittedEvent eventDto)
+        => ExecuteInTransactionAsync(eventDto);
+
+    protected override async Task HandleCoreAsync(OrderSubmittedEvent dto)
     {
-        eventDto.EventTarget = TrackerName;
-
-        try
+        var product = await productRepo.FetchAsync(x => x.Id == dto.ProductId, noTracking: false);
+        if (product is null)
         {
-            unitOfWork.BeginTransaction();
-
-            var acquired = await tracker.TryAcquireAsync(eventDto);
-            if (!acquired)
-            {
-                await unitOfWork.RollbackAsync();
-                return;
-            }
-
-            var product = await productRepo.FetchAsync(x => x.Id == eventDto.ProductId, noTracking: false);
-            if (product is null)
-            {
-                var failedEvent = new ProductStockDeductFailedEvent
-                {
-                    Id = IdGenerater.GetNextId(),
-                    EventSource = nameof(HandleAsync),
-                    OrderId = eventDto.OrderId,
-                    ProductId = eventDto.ProductId,
-                    Quantity = eventDto.Quantity,
-                    Reason = "ProductNotFound"
-                };
-                await eventPublisher.PublishAsync(failedEvent);
-                await unitOfWork.CommitAsync();
-                return;
-            }
-
-            if (product.Stock < eventDto.Quantity)
-            {
-                var failedEvent = new ProductStockDeductFailedEvent
-                {
-                    Id = IdGenerater.GetNextId(),
-                    EventSource = nameof(HandleAsync),
-                    OrderId = eventDto.OrderId,
-                    ProductId = product.Id,
-                    Quantity = eventDto.Quantity,
-                    Reason = "InsufficientStock"
-                };
-                await eventPublisher.PublishAsync(failedEvent);
-                await unitOfWork.CommitAsync();
-                return;
-            }
-
-            product.Stock -= eventDto.Quantity;
-            await productRepo.UpdateAsync(product);
-
-            var confirmedEvent = new ProductStockDeductedEvent
+            var failedEvent = new ProductStockDeductFailedEvent
             {
                 Id = IdGenerater.GetNextId(),
                 EventSource = nameof(HandleAsync),
-                OrderId = eventDto.OrderId,
-                ProductId = product.Id,
-                Quantity = eventDto.Quantity
+                OrderId = dto.OrderId,
+                ProductId = dto.ProductId,
+                Quantity = dto.Quantity,
+                Reason = "ProductNotFound"
             };
-            await eventPublisher.PublishAsync(confirmedEvent);
+            await eventPublisher.PublishAsync(failedEvent);
+            return;
+        }
 
-            logger.LogInformation("Deducted product {ProductId} stock for order {OrderId}.", product.Id, eventDto.OrderId);
-            await unitOfWork.CommitAsync();
-        }
-        catch (Exception ex)
+        if (product.Stock < dto.Quantity)
         {
-            await unitOfWork.RollbackAsync();
-            throw new InvalidOperationException($"{TrackerName}-{eventDto.Id}", ex);
+            var failedEvent = new ProductStockDeductFailedEvent
+            {
+                Id = IdGenerater.GetNextId(),
+                EventSource = nameof(HandleAsync),
+                OrderId = dto.OrderId,
+                ProductId = product.Id,
+                Quantity = dto.Quantity,
+                Reason = "InsufficientStock"
+            };
+            await eventPublisher.PublishAsync(failedEvent);
+            return;
         }
+
+        product.Stock -= dto.Quantity;
+        await productRepo.UpdateAsync(product);
+
+        var confirmedEvent = new ProductStockDeductedEvent
+        {
+            Id = IdGenerater.GetNextId(),
+            EventSource = nameof(HandleAsync),
+            OrderId = dto.OrderId,
+            ProductId = product.Id,
+            Quantity = dto.Quantity
+        };
+        await eventPublisher.PublishAsync(confirmedEvent);
+
+        logger.LogInformation("Deducted product {ProductId} stock for order {OrderId}.", product.Id, dto.OrderId);
     }
 }

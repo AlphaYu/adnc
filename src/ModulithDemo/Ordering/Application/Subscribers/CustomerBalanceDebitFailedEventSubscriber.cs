@@ -5,64 +5,48 @@ public sealed class CustomerBalanceDebitFailedEventSubscriber(
     IUnitOfWork unitOfWork,
     IEfRepository<Order> orderRepo,
     IEventPublisher eventPublisher,
-    ILogger<CustomerBalanceDebitFailedEventSubscriber> logger) : ICapSubscribe
+    ILogger<CustomerBalanceDebitFailedEventSubscriber> logger)
+    : AbstractEventSubscriber<CustomerBalanceDebitFailedEvent, EventTracker>(tracker, unitOfWork), ICapSubscribe
 {
-    private const string TrackerName = "modulith.ordering.customer-balance-debit-failed.v1";
+    protected override string TrackerName => "modulith.ordering.customer-balance-debit-failed.v1";
 
     [CapSubscribe(nameof(CustomerBalanceDebitFailedEvent), Group = GroupConsts.Default)]
-    public async Task HandleAsync(CustomerBalanceDebitFailedEvent eventDto)
+    public override Task HandleAsync(CustomerBalanceDebitFailedEvent eventDto)
+        => ExecuteInTransactionAsync(eventDto);
+
+    protected override async Task HandleCoreAsync(CustomerBalanceDebitFailedEvent dto)
     {
-        eventDto.EventTarget = TrackerName;
-
-        try
+        var order = await orderRepo.FetchAsync(x => x.Id == dto.OrderId, noTracking: false);
+        if (order is null)
         {
-            unitOfWork.BeginTransaction();
+            throw new InvalidOperationException($"The order {dto.OrderId} does not exist.");
+        }
 
-            var acquired = await tracker.TryAcquireAsync(eventDto);
-            if (!acquired)
+        order.CustomerFailed = true;
+        if (order.CatalogConfirmed)
+        {
+            if (!order.CatalogCompensationRequested)
             {
-                await unitOfWork.RollbackAsync();
-                return;
-            }
-
-            var order = await orderRepo.FetchAsync(x => x.Id == eventDto.OrderId, noTracking: false);
-            if (order is null)
-            {
-                throw new InvalidOperationException($"The order {eventDto.OrderId} does not exist.");
-            }
-
-            order.CustomerFailed = true;
-            if (order.CatalogConfirmed)
-            {
-                if (!order.CatalogCompensationRequested)
+                order.CatalogCompensationRequested = true;
+                var restoreRequestedEvent = new ProductStockRestoreRequestedEvent
                 {
-                    order.CatalogCompensationRequested = true;
-                    var restoreRequestedEvent = new ProductStockRestoreRequestedEvent
-                    {
-                        Id = IdGenerater.GetNextId(),
-                        EventSource = nameof(HandleAsync),
-                        OrderId = order.Id,
-                        ProductId = order.ProductId,
-                        Quantity = order.Quantity
-                    };
-                    await eventPublisher.PublishAsync(restoreRequestedEvent);
-                }
-
-                order.Status = "Compensating";
-            }
-            else
-            {
-                order.Status = order.CatalogFailed ? "Failed" : "Failed";
+                    Id = IdGenerater.GetNextId(),
+                    EventSource = nameof(HandleAsync),
+                    OrderId = order.Id,
+                    ProductId = order.ProductId,
+                    Quantity = order.Quantity
+                };
+                await eventPublisher.PublishAsync(restoreRequestedEvent);
             }
 
-            await orderRepo.UpdateAsync(order);
-            logger.LogInformation("Marked order {OrderId} as customer debit failed.", order.Id);
-            await unitOfWork.CommitAsync();
+            order.Status = "Compensating";
         }
-        catch (Exception ex)
+        else
         {
-            await unitOfWork.RollbackAsync();
-            throw new InvalidOperationException($"{TrackerName}-{eventDto.Id}", ex);
+            order.Status = "Failed";
         }
+
+        await orderRepo.UpdateAsync(order);
+        logger.LogInformation("Marked order {OrderId} as customer debit failed.", order.Id);
     }
 }

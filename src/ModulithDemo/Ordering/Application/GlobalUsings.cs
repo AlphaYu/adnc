@@ -18,6 +18,7 @@ global using Adnc.Shared.Application.Contracts.Dtos;
 global using Adnc.Shared.Application.Contracts.ResultModels;
 global using Adnc.Shared.Application.Registrar;
 global using Adnc.Shared.Application.Services;
+global using Adnc.Shared.Application.Subscribers;
 global using AutoMapper;
 global using DotNetCore.CAP;
 global using FluentValidation;

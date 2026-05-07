@@ -6,94 +6,76 @@ public sealed class OrderSubmittedEventSubscriber(
     IEfRepository<Repository.Entities.Customer> customerRepo,
     IEfRepository<TransactionLog> transactionLogRepo,
     IEventPublisher eventPublisher,
-    ILogger<OrderSubmittedEventSubscriber> logger) : ICapSubscribe
+    ILogger<OrderSubmittedEventSubscriber> logger)
+    : AbstractEventSubscriber<OrderSubmittedEvent, EventTracker>(tracker, unitOfWork), ICapSubscribe
 {
-    private const string TrackerName = "modulith.customer.order-submitted.v1";
+    protected override string TrackerName => "modulith.customer.order-submitted.v1";
 
     [CapSubscribe(nameof(OrderSubmittedEvent), Group = GroupConsts.Default)]
-    public async Task HandleAsync(OrderSubmittedEvent eventDto)
+    public override Task HandleAsync(OrderSubmittedEvent eventDto)
+        => ExecuteInTransactionAsync(eventDto);
+
+    protected override async Task HandleCoreAsync(OrderSubmittedEvent dto)
     {
-        eventDto.EventTarget = TrackerName;
-
-        try
+        var customer = await customerRepo.FetchAsync(x => x.Id == dto.CustomerId, noTracking: false);
+        if (customer is null)
         {
-            unitOfWork.BeginTransaction();
-
-            var acquired = await tracker.TryAcquireAsync(eventDto);
-            if (!acquired)
-            {
-                await unitOfWork.RollbackAsync();
-                return;
-            }
-
-            var customer = await customerRepo.FetchAsync(x => x.Id == eventDto.CustomerId, noTracking: false);
-            if (customer is null)
-            {
-                var failedEvent = new CustomerBalanceDebitFailedEvent
-                {
-                    Id = IdGenerater.GetNextId(),
-                    EventSource = nameof(HandleAsync),
-                    OrderId = eventDto.OrderId,
-                    CustomerId = eventDto.CustomerId,
-                    Amount = eventDto.TotalAmount,
-                    Reason = "CustomerNotFound"
-                };
-                await eventPublisher.PublishAsync(failedEvent);
-                await unitOfWork.CommitAsync();
-                return;
-            }
-
-            if (customer.Balance < eventDto.TotalAmount)
-            {
-                var failedEvent = new CustomerBalanceDebitFailedEvent
-                {
-                    Id = IdGenerater.GetNextId(),
-                    EventSource = nameof(HandleAsync),
-                    OrderId = eventDto.OrderId,
-                    CustomerId = customer.Id,
-                    Amount = eventDto.TotalAmount,
-                    Reason = "InsufficientBalance"
-                };
-                await eventPublisher.PublishAsync(failedEvent);
-                await unitOfWork.CommitAsync();
-                return;
-            }
-
-            var originalBalance = customer.Balance;
-            customer.Balance -= eventDto.TotalAmount;
-            await customerRepo.UpdateAsync(customer);
-
-            var transactionLog = new TransactionLog
-            {
-                Id = IdGenerater.GetNextId(),
-                CustomerId = customer.Id,
-                Account = customer.Account,
-                ExchangeType = ExchangeBehavior.Order,
-                ExchageStatus = ExchageStatus.Finished,
-                ChangingAmount = originalBalance,
-                Amount = eventDto.TotalAmount,
-                ChangedAmount = customer.Balance,
-                Remark = $"order:{eventDto.OrderId}"
-            };
-            await transactionLogRepo.InsertAsync(transactionLog);
-
-            var confirmedEvent = new CustomerBalanceDebitedEvent
+            var failedEvent = new CustomerBalanceDebitFailedEvent
             {
                 Id = IdGenerater.GetNextId(),
                 EventSource = nameof(HandleAsync),
-                OrderId = eventDto.OrderId,
-                CustomerId = customer.Id,
-                Amount = eventDto.TotalAmount
+                OrderId = dto.OrderId,
+                CustomerId = dto.CustomerId,
+                Amount = dto.TotalAmount,
+                Reason = "CustomerNotFound"
             };
-            await eventPublisher.PublishAsync(confirmedEvent);
+            await eventPublisher.PublishAsync(failedEvent);
+            return;
+        }
 
-            logger.LogInformation("Deducted customer {CustomerId} balance for order {OrderId}.", customer.Id, eventDto.OrderId);
-            await unitOfWork.CommitAsync();
-        }
-        catch (Exception ex)
+        if (customer.Balance < dto.TotalAmount)
         {
-            await unitOfWork.RollbackAsync();
-            throw new InvalidOperationException($"{TrackerName}-{eventDto.Id}", ex);
+            var failedEvent = new CustomerBalanceDebitFailedEvent
+            {
+                Id = IdGenerater.GetNextId(),
+                EventSource = nameof(HandleAsync),
+                OrderId = dto.OrderId,
+                CustomerId = customer.Id,
+                Amount = dto.TotalAmount,
+                Reason = "InsufficientBalance"
+            };
+            await eventPublisher.PublishAsync(failedEvent);
+            return;
         }
+
+        var originalBalance = customer.Balance;
+        customer.Balance -= dto.TotalAmount;
+        await customerRepo.UpdateAsync(customer);
+
+        var transactionLog = new TransactionLog
+        {
+            Id = IdGenerater.GetNextId(),
+            CustomerId = customer.Id,
+            Account = customer.Account,
+            ExchangeType = ExchangeBehavior.Order,
+            ExchageStatus = ExchageStatus.Finished,
+            ChangingAmount = originalBalance,
+            Amount = dto.TotalAmount,
+            ChangedAmount = customer.Balance,
+            Remark = $"order:{dto.OrderId}"
+        };
+        await transactionLogRepo.InsertAsync(transactionLog);
+
+        var confirmedEvent = new CustomerBalanceDebitedEvent
+        {
+            Id = IdGenerater.GetNextId(),
+            EventSource = nameof(HandleAsync),
+            OrderId = dto.OrderId,
+            CustomerId = customer.Id,
+            Amount = dto.TotalAmount
+        };
+        await eventPublisher.PublishAsync(confirmedEvent);
+
+        logger.LogInformation("Deducted customer {CustomerId} balance for order {OrderId}.", customer.Id, dto.OrderId);
     }
 }
