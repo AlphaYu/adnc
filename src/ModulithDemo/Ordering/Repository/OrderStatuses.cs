@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Ordering.Repository;
 
-public static class OrderStatuses
+internal static class OrderStatuses
 {
     public const string Submitted = "Submitted";
     public const string CustomerConfirmed = "CustomerConfirmed";

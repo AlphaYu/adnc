@@ -388,7 +388,6 @@ public class ModulithArchitectureTests
     private static readonly string[] AllowedPublicSurfacePatterns =
     [
         @"^src\\ModulithDemo\\(Customer|Catalog|Ordering)\\Application\.Contracts\\.+\.cs$",
-        @"^src\\ModulithDemo\\Ordering\\Repository\\OrderStatuses\.cs$",
         @"^src\\ModulithDemo\\Host\\Controllers\\Catalog\\ProductController\.cs$",
         @"^src\\ModulithDemo\\Host\\Controllers\\Customer\\CustomerController\.cs$",
         @"^src\\ModulithDemo\\Host\\Controllers\\Ordering\\OrderController\.cs$",
