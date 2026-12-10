@@ -23,11 +23,16 @@ internal sealed class ProductStockDeductFailedEventSubscriber(
         }
 
         order.CatalogFailed = true;
+        order.CatalogFailureReason = dto.Reason;
+        order.LastEventId = dto.Id;
+        order.LastEventName = nameof(ProductStockDeductFailedEvent);
+        OrderSagaTraceHelper.Append(order, dto.Id, nameof(ProductStockDeductFailedEvent), "Failed", dto.Reason);
         if (order.CustomerConfirmed)
             {
                 if (!order.CustomerCompensationRequested)
                 {
                 order.CustomerCompensationRequested = true;
+                order.CompensationTimeoutAt = DateTime.UtcNow.AddMinutes(30);
                 var refundRequestedEvent = new CustomerBalanceRefundRequestedEvent
                 {
                     Id = IdGenerater.GetNextId(),

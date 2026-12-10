@@ -23,11 +23,15 @@ internal sealed class CustomerBalanceDebitedEventSubscriber(
         }
 
         order.CustomerConfirmed = true;
+        order.LastEventId = dto.Id;
+        order.LastEventName = nameof(CustomerBalanceDebitedEvent);
+        OrderSagaTraceHelper.Append(order, dto.Id, nameof(CustomerBalanceDebitedEvent), "Confirmed");
         if (order.CatalogFailed)
         {
             if (!order.CustomerCompensationRequested)
             {
                 order.CustomerCompensationRequested = true;
+                order.CompensationTimeoutAt = DateTime.UtcNow.AddMinutes(30);
                 var refundRequestedEvent = new CustomerBalanceRefundRequestedEvent
                 {
                     Id = IdGenerater.GetNextId(),

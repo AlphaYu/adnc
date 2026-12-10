@@ -35,5 +35,44 @@ public class OrderDto
 
     public bool CatalogCompensated { get; set; }
 
+    public bool CustomerCompensationRequested { get; set; }
+
+    public bool CatalogCompensationRequested { get; set; }
+
+    public string? CustomerFailureReason { get; set; }
+
+    public string? CatalogFailureReason { get; set; }
+
+    public long LastEventId { get; set; }
+
+    public string? LastEventName { get; set; }
+
+    public int CustomerCompensationRetryCount { get; set; }
+
+    public int CatalogCompensationRetryCount { get; set; }
+
+    public DateTime? CustomerCompensationLastAttemptAt { get; set; }
+
+    public DateTime? CatalogCompensationLastAttemptAt { get; set; }
+
+    public DateTime? CompensationTimeoutAt { get; set; }
+
+    public bool CompensationTimedOut { get; set; }
+
+    public List<SagaTraceEntryDto> SagaTrace { get; set; } = [];
+
     public string Status { get; set; } = string.Empty;
+}
+
+public class SagaTraceEntryDto
+{
+    public long EventId { get; set; }
+
+    public string EventName { get; set; } = string.Empty;
+
+    public string Status { get; set; } = string.Empty;
+
+    public string? Reason { get; set; }
+
+    public DateTime OccurredAt { get; set; }
 }

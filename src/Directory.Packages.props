@@ -37,12 +37,12 @@
     <PackageVersion Include="Pomelo.EntityFrameworkCore.MySql" Version="8.0.2"/>
     <PackageVersion Include="EFCore.NamingConventions" Version="8.0.3"/>
     <!--Db Driver-->
-    <PackageVersion Include="MySqlConnector" Version="2.3.7"/>
+    <PackageVersion Include="MySqlConnector" Version="2.6.2"/>
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="5.2.2"/>
     <PackageVersion Include="Oracle.ManagedDataAccess.Core" Version="23.7.0"/>
     <PackageVersion Include="Dapper" Version="2.1.66"/>
     <!--Other-->
-    <PackageVersion Include="AutoMapper" Version="15.1.3"/>
+    <PackageVersion Include="AutoMapper" Version="15.1.4"/>
     <PackageVersion Include="Consul" Version="1.7.14.7"/>
     <PackageVersion Include="Grpc.Net.Client" Version="2.67.0"/>
     <PackageVersion Include="Grpc.Net.ClientFactory" Version="2.67.0"/>

@@ -1,0 +1,72 @@
+name: modulith
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: adnc_modulith
+          MYSQL_ROOT_PASSWORD: "******"
+        ports:
+          - 13308:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -p******"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+      rabbitmq:
+        image: rabbitmq:3-management
+        env:
+          RABBITMQ_DEFAULT_USER: admin
+          RABBITMQ_DEFAULT_PASS: football
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd="rabbitmq-diagnostics -q ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Install EF CLI
+        run: dotnet tool install --global dotnet-ef --version 8.*
+
+      - name: Build
+        run: dotnet build src/Adnc.Modulith.sln
+
+      - name: Apply Modulith migrations
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+        run: dotnet ef database update --project src/ModulithDemo/Migrations/Adnc.Modulith.Migrations.csproj --startup-project src/ModulithDemo/Host/Adnc.Modulith.Host.csproj --context AdncDbContext
+
+      - name: Architecture tests
+        run: dotnet test tests/Modulith.Architecture/Adnc.Modulith.ArchitectureTests.csproj --no-build
+
+      - name: Acceptance tests
+        run: dotnet test tests/Modulith.Acceptance/Adnc.Modulith.AcceptanceTests.csproj --no-build

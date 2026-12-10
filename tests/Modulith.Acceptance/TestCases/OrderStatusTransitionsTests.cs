@@ -165,6 +165,46 @@ public sealed class OrderStatusTransitionsTests
         Assert.Equal(OrderStatuses.Compensating, order.Status);
     }
 
+    [Fact]
+    public void ApplyCustomerConfirmed_then_catalog_failed_sets_compensating()
+    {
+        var order = CreateOrder();
+
+        order.CustomerConfirmed = true;
+        OrderStatusTransitions.ApplyCustomerConfirmed(order);
+        order.CatalogFailed = true;
+        OrderStatusTransitions.ApplyCatalogFailed(order);
+
+        Assert.Equal(OrderStatuses.Compensating, order.Status);
+    }
+
+    [Fact]
+    public void ApplyCatalogConfirmed_then_customer_failed_sets_compensating()
+    {
+        var order = CreateOrder();
+
+        order.CatalogConfirmed = true;
+        OrderStatusTransitions.ApplyCatalogConfirmed(order);
+        order.CustomerFailed = true;
+        OrderStatusTransitions.ApplyCustomerFailed(order);
+
+        Assert.Equal(OrderStatuses.Compensating, order.Status);
+    }
+
+    [Fact]
+    public void Applying_compensation_completion_twice_keeps_compensated_status()
+    {
+        var order = CreateOrder();
+        order.CustomerFailed = true;
+        order.CustomerCompensationRequested = true;
+        order.CustomerCompensated = true;
+
+        OrderStatusTransitions.ApplyCompensationCompletion(order);
+        OrderStatusTransitions.ApplyCompensationCompletion(order);
+
+        Assert.Equal(OrderStatuses.Compensated, order.Status);
+    }
+
     private static Order CreateOrder()
         => new()
         {

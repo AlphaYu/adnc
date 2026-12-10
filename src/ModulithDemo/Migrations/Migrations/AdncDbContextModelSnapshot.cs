@@ -373,9 +373,19 @@ namespace Adnc.Modulith.Migrations.Migrations
                         .HasColumnName("catalogcompensated")
                         .HasComment("");
 
+                    b.Property<DateTime?>("CatalogCompensationLastAttemptAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("catalogcompensationlastattemptat")
+                        .HasComment("");
+
                     b.Property<bool>("CatalogCompensationRequested")
                         .HasColumnType("tinyint(1)")
                         .HasColumnName("catalogcompensationrequested")
+                        .HasComment("");
+
+                    b.Property<int>("CatalogCompensationRetryCount")
+                        .HasColumnType("int")
+                        .HasColumnName("catalogcompensationretrycount")
                         .HasComment("");
 
                     b.Property<bool>("CatalogConfirmed")
@@ -386,6 +396,17 @@ namespace Adnc.Modulith.Migrations.Migrations
                     b.Property<bool>("CatalogFailed")
                         .HasColumnType("tinyint(1)")
                         .HasColumnName("catalogfailed")
+                        .HasComment("");
+
+                    b.Property<string>("CatalogFailureReason")
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)")
+                        .HasColumnName("catalogfailurereason")
+                        .HasComment("");
+
+                    b.Property<DateTime?>("CompensationTimeoutAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("compensationtimeoutat")
                         .HasComment("");
 
                     b.Property<long>("CreateBy")
@@ -405,9 +426,19 @@ namespace Adnc.Modulith.Migrations.Migrations
                         .HasColumnName("customercompensated")
                         .HasComment("");
 
+                    b.Property<DateTime?>("CustomerCompensationLastAttemptAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("customercompensationlastattemptat")
+                        .HasComment("");
+
                     b.Property<bool>("CustomerCompensationRequested")
                         .HasColumnType("tinyint(1)")
                         .HasColumnName("customercompensationrequested")
+                        .HasComment("");
+
+                    b.Property<int>("CustomerCompensationRetryCount")
+                        .HasColumnType("int")
+                        .HasColumnName("customercompensationretrycount")
                         .HasComment("");
 
                     b.Property<bool>("CustomerConfirmed")
@@ -420,9 +451,26 @@ namespace Adnc.Modulith.Migrations.Migrations
                         .HasColumnName("customerfailed")
                         .HasComment("");
 
+                    b.Property<string>("CustomerFailureReason")
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)")
+                        .HasColumnName("customerfailurereason")
+                        .HasComment("");
+
                     b.Property<long>("CustomerId")
                         .HasColumnType("bigint")
                         .HasColumnName("customerid")
+                        .HasComment("");
+
+                    b.Property<long>("LastEventId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("lasteventid")
+                        .HasComment("");
+
+                    b.Property<string>("LastEventName")
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)")
+                        .HasColumnName("lasteventname")
                         .HasComment("");
 
                     b.Property<long>("ModifyBy")
@@ -445,6 +493,13 @@ namespace Adnc.Modulith.Migrations.Migrations
                     b.Property<int>("Quantity")
                         .HasColumnType("int")
                         .HasColumnName("quantity")
+                        .HasComment("");
+
+                    b.Property<string>("SagaTraceJson")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("varchar(4000)")
+                        .HasColumnName("sagatracejson")
                         .HasComment("");
 
                     b.Property<string>("Status")

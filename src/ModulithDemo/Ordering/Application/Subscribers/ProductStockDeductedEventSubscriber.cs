@@ -23,11 +23,15 @@ internal sealed class ProductStockDeductedEventSubscriber(
         }
 
         order.CatalogConfirmed = true;
+        order.LastEventId = dto.Id;
+        order.LastEventName = nameof(ProductStockDeductedEvent);
+        OrderSagaTraceHelper.Append(order, dto.Id, nameof(ProductStockDeductedEvent), "Confirmed");
         if (order.CustomerFailed)
             {
                 if (!order.CatalogCompensationRequested)
                 {
                 order.CatalogCompensationRequested = true;
+                order.CompensationTimeoutAt = DateTime.UtcNow.AddMinutes(30);
                 var restoreRequestedEvent = new ProductStockRestoreRequestedEvent
                 {
                     Id = IdGenerater.GetNextId(),

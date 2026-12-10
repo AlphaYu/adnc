@@ -1,5 +1,6 @@
 global using System.Net;
 global using System.Reflection;
+global using System.Text.Json;
 global using Adnc.Infra.EventBus;
 global using Adnc.Infra.EventBus.Tracker;
 global using Adnc.Infra.IdGenerater.Yitter;

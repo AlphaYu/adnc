@@ -20,6 +20,8 @@ public sealed class ModulithAcceptanceTests(ModulithHostFixture fixture) : IClas
         Assert.Equal(OrderStatuses.Completed, order.Status);
         Assert.Equal(75m, customer.Balance);
         Assert.Equal(8, product.Stock);
+        Assert.False(order.CustomerCompensationRequested);
+        Assert.False(order.CatalogCompensationRequested);
     }
 
     [Fact]
@@ -38,6 +40,9 @@ public sealed class ModulithAcceptanceTests(ModulithHostFixture fixture) : IClas
         Assert.Equal(OrderStatuses.Compensated, order.Status);
         Assert.Equal(100m, customer.Balance);
         Assert.Equal(0, product.Stock);
+        Assert.True(order.CustomerCompensationRequested);
+        Assert.True(order.CustomerCompensated);
+        Assert.Equal("InsufficientStock", order.CatalogFailureReason);
     }
 
     [Fact]
@@ -173,5 +178,13 @@ public sealed class ModulithAcceptanceTests(ModulithHostFixture fixture) : IClas
     {
         public long Id { get; set; }
         public string Status { get; set; } = string.Empty;
+        public bool CustomerCompensated { get; set; }
+        public bool CatalogCompensated { get; set; }
+        public bool CustomerCompensationRequested { get; set; }
+        public bool CatalogCompensationRequested { get; set; }
+        public string? CustomerFailureReason { get; set; }
+        public string? CatalogFailureReason { get; set; }
+        public long LastEventId { get; set; }
+        public string? LastEventName { get; set; }
     }
 }

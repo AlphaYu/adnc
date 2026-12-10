@@ -257,6 +257,49 @@ public class ModulithArchitectureTests
         Assert.True(violations.Count == 0, $"Host must not depend on modulith implementation namespaces:{Environment.NewLine}{string.Join(Environment.NewLine, violations)}");
     }
 
+    [Fact]
+    public void Migrations_should_not_create_cross_module_foreign_keys()
+    {
+        var violations = new List<string>();
+        var migrationsRoot = Path.Combine(RepositoryRoot, "src", "ModulithDemo", "Migrations", "Migrations");
+
+        foreach (var file in Directory.EnumerateFiles(migrationsRoot, "*.cs", SearchOption.AllDirectories))
+        {
+            var fileName = Path.GetFileName(file);
+            if (fileName.EndsWith(".Designer.cs", StringComparison.Ordinal)
+                || fileName.Equals("AdncDbContextModelSnapshot.cs", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var source = File.ReadAllText(file);
+            foreach (var tableBlock in source.Split("migrationBuilder.CreateTable(", StringSplitOptions.RemoveEmptyEntries).Skip(1))
+            {
+                var sourceTableMatch = Regex.Match(tableBlock, @"name:\s*""(?<name>[^""]+)""");
+                var principalTableMatches = Regex.Matches(tableBlock, @"principalTable:\s*""(?<name>[^""]+)""");
+                if (!sourceTableMatch.Success)
+                {
+                    continue;
+                }
+
+                var sourceModule = ExtractTableModule(sourceTableMatch.Groups["name"].Value);
+                foreach (Match principalTableMatch in principalTableMatches)
+                {
+                    var principalTable = principalTableMatch.Groups["name"].Value;
+                    var principalModule = ExtractTableModule(principalTable);
+                    if (sourceModule != null
+                        && principalModule != null
+                        && !string.Equals(sourceModule, principalModule, StringComparison.Ordinal))
+                    {
+                        violations.Add($"{fileName}: {sourceTableMatch.Groups["name"].Value} -> {principalTable}");
+                    }
+                }
+            }
+        }
+
+        Assert.True(violations.Count == 0, $"Migrations must not create cross-module foreign keys:{Environment.NewLine}{string.Join(Environment.NewLine, violations)}");
+    }
+
     private static bool IsForbiddenCrossModuleNamespace(string currentModuleName, string namespaceValue)
     {
         if (!namespaceValue.StartsWith("Adnc.Modulith.", StringComparison.Ordinal))
@@ -345,6 +388,12 @@ public class ModulithArchitectureTests
         }
 
         throw new InvalidOperationException($"Unable to determine module name from path '{filePath}'.");
+    }
+
+    private static string? ExtractTableModule(string tableName)
+    {
+        var match = Regex.Match(tableName, @"^mod_(customer|catalog|ordering)_", RegexOptions.IgnoreCase);
+        return match.Success ? match.Groups[1].Value.ToLowerInvariant() : null;
     }
 
     private static IReadOnlyList<string> ReadProjectReferenceNames(string projectPath)
