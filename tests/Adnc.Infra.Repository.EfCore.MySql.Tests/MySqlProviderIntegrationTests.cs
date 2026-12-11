@@ -24,9 +24,9 @@ public sealed class MySqlProviderIntegrationTests(MySqlTestDatabaseFixture datab
         using var dbContext = database.CreateDbContext();
         using var unitOfWork = new MySqlUnitOfWork(dbContext, NullLogger<MySqlUnitOfWork>.Instance);
 
-        var exception = Assert.Throws<ArgumentException>(() => unitOfWork.BeginTransaction(distributed: true));
+        var exception = Assert.Throws<InvalidOperationException>(() => unitOfWork.BeginTransaction(distributed: true));
 
-        Assert.Equal("CapPublisher is null", exception.Message);
+        Assert.Equal("MySQL event transaction factory is not configured.", exception.Message);
     }
 
     [MySqlIntegrationFact]
@@ -146,7 +146,7 @@ public sealed class MySqlProviderIntegrationTests(MySqlTestDatabaseFixture datab
 
         await using (var dbContext = database.CreateDbContext())
         {
-            using var unitOfWork = new MySqlUnitOfWork(dbContext, NullLogger<MySqlUnitOfWork>.Instance, publisher);
+            using var unitOfWork = new MySqlUnitOfWork(dbContext, NullLogger<MySqlUnitOfWork>.Instance, new MySqlCapEventTransactionFactory(publisher));
             unitOfWork.BeginTransaction(IsolationLevel.Serializable, distributed: true);
 
             Assert.NotNull(publisher.Transaction);

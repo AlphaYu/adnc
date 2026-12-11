@@ -104,6 +104,8 @@ Key points:
 - RabbitMQ is used as the message middleware, read from the configured `RabbitMq` node.
 - `EventBus` uses RabbitMQ through CAP. The direct RabbitMQ wrapper and `AddRabbitMqModule` have been removed; callers of those public APIs must migrate to CAP or manage their own RabbitMQ client.
 - The Web API RabbitMQ health check opens and disposes its own connection for each check, independently of CAP's connection.
+- MySQL and SQL Server units of work use provider-specific `IEventTransactionFactory<TUnitOfWork>` implementations to enlist CAP while business code continues using `IEventPublisher`. Data-access registration adds the matching CAP factory; CAP is required only when an event transaction begins. The old constructor parameter taking `ICapPublisher` has been removed; pass the matching factory when constructing a unit of work directly.
+- Resolve the data-access module and CAP event publisher from the same DI container and CAP publisher context. This is a transactional outbox, not a two-phase commit with the broker. Starting an event transaction without the required factory or CAP publisher throws `InvalidOperationException`.
 - MySQL is used as CAP's persistent storage, with table prefix `cap`.
 - The default consumer thread count is `ConsumerThreadCount = 1`, which keeps consumption order more stable within the same group. Increasing it improves throughput but does not guarantee order.
 - Failures are retried; the maximum retry count and interval are configured during registration.

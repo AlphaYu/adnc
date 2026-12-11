@@ -2,12 +2,43 @@ using System.Data;
 using Adnc.Infra.Repository.EfCore.MySql.Transaction;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.DependencyInjection;
+using Adnc.Infra.Repository;
+using Adnc.Infra.Repository.EfCore;
 
 namespace Adnc.Infra.Repository.EfCore.MySql.Tests;
 
 [Collection(MySqlIntegrationCollection.Name)]
 public sealed class MySqlTransactionBehaviorTests(MySqlTestDatabaseFixture database)
 {
+    [MySqlIntegrationFact]
+    public async Task Registered_unit_of_work_commits_local_transaction_without_cap()
+    {
+        await database.ClearRecordsAsync();
+        var id = Random.Shared.NextInt64(1, long.MaxValue);
+        var services = new ServiceCollection();
+        services.AddEfCoreMySqlModule(
+            TestDefaults.MySqlIntegrationConnectionString!,
+            typeof(MySqlUnitOfWork).Assembly,
+            _ => { },
+            _ => { });
+        services.AddScoped<AdncDbContext>(_ => database.CreateDbContext());
+
+        using (var provider = services.BuildServiceProvider())
+        using (var scope = provider.CreateScope())
+        {
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+            var context = scope.ServiceProvider.GetRequiredService<AdncDbContext>();
+            unitOfWork.BeginTransaction();
+            context.Add(new MySqlIntegrationEntity { Id = id, Name = "local-without-cap" });
+            await context.SaveChangesAsync();
+            await unitOfWork.CommitAsync();
+        }
+
+        await using var verify = database.CreateDbContext();
+        Assert.True(await verify.Set<MySqlIntegrationEntity>().AnyAsync(x => x.Id == id));
+    }
+
     [MySqlIntegrationFact]
     public async Task Database_error_can_be_rolled_back_without_persisting_earlier_writes()
     {

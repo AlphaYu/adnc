@@ -100,6 +100,8 @@ CAP 的公共注册逻辑位于：
 - 使用 RabbitMQ 作为消息中间件（从配置的 `RabbitMq` 节点读取）
 - `EventBus` 通过 CAP 使用 RabbitMQ；原有的直接 RabbitMQ 封装及 `AddRabbitMqModule` 已移除，直接使用这些公开 API 的调用方需要迁移到 CAP 或自行管理 RabbitMQ 客户端。
 - Web API 的 RabbitMQ 健康检查使用独立连接，每次检查结束后释放，不影响 CAP 连接。
+- MySQL 和 SQL Server 的工作单元通过各自的 `IEventTransactionFactory<TUnitOfWork>` 接入 CAP 事务，业务仍使用 `IEventPublisher`。注册数据访问模块时会注册对应的 CAP 事务工厂；只有请求事件事务时才要求 CAP 发布器。直接构造工作单元时，原有的 `ICapPublisher` 构造参数已移除，事件事务需传入相应工厂。
+- 数据访问模块与 CAP 事件发布器必须来自同一个依赖注入容器和 CAP 发布器上下文；该机制是事务性 Outbox，不是消息队列的两阶段提交。未配置所需工厂或 CAP 发布器时，开启事件事务会抛出 `InvalidOperationException`。
 - 使用 MySQL 作为 CAP 的持久化存储（表前缀 `cap`）
 - 默认消费线程数 `ConsumerThreadCount = 1`（保证同一组内的消费顺序更稳定；调大后吞吐更高但顺序不保证）
 - 失败会重试（默认最大重试次数、间隔等在注册处设置）

@@ -1,6 +1,7 @@
 using System.Reflection;
 using Adnc.Infra.Repository.EfCore;
 using Adnc.Infra.Repository.EfCore.MySql.Transaction;
+using Adnc.Infra.Repository.EfCore.Transaction;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -24,7 +25,7 @@ public static class ServiceCollectionExtension
             return services;
         }
 
-        services.TryAdd(new ServiceDescriptor(typeof(IUnitOfWork), typeof(MySqlUnitOfWork), lifetime));
+        services.AddMySqlUnitOfWork(lifetime);
         services.AddUowInterceptor(lifetime);
         services.AddEfRepository(assembly, lifetime);
         services.AddEntityInfo(assembly);
@@ -49,7 +50,7 @@ public static class ServiceCollectionExtension
             return services;
         }
 
-        services.TryAdd(new ServiceDescriptor(typeof(IUnitOfWork), typeof(MySqlUnitOfWork), lifetime));
+        services.AddMySqlUnitOfWork(lifetime);
         services.AddUowInterceptor(lifetime);
 
         var dbAction = new Action<DbContextOptionsBuilder>(dbBuilder => dbBuilder.UseLowerCaseNamingConvention());
@@ -77,5 +78,11 @@ public static class ServiceCollectionExtension
         }, lifetime));
 
         return services;
+    }
+
+    private static void AddMySqlUnitOfWork(this IServiceCollection services, ServiceLifetime lifetime)
+    {
+        services.TryAdd(new ServiceDescriptor(typeof(IEventTransactionFactory<MySqlUnitOfWork>), typeof(MySqlCapEventTransactionFactory), lifetime));
+        services.TryAdd(new ServiceDescriptor(typeof(IUnitOfWork), typeof(MySqlUnitOfWork), lifetime));
     }
 }

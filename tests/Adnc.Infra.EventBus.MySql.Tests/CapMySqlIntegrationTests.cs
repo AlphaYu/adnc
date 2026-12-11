@@ -11,7 +11,6 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Logging.Abstractions;
 using MySqlConnector;
 
 namespace Adnc.Infra.EventBus.MySql.Tests;
@@ -44,6 +43,15 @@ public sealed class CapMySqlIntegrationTests : IAsyncLifetime
             {
                 mysql.ConnectionString = _connectionString;
                 mysql.TableNamePrefix = TablePrefix;
+            });
+            services.AddEfCoreMySqlModule(_connectionString, typeof(BusinessEntity).Assembly, _ => { }, _ => { });
+            services.AddScoped<AdncDbContext>(_ =>
+            {
+                var options = new DbContextOptionsBuilder<BusinessContext>()
+                    .UseMySql(_connectionString, ServerVersion.AutoDetect(_connectionString))
+                    .ReplaceService<IModelCacheKeyFactory, BusinessModelCacheKeyFactory>()
+                    .Options;
+                return new BusinessContext(options, BusinessTable);
             });
         });
         services.Replace(ServiceDescriptor.Singleton<IDispatcher, RecordingDispatcher>());
@@ -118,14 +126,10 @@ public sealed class CapMySqlIntegrationTests : IAsyncLifetime
         var publisher = services.GetRequiredService<IEventPublisher>();
         var token = Guid.NewGuid().ToString("N");
         var id = Random.Shared.NextInt64(1, long.MaxValue);
-        var options = new DbContextOptionsBuilder<BusinessContext>()
-            .UseMySql(_connectionString, ServerVersion.AutoDetect(_connectionString))
-            .ReplaceService<IModelCacheKeyFactory, BusinessModelCacheKeyFactory>()
-            .Options;
-
-        await using (var context = new BusinessContext(options, BusinessTable))
+        using var scope = services.CreateScope();
+        await using (var context = (BusinessContext)scope.ServiceProvider.GetRequiredService<AdncDbContext>())
         {
-            using var unitOfWork = new MySqlUnitOfWork(context, NullLogger<MySqlUnitOfWork>.Instance, capPublisher);
+            using var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
             unitOfWork.BeginTransaction(distributed: true);
             context.Add(new BusinessEntity { Id = id, Name = token });
             await context.SaveChangesAsync();

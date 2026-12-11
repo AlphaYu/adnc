@@ -1,23 +1,16 @@
+using Adnc.Infra.Repository.EfCore.Transaction;
 using Microsoft.Extensions.Logging;
 
 namespace Adnc.Infra.Repository.EfCore.MySql.Transaction;
 
-public class MySqlUnitOfWork(AdncDbContext context, ILogger<MySqlUnitOfWork>? logger, ICapPublisher? publisher = null) : UnitOfWork(context, logger)
+public class MySqlUnitOfWork(AdncDbContext context, ILogger<MySqlUnitOfWork>? logger = null, IEventTransactionFactory<MySqlUnitOfWork>? eventTransactions = null) : UnitOfWork(context, logger)
 {
-    private readonly ICapPublisher? _publisher = publisher;
-
     protected override IDbContextTransaction GetDbContextTransaction(IsolationLevel isolationLevel = IsolationLevel.ReadCommitted, bool distributed = false)
     {
         if (distributed)
         {
-            if (_publisher is null)
-            {
-                throw new ArgumentException("CapPublisher is null");
-            }
-            else
-            {
-                return AdncDbContext.Database.BeginTransaction(isolationLevel, _publisher, false);
-            }
+            return (eventTransactions ?? throw new InvalidOperationException("MySQL event transaction factory is not configured."))
+                .BeginTransaction(AdncDbContext, isolationLevel);
         }
         else
         {

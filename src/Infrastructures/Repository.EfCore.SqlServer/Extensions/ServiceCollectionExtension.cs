@@ -1,6 +1,7 @@
 using System.Reflection;
 using Adnc.Infra.Repository.EfCore;
 using Adnc.Infra.Repository.EfCore.SqlServer.Transaction;
+using Adnc.Infra.Repository.EfCore.Transaction;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -24,7 +25,7 @@ public static class ServiceCollectionExtension
             return services;
         }
 
-        services.TryAdd(new ServiceDescriptor(typeof(IUnitOfWork), typeof(SqlServerUnitOfWork), lifetime));
+        services.AddSqlServerUnitOfWork(lifetime);
         services.AddUowInterceptor(lifetime);
         services.AddEfRepository(assembly, lifetime);
         services.AddEntityInfo(assembly);
@@ -48,7 +49,7 @@ public static class ServiceCollectionExtension
             return services;
         }
 
-        services.TryAdd(new ServiceDescriptor(typeof(IUnitOfWork), typeof(SqlServerUnitOfWork), lifetime));
+        services.AddSqlServerUnitOfWork(lifetime);
         services.AddUowInterceptor(lifetime);
 
         var dbAction = new Action<DbContextOptionsBuilder>(dbBuilder => dbBuilder.UseLowerCaseNamingConvention());
@@ -75,5 +76,11 @@ public static class ServiceCollectionExtension
         }, lifetime));
 
         return services;
+    }
+
+    private static void AddSqlServerUnitOfWork(this IServiceCollection services, ServiceLifetime lifetime)
+    {
+        services.TryAdd(new ServiceDescriptor(typeof(IEventTransactionFactory<SqlServerUnitOfWork>), typeof(SqlServerCapEventTransactionFactory), lifetime));
+        services.TryAdd(new ServiceDescriptor(typeof(IUnitOfWork), typeof(SqlServerUnitOfWork), lifetime));
     }
 }
