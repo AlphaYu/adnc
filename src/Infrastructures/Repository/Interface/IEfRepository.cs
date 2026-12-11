@@ -86,14 +86,6 @@ public interface IEfRepository<TEntity> : IEfBaseRepository<TEntity>
     Task<int> ExecuteUpdateAsync(Expression<Func<TEntity, bool>> whereExpression, Action<UpdateSettersBuilder<TEntity>> setPropertyCalls, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Batch update.
-    /// </summary>
-    /// <param name="propertyNameAndValues">Fields and their values to update</param>
-    /// <param name="cancellationToken"><see cref="CancellationToken"/></param>
-    /// <returns></returns>
-    Task<int> UpdateRangeAsync(Dictionary<long, List<(string propertyName, dynamic propertyValue)>> propertyNameAndValues, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Deletes an entity by ID using <see cref="ExecuteDeleteAsync"/>.
     /// </summary>
     /// <remarks>

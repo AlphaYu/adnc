@@ -261,26 +261,25 @@ public class EfRepositoryTests
     }
 
     [Fact]
-    public async Task UpdateRangeAsync_updates_tracked_and_stub_entities_by_property_name()
+    public async Task UpdateRangeAsync_saves_different_values_on_tracked_entities()
     {
         using var scope = RepositorySqliteTestSupport.CreateScope();
         scope.Context.RepoEntities.AddRange(
             new RepoEntity { Id = 1, Name = "entity-1", Score = 10 },
             new RepoEntity { Id = 2, Name = "entity-2", Score = 20 });
-        scope.Context.SaveChanges();
-        _ = await scope.Context.RepoEntities.SingleAsync(x => x.Id == 1);
-        var sut = RepositorySqliteTestSupport.CreateEfRepository<RepoEntity>(scope.Context);
-
-        var rows = await sut.UpdateRangeAsync(new Dictionary<long, List<(string propertyName, dynamic propertyValue)>>
-        {
-            [1] = [("Name", "tracked-updated")],
-            [2] = [("Score", 200)]
-        });
-
-        Assert.Equal(2, rows);
+        await scope.Context.SaveChangesAsync();
         scope.Context.ChangeTracker.Clear();
-        Assert.Equal("tracked-updated", await scope.Context.RepoEntities.Where(x => x.Id == 1).Select(x => x.Name).SingleAsync());
-        Assert.Equal(200, await scope.Context.RepoEntities.Where(x => x.Id == 2).Select(x => x.Score).SingleAsync());
+        var entities = await scope.Context.RepoEntities.OrderBy(x => x.Id).ToListAsync();
+        entities[0].Name = "updated-1";
+        entities[1].Name = "updated-2";
+        entities[1].Score = 200;
+        var repository = RepositorySqliteTestSupport.CreateEfRepository<RepoEntity>(scope.Context);
+
+        Assert.Equal(2, await repository.UpdateRangeAsync(entities));
+        scope.Context.ChangeTracker.Clear();
+        var saved = await scope.Context.RepoEntities.OrderBy(x => x.Id).ToListAsync();
+        Assert.Equal(("updated-1", 10), (saved[0].Name, saved[0].Score));
+        Assert.Equal(("updated-2", 200), (saved[1].Name, saved[1].Score));
     }
 
     [Fact]

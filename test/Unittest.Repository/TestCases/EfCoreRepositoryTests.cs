@@ -217,61 +217,6 @@ public class EfCoreRepositoryTests(EfCoreDbcontextFixture fixture, ITestOutputHe
         }
     }
 
-    [Fact]
-    public async Task TestUpdateRangeDifferentMembers()
-    {
-        var customerRsp = fixture.Container.GetRequiredService<IEfRepository<Customer>>();
-
-        var cus1 = await InsertCustomer();
-        var cus2 = await InsertCustomer();
-        cus2.Nickname = "string";
-        var cus3 = await InsertCustomer(); 
-        var cus4 = await InsertCustomer();
-
-        var propertyNameAndValues = new Dictionary<long, List<(string propertyName, dynamic propertyValue)>>
-        {
-            {
-                cus1.Id,
-                new List<(string Column, dynamic Value)>
-                {
-                   ("Realname",UnittestHelper.GetNextId().ToString()),
-                   ("Nickname","Nickname1111")
-                }
-            },
-            {
-                cus2.Id,
-                new List<(string Column, dynamic Value)>
-                {
-                   ("Realname",UnittestHelper.GetNextId().ToString()),
-                   ("Nickname","Nickname2222")
-                }
-            },
-            {
-                cus3.Id,
-                new List<(string Column, dynamic Value)>
-                {
-                   ("Realname",UnittestHelper.GetNextId().ToString()),
-                   ("Nickname","Nickname3333")
-                }
-            }
-            ,
-            {
-                cus4.Id,
-                new List<(string Column, dynamic Value)>
-                {
-                   ("Realname",UnittestHelper.GetNextId().ToString()),
-                   ("Nickname","Nickname4444")
-                }
-            }
-        };
-
-        var total = await customerRsp.UpdateRangeAsync(propertyNameAndValues);
-
-        output.WriteLine(total.ToString());
-
-        Assert.Equal(4, total);
-    }
-
     /// <summary>3
     /// Test delete
     /// </summary>

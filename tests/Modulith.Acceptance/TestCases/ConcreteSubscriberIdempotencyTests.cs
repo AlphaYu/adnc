@@ -769,9 +769,6 @@ public sealed class ConcreteSubscriberIdempotencyTests
         public Task<int> ExecuteUpdateAsync(Expression<Func<TEntity, bool>> whereExpression, Action<UpdateSettersBuilder<TEntity>> setPropertyCalls, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<int> UpdateRangeAsync(Dictionary<long, List<(string propertyName, dynamic propertyValue)>> propertyNameAndValues, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
         public Task<int> DeleteAsync(long keyValue, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<int> ExecuteDeleteAsync(Expression<Func<TEntity, bool>> whereExpression, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<int> InsertAsync(TEntity entity, CancellationToken cancellationToken = default)

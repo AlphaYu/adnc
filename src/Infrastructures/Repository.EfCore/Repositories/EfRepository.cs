@@ -96,20 +96,6 @@ public class EfRepository<TEntity>(AdncDbContext dbContext, Operater operater, I
 
     public virtual async Task<int> ExecuteDeleteAsync(Expression<Func<TEntity, bool>> whereExpression, CancellationToken cancellationToken = default)
     {
-        //var enityType = typeof(TEntity);
-        //var hasSoftDeleteMember = typeof(ISoftDelete).IsAssignableFrom(enityType);
-        //if (hasSoftDeleteMember)
-        //{
-        //    var newExpression = Expression.New(enityType);
-        //    var paramExpression = Expression.Parameter(enityType, "e");
-        //    var binding = Expression.Bind(enityType.GetMember("IsDeleted")[0], Expression.Constant(true));
-        //    var memberInitExpression = Expression.MemberInit(newExpression, new List<MemberBinding>() { binding });
-        //    var lambdaExpression = Expression.Lambda<Func<TEntity, TEntity>>(memberInitExpression, paramExpression);
-        //    return await DbContext.Set<TEntity>().Where(whereExpression).UpdateAsync(lambdaExpression, cancellationToken);
-        //}
-        //return await DbContext.Set<TEntity>().Where(whereExpression).DeleteAsync(cancellationToken);
-
-        //efcore>=7.0.0, don't support soft delete
         var queryAble = DbContext.Set<TEntity>().Where(whereExpression);
         var enityType = typeof(TEntity);
         var hasSoftDeleteMember = typeof(ISoftDelete).IsAssignableFrom(enityType);
@@ -132,33 +118,6 @@ public class EfRepository<TEntity>(AdncDbContext dbContext, Operater operater, I
                 .SetProperty(setter => ((IFullAuditInfo)setter).ModifyTime, DateTime.Now), cancellationToken);
             }
         }
-    }
-
-    public virtual async Task<int> UpdateRangeAsync(Dictionary<long, List<(string propertyName, dynamic propertyValue)>> propertyNameAndValues, CancellationToken cancellationToken = default)
-    {
-        var existsEntities = DbContext.Set<TEntity>().Local.Where(x => propertyNameAndValues.ContainsKey(x.Id));
-
-        foreach (var item in propertyNameAndValues)
-        {
-            var enity = existsEntities?.FirstOrDefault(x => x.Id == item.Key) ?? new TEntity { Id = item.Key };
-            var entry = DbContext.Entry(enity);
-            if (entry.State == EntityState.Detached)
-            {
-                entry.State = EntityState.Unchanged;
-            }
-
-            if (entry.State == EntityState.Unchanged)
-            {
-                var info = propertyNameAndValues.FirstOrDefault(x => x.Key == item.Key).Value;
-                info.ForEach(x =>
-                {
-                    entry.Property(x.propertyName).CurrentValue = x.propertyValue;
-                    entry.Property(x.propertyName).IsModified = true;
-                });
-            }
-        }
-
-        return await DbContext.SaveChangesAsync(cancellationToken);
     }
 
     public virtual async Task<int> ExecuteUpdateAsync(Expression<Func<TEntity, bool>> whereExpression, Action<UpdateSettersBuilder<TEntity>> setPropertyCalls, CancellationToken cancellationToken = default)
