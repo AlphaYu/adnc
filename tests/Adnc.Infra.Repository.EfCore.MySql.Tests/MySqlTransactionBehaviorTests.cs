@@ -1,0 +1,82 @@
+using System.Data;
+using Adnc.Infra.Repository.EfCore.MySql.Transaction;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Adnc.Infra.Repository.EfCore.MySql.Tests;
+
+[Collection(MySqlIntegrationCollection.Name)]
+public sealed class MySqlTransactionBehaviorTests(MySqlTestDatabaseFixture database)
+{
+    [MySqlIntegrationFact]
+    public async Task Database_error_can_be_rolled_back_without_persisting_earlier_writes()
+    {
+        await database.ClearRecordsAsync();
+        var id = Random.Shared.NextInt64(1, long.MaxValue);
+        await using (var context = database.CreateDbContext())
+        {
+            using var unitOfWork = new MySqlUnitOfWork(context, NullLogger<MySqlUnitOfWork>.Instance);
+            unitOfWork.BeginTransaction();
+            context.Add(new MySqlIntegrationEntity { Id = id, Name = "first" });
+            await context.SaveChangesAsync();
+            context.ChangeTracker.Clear();
+
+            context.Add(new MySqlIntegrationEntity { Id = id, Name = "duplicate" });
+            await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
+            await unitOfWork.RollbackAsync();
+        }
+
+        await using var verify = database.CreateDbContext();
+        Assert.False(await verify.Set<MySqlIntegrationEntity>().AnyAsync(x => x.Id == id));
+    }
+
+    [MySqlIntegrationFact]
+    public async Task Disposing_uncommitted_unit_of_work_rolls_back_and_allows_new_transaction()
+    {
+        await database.ClearRecordsAsync();
+        var rolledBackId = Random.Shared.NextInt64(1, long.MaxValue);
+        var committedId = Random.Shared.NextInt64(1, long.MaxValue);
+        await using (var context = database.CreateDbContext())
+        {
+            using (var unitOfWork = new MySqlUnitOfWork(context, NullLogger<MySqlUnitOfWork>.Instance))
+            {
+                unitOfWork.BeginTransaction();
+                context.Add(new MySqlIntegrationEntity { Id = rolledBackId, Name = "uncommitted" });
+                await context.SaveChangesAsync();
+            }
+
+            Assert.Null(context.Database.CurrentTransaction);
+            context.ChangeTracker.Clear();
+            using var nextUnitOfWork = new MySqlUnitOfWork(context, NullLogger<MySqlUnitOfWork>.Instance);
+            nextUnitOfWork.BeginTransaction();
+            context.Add(new MySqlIntegrationEntity { Id = committedId, Name = "committed" });
+            await context.SaveChangesAsync();
+            await nextUnitOfWork.CommitAsync();
+        }
+
+        await using var verify = database.CreateDbContext();
+        Assert.False(await verify.Set<MySqlIntegrationEntity>().AnyAsync(x => x.Id == rolledBackId));
+        Assert.True(await verify.Set<MySqlIntegrationEntity>().AnyAsync(x => x.Id == committedId));
+    }
+
+    [MySqlIntegrationFact]
+    public async Task Read_committed_hides_uncommitted_writes_and_sees_them_after_commit()
+    {
+        await database.ClearRecordsAsync();
+        var id = Random.Shared.NextInt64(1, long.MaxValue);
+        await using var writer = database.CreateDbContext();
+        await using var reader = database.CreateDbContext();
+        using var writerUnitOfWork = new MySqlUnitOfWork(writer, NullLogger<MySqlUnitOfWork>.Instance);
+        using var readerUnitOfWork = new MySqlUnitOfWork(reader, NullLogger<MySqlUnitOfWork>.Instance);
+        writerUnitOfWork.BeginTransaction(IsolationLevel.ReadCommitted);
+        readerUnitOfWork.BeginTransaction(IsolationLevel.ReadCommitted);
+
+        writer.Add(new MySqlIntegrationEntity { Id = id, Name = "visibility" });
+        await writer.SaveChangesAsync();
+
+        Assert.False(await reader.Set<MySqlIntegrationEntity>().AsNoTracking().AnyAsync(x => x.Id == id));
+        await writerUnitOfWork.CommitAsync();
+        Assert.True(await reader.Set<MySqlIntegrationEntity>().AsNoTracking().AnyAsync(x => x.Id == id));
+        await readerUnitOfWork.RollbackAsync();
+    }
+}

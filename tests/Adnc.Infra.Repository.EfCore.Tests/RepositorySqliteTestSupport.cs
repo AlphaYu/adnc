@@ -1,9 +1,10 @@
 using Adnc.Infra.Repository.Dapper;
+using Adnc.Infra.Repository.EfCore;
 using Adnc.Infra.Repository.EfCore.Repositories;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
-namespace Adnc.Infra.Repository.EfCore.MySql.Tests;
+namespace Adnc.Infra.Repository.EfCore.Tests;
 
 internal static class RepositorySqliteTestSupport
 {
@@ -35,11 +36,11 @@ internal static class RepositorySqliteTestSupport
         return new SqliteScope<ThrowingDeleteDbContext>(connection, context);
     }
 
-    public static EfRepository<TEntity> CreateEfRepository<TEntity>(DbContext dbContext, IAdoQuerierRepository? adoQuerier = null)
+    public static EfRepository<TEntity> CreateEfRepository<TEntity>(AdncDbContext dbContext, IAdoQuerierRepository? adoQuerier = null)
         where TEntity : EfEntity, new()
         => new(dbContext, TestDefaults.CreateOperater(), adoQuerier);
 
-    public static EfBasicRepository<RepoEntity> CreateEfBasicRepository(DbContext dbContext) => new(dbContext);
+    public static EfBasicRepository<RepoEntity> CreateEfBasicRepository(AdncDbContext dbContext) => new(dbContext);
 
     public static void SeedRepoEntities(RepositorySqliteDbContext context)
     {
@@ -77,7 +78,8 @@ internal sealed class SqliteScope<TContext>(SqliteConnection connection, TContex
     }
 }
 
-internal class RepositorySqliteDbContext(DbContextOptions options) : DbContext(options)
+internal class RepositorySqliteDbContext(DbContextOptions options)
+    : AdncDbContext(options, new NullEntityInfo(), TestDefaults.CreateOperater())
 {
     public DbSet<RepoEntity> RepoEntities => Set<RepoEntity>();
 

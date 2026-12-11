@@ -1,10 +1,11 @@
 using Adnc.Shared.Application.Trackers;
 using Adnc.Shared.Repository.EfCoreEntities;
+using Adnc.Infra.Repository.EfCore;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using YitterIdGenerater = Adnc.Infra.IdGenerater.Yitter.IdGenerater;
 
-namespace Adnc.Infra.Repository.EfCore.MySql.Tests;
+namespace Adnc.Infra.Repository.EfCore.Tests;
 
 public class DbEfCoreTrackerTests
 {
@@ -69,7 +70,8 @@ internal sealed class SqliteTrackerScope(SqliteConnection connection, TrackerSql
     }
 }
 
-internal sealed class TrackerSqliteDbContext(DbContextOptions<TrackerSqliteDbContext> options) : DbContext(options)
+internal sealed class TrackerSqliteDbContext(DbContextOptions<TrackerSqliteDbContext> options)
+    : AdncDbContext(options, new NullEntityInfo(), TestDefaults.CreateOperater())
 {
     public DbSet<TestEventTracker> EventTrackers => Set<TestEventTracker>();
 

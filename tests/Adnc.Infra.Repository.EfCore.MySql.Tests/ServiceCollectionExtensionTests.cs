@@ -3,6 +3,7 @@ using Adnc.Infra.Repository;
 using Adnc.Infra.Repository.EfCore;
 using Adnc.Infra.Repository.EfCore.MySql.Transaction;
 using Adnc.Infra.Repository.Interceptor.Castle;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Adnc.Infra.Repository.EfCore.MySql.Tests;
@@ -15,7 +16,7 @@ public class ServiceCollectionExtensionTests
         var services = CreateServices();
 
         services.AddEfCoreMySqlModule(
-            TestDefaults.MySqlConnectionString,
+            TestDefaults.MySqlRegistrationConnectionString,
             typeof(TestEntityInfo).Assembly,
             _ => { },
             _ => { });
@@ -38,8 +39,8 @@ public class ServiceCollectionExtensionTests
         var services = CreateServices();
 
         services.AddEfCoreMySqlModule(
-            TestDefaults.MySqlConnectionString,
-            typeof(MySqlUnitOfWork<AdncDbContext>).Assembly,
+            TestDefaults.MySqlRegistrationConnectionString,
+            typeof(MySqlUnitOfWork).Assembly,
             _ => { },
             _ => { });
 
@@ -56,14 +57,14 @@ public class ServiceCollectionExtensionTests
         var services = CreateServices();
 
         services.AddEfCoreMySqlModule(
-            TestDefaults.MySqlConnectionString,
-            typeof(MySqlUnitOfWork<AdncDbContext>).Assembly,
+            TestDefaults.MySqlRegistrationConnectionString,
+            typeof(MySqlUnitOfWork).Assembly,
             _ => { },
             _ => { });
 
         services.AddEfCoreMySqlModule(
-            TestDefaults.MySqlConnectionString,
-            typeof(MySqlUnitOfWork<AdncDbContext>).Assembly,
+            TestDefaults.MySqlRegistrationConnectionString,
+            typeof(MySqlUnitOfWork).Assembly,
             _ => { },
             _ => { });
 
@@ -72,6 +73,26 @@ public class ServiceCollectionExtensionTests
         Assert.Single(services, d => d.ServiceType == typeof(UowInterceptor));
         Assert.Single(services, d => d.ServiceType == typeof(UowAsyncInterceptor));
         Assert.Single(services, d => d.ServiceType == typeof(AdncDbContext));
+    }
+
+    [Fact]
+    public void AddModulithEFCoreMySqlDbContext_registers_services_once()
+    {
+        var services = CreateServices();
+
+        services.AddModulithEFCoreMySqlDbContext(
+            TestDefaults.MySqlRegistrationConnectionString,
+            "Test.Migrations");
+
+        services.AddModulithEFCoreMySqlDbContext(
+            TestDefaults.MySqlRegistrationConnectionString,
+            "Test.Migrations");
+
+        Assert.Single(services, d => d.ServiceType == typeof(IUnitOfWork));
+        Assert.Single(services, d => d.ServiceType == typeof(UowInterceptor));
+        Assert.Single(services, d => d.ServiceType == typeof(UowAsyncInterceptor));
+        Assert.Single(services, d => d.ServiceType == typeof(AdncDbContext));
+        Assert.Single(services, d => d.ServiceType == typeof(DbContextOptions<AdncDbContext>));
     }
 
     private static ServiceCollection CreateServices()

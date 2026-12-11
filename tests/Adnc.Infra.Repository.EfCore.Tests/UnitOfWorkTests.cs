@@ -1,33 +1,22 @@
 using System.Data;
 using System.IO;
-using Adnc.Infra.Repository.EfCore.MySql.Transaction;
+using Adnc.Infra.Repository.EfCore;
+using Adnc.Infra.Repository.EfCore.Transaction;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging.Abstractions;
-using Pomelo.EntityFrameworkCore.MySql.Infrastructure;
 
-namespace Adnc.Infra.Repository.EfCore.MySql.Tests;
+namespace Adnc.Infra.Repository.EfCore.Tests;
 
-public class MySqlUnitOfWorkTests
+public class UnitOfWorkTests
 {
-    [Fact]
-    public void BeginTransaction_with_distributed_true_and_no_cap_publisher_throws_argument_exception()
-    {
-        using var dbContext = CreateDbContext();
-        using var sut = new MySqlUnitOfWork<TestDbContext>(dbContext, NullLogger<MySqlUnitOfWork<TestDbContext>>.Instance);
-
-        var ex = Assert.Throws<ArgumentException>(() => sut.BeginTransaction(distributed: true));
-
-        Assert.Equal("CapPublisher is null", ex.Message);
-    }
-
     [Fact]
     public void BeginTransaction_disables_auto_savepoints_and_passes_arguments_to_transaction_factory()
     {
         using var dbContext = CreateDbContext();
         using var transaction = new TestDbContextTransaction();
-        using var sut = new TrackingMySqlUnitOfWork(dbContext, transaction);
+        using var sut = new TrackingUnitOfWork(dbContext, transaction);
 
         dbContext.Database.AutoSavepointsEnabled = true;
 
@@ -42,7 +31,7 @@ public class MySqlUnitOfWorkTests
     public async Task BeginTransaction_with_existing_current_transaction_throws_invalid_data_exception()
     {
         using var scope = CreateSqliteScope();
-        using var sut = new MySqlUnitOfWork<TestDbContext>(scope.Context, NullLogger<MySqlUnitOfWork<TestDbContext>>.Instance);
+        using var sut = new TrackingUnitOfWork(scope.Context, new TestDbContextTransaction());
         await using var transaction = await scope.Context.Database.BeginTransactionAsync();
 
         var ex = Assert.Throws<InvalidDataException>(() => sut.BeginTransaction());
@@ -54,7 +43,7 @@ public class MySqlUnitOfWorkTests
     public void IsStartingUow_without_current_transaction_returns_false()
     {
         using var scope = CreateSqliteScope();
-        using var sut = new MySqlUnitOfWork<TestDbContext>(scope.Context, NullLogger<MySqlUnitOfWork<TestDbContext>>.Instance);
+        using var sut = new TrackingUnitOfWork(scope.Context, new TestDbContextTransaction());
 
         Assert.False(sut.IsStartingUow);
     }
@@ -63,7 +52,7 @@ public class MySqlUnitOfWorkTests
     public async Task IsStartingUow_with_current_transaction_returns_true()
     {
         using var scope = CreateSqliteScope();
-        using var sut = new MySqlUnitOfWork<TestDbContext>(scope.Context, NullLogger<MySqlUnitOfWork<TestDbContext>>.Instance);
+        using var sut = new TrackingUnitOfWork(scope.Context, new TestDbContextTransaction());
         await using var transaction = await scope.Context.Database.BeginTransactionAsync();
 
         Assert.True(sut.IsStartingUow);
@@ -72,7 +61,7 @@ public class MySqlUnitOfWorkTests
     [Fact]
     public void Commit_without_active_transaction_throws_invalid_data_exception()
     {
-        using var sut = new MySqlUnitOfWork<TestDbContext>(CreateDbContext(), NullLogger<MySqlUnitOfWork<TestDbContext>>.Instance);
+        using var sut = new TrackingUnitOfWork(CreateDbContext(), new TestDbContextTransaction());
 
         var ex = Assert.Throws<InvalidDataException>(() => sut.Commit());
 
@@ -82,7 +71,7 @@ public class MySqlUnitOfWorkTests
     [Fact]
     public async Task CommitAsync_without_active_transaction_throws_invalid_data_exception()
     {
-        using var sut = new MySqlUnitOfWork<TestDbContext>(CreateDbContext(), NullLogger<MySqlUnitOfWork<TestDbContext>>.Instance);
+        using var sut = new TrackingUnitOfWork(CreateDbContext(), new TestDbContextTransaction());
 
         var ex = await Assert.ThrowsAsync<InvalidDataException>(() => sut.CommitAsync());
 
@@ -92,7 +81,7 @@ public class MySqlUnitOfWorkTests
     [Fact]
     public void Rollback_without_active_transaction_throws_invalid_data_exception()
     {
-        using var sut = new MySqlUnitOfWork<TestDbContext>(CreateDbContext(), NullLogger<MySqlUnitOfWork<TestDbContext>>.Instance);
+        using var sut = new TrackingUnitOfWork(CreateDbContext(), new TestDbContextTransaction());
 
         var ex = Assert.Throws<InvalidDataException>(() => sut.Rollback());
 
@@ -102,7 +91,7 @@ public class MySqlUnitOfWorkTests
     [Fact]
     public async Task RollbackAsync_without_active_transaction_throws_invalid_data_exception()
     {
-        using var sut = new MySqlUnitOfWork<TestDbContext>(CreateDbContext(), NullLogger<MySqlUnitOfWork<TestDbContext>>.Instance);
+        using var sut = new TrackingUnitOfWork(CreateDbContext(), new TestDbContextTransaction());
 
         var ex = await Assert.ThrowsAsync<InvalidDataException>(() => sut.RollbackAsync());
 
@@ -114,7 +103,7 @@ public class MySqlUnitOfWorkTests
     {
         using var dbContext = CreateDbContext();
         using var transaction = new TestDbContextTransaction();
-        using var sut = new TrackingMySqlUnitOfWork(dbContext, transaction);
+        using var sut = new TrackingUnitOfWork(dbContext, transaction);
 
         sut.BeginTransaction();
         sut.Commit();
@@ -127,7 +116,7 @@ public class MySqlUnitOfWorkTests
     {
         using var dbContext = CreateDbContext();
         using var transaction = new TestDbContextTransaction();
-        using var sut = new TrackingMySqlUnitOfWork(dbContext, transaction);
+        using var sut = new TrackingUnitOfWork(dbContext, transaction);
 
         sut.BeginTransaction();
         await sut.CommitAsync();
@@ -140,7 +129,7 @@ public class MySqlUnitOfWorkTests
     {
         using var dbContext = CreateDbContext();
         using var transaction = new TestDbContextTransaction();
-        using var sut = new TrackingMySqlUnitOfWork(dbContext, transaction);
+        using var sut = new TrackingUnitOfWork(dbContext, transaction);
 
         sut.BeginTransaction();
         sut.Rollback();
@@ -153,7 +142,7 @@ public class MySqlUnitOfWorkTests
     {
         using var dbContext = CreateDbContext();
         using var transaction = new TestDbContextTransaction();
-        using var sut = new TrackingMySqlUnitOfWork(dbContext, transaction);
+        using var sut = new TrackingUnitOfWork(dbContext, transaction);
 
         sut.BeginTransaction();
         await sut.RollbackAsync();
@@ -166,7 +155,7 @@ public class MySqlUnitOfWorkTests
     {
         using var dbContext = CreateDbContext();
         var transaction = new TestDbContextTransaction();
-        var sut = new TrackingMySqlUnitOfWork(dbContext, transaction);
+        var sut = new TrackingUnitOfWork(dbContext, transaction);
 
         sut.BeginTransaction();
         sut.Dispose();
@@ -175,26 +164,27 @@ public class MySqlUnitOfWorkTests
     }
 
     private static TestDbContext CreateDbContext()
-        => new(
-            new DbContextOptionsBuilder<TestDbContext>()
-                .UseMySql(TestDefaults.MySqlConnectionString, new MySqlServerVersion(new Version(8, 0, 36)))
-                .Options);
+        => new(new DbContextOptionsBuilder<TestDbContext>()
+            .UseSqlite("Data Source=:memory:")
+            .Options);
 
     private static SqliteTestDbContextScope CreateSqliteScope()
     {
         var connection = new SqliteConnection("Data Source=:memory:");
         connection.Open();
 
-        var context = new TestDbContext(
-            new DbContextOptionsBuilder<TestDbContext>()
-                .UseSqlite(connection)
-                .Options);
-
+        var context = CreateDbContextWithConnection(connection);
         return new SqliteTestDbContextScope(connection, context);
     }
+
+    private static TestDbContext CreateDbContextWithConnection(SqliteConnection connection)
+        => new(new DbContextOptionsBuilder<TestDbContext>()
+            .UseSqlite(connection)
+            .Options);
 }
 
-public sealed class TestDbContext(DbContextOptions<TestDbContext> options) : DbContext(options);
+public sealed class TestDbContext(DbContextOptions<TestDbContext> options)
+    : AdncDbContext(options, new NullEntityInfo(), TestDefaults.CreateOperater());
 
 internal sealed class SqliteTestDbContextScope(SqliteConnection connection, TestDbContext context) : IDisposable
 {
@@ -207,11 +197,9 @@ internal sealed class SqliteTestDbContextScope(SqliteConnection connection, Test
     }
 }
 
-internal sealed class TrackingMySqlUnitOfWork(TestDbContext context, TestDbContextTransaction transaction)
-    : MySqlUnitOfWork<TestDbContext>(context, NullLogger<MySqlUnitOfWork<TestDbContext>>.Instance)
+internal sealed class TrackingUnitOfWork(TestDbContext context, TestDbContextTransaction transaction)
+    : UnitOfWork(context, NullLogger<UnitOfWork>.Instance)
 {
-    private readonly TestDbContextTransaction _transaction = transaction;
-
     public IsolationLevel LastIsolationLevel { get; private set; }
 
     public bool LastDistributed { get; private set; }
@@ -220,7 +208,7 @@ internal sealed class TrackingMySqlUnitOfWork(TestDbContext context, TestDbConte
     {
         LastIsolationLevel = isolationLevel;
         LastDistributed = distributed;
-        return _transaction;
+        return transaction;
     }
 }
 

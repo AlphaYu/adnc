@@ -38,6 +38,7 @@
     <!--Db Driver-->
     <PackageVersion Include="MySqlConnector" Version="2.6.2"/>
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0"/>
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16"/>
     <PackageVersion Include="Oracle.ManagedDataAccess.Core" Version="23.26.401"/>
     <PackageVersion Include="Dapper" Version="2.1.100"/>
     <!--Other-->

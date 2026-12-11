@@ -1,7 +1,7 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 
-namespace Adnc.Infra.Repository.EfCore.MySql.Tests;
+namespace Adnc.Infra.Repository.EfCore.Tests;
 
 public class EfBasicRepositoryTests
 {

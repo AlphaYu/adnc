@@ -2,7 +2,7 @@ using Adnc.Infra.Repository.Dapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
-namespace Adnc.Infra.Repository.EfCore.MySql.Tests;
+namespace Adnc.Infra.Repository.EfCore.Tests;
 
 public class EfRepositoryTests
 {
