@@ -134,7 +134,9 @@ public async Task TestUpdateWithTraking()
 }
 ```
 ### ExecuteUpdateAsync
-指定更新字段，实体可以是任何状态。
+直接执行批量更新，不依赖实体的跟踪状态，也不会同步已跟踪实体。
+
+> `ExecuteUpdateAsync` 和 `ExecuteDeleteAsync` 立即执行，不等待 `SaveChanges`。同一 `DbContext` 中已跟踪实体仍保留旧值；之后保存已修改的相同字段可能覆盖批量更新，配置了并发令牌时也可能发生并发异常。`ExecuteDeleteAsync` 对 `ISoftDelete` 实体执行软删除，对其他实体执行物理删除，两者都不更新跟踪状态。建议避免对同一数据混用批量和跟踪操作；确需混用时，先处理待保存的修改，再按需对实体调用 `ReloadAsync`。`ChangeTracker.Clear()` 会丢弃整个上下文中所有尚未保存的跟踪更改；查询软删除实体可能需要忽略全局查询过滤器。多个操作需要原子性时应使用显式事务，但事务不会同步跟踪状态。仓储的批量更新及完整审计实体的软删除会设置修改审计字段。
 #### 方法签名
 ```csharp
 /// <summary>
@@ -144,7 +146,7 @@ public async Task TestUpdateWithTraking()
 /// <param name="setPropertyCalls">Fields to update</param>
 /// <param name="cancellationToken"><see cref="CancellationToken"/></param>
 /// <returns></returns>
-Task<int> ExecuteUpdateAsync(Expression<Func<TEntity, bool>> whereExpression, Expression<Func<SetPropertyCalls<TEntity>, SetPropertyCalls<TEntity>>> setPropertyCalls, CancellationToken cancellationToken = default);
+Task<int> ExecuteUpdateAsync(Expression<Func<TEntity, bool>> whereExpression, Action<UpdateSettersBuilder<TEntity>> setPropertyCalls, CancellationToken cancellationToken = default);
 ```
 #### 单元测试
 ```csharp

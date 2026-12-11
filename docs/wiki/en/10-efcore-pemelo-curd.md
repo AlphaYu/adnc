@@ -143,7 +143,9 @@ public async Task TestUpdateWithTraking()
 }
 ```
 ## ExecuteUpdateAsync
-Specify the update field, the entity can be in any state.
+The batch update executes directly, regardless of entity tracking state, and does not synchronize tracked entities.
+
+> `ExecuteUpdateAsync` and `ExecuteDeleteAsync` execute immediately without waiting for `SaveChanges`. Entities already tracked by the same `DbContext` retain their old values. Saving a modified property afterward can overwrite the bulk update or cause a concurrency exception when a concurrency token is configured. `ExecuteDeleteAsync` soft-deletes `ISoftDelete` entities and physically deletes others; neither operation updates tracked state. Avoid mixing bulk and tracked operations on the same data. If necessary, handle pending changes before using `ReloadAsync` on individual entities. `ChangeTracker.Clear()` discards all pending tracked changes in the context; querying soft-deleted entities may require ignoring global query filters. Use an explicit transaction when multiple operations must be atomic, but note that a transaction does not synchronize tracking state. The repository updates modification audit fields for batch updates and for soft deletion of fully audited entities.
 ### Method signature
 
 ```csharp
@@ -154,7 +156,7 @@ Specify the update field, the entity can be in any state.
 /// <param name="setPropertyCalls">Fields to update</param>
 /// <param name="cancellationToken"><see cref="CancellationToken"/></param>
 /// <returns></returns>
-Task<int> ExecuteUpdateAsync(Expression<Func<TEntity, bool>> whereExpression, Expression<Func<SetPropertyCalls<TEntity>, SetPropertyCalls<TEntity>>> setPropertyCalls, CancellationToken cancellationToken = default);
+Task<int> ExecuteUpdateAsync(Expression<Func<TEntity, bool>> whereExpression, Action<UpdateSettersBuilder<TEntity>> setPropertyCalls, CancellationToken cancellationToken = default);
 ```
 ### Unit testing
 

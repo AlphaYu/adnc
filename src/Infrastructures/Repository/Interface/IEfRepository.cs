@@ -70,6 +70,15 @@ public interface IEfRepository<TEntity> : IEfBaseRepository<TEntity>
     /// <summary>
     /// Batch update.
     /// </summary>
+    /// <remarks>
+    /// Executes immediately without SaveChanges and does not synchronize tracked entities.
+    /// A later SaveChanges may overwrite these updates when tracked properties are modified,
+    /// or raise a concurrency exception if a configured concurrency token no longer matches.
+    /// Avoid mixing bulk and tracked operations on the same data. Reload affected entities only
+    /// after handling their pending changes; clearing the change tracker discards all pending changes.
+    /// Use an explicit transaction when multiple operations must be atomic.
+    /// The repository also updates modification audit fields for fully audited entities.
+    /// </remarks>
     /// <param name="whereExpression">Query condition</param>
     /// <param name="setPropertyCalls">Fields to update</param>
     /// <param name="cancellationToken"><see cref="CancellationToken"/></param>
@@ -95,6 +104,15 @@ public interface IEfRepository<TEntity> : IEfBaseRepository<TEntity>
     /// <summary>
     /// Batch delete entities.
     /// </summary>
+    /// <remarks>
+    /// Executes immediately without SaveChanges and does not synchronize tracked entities.
+    /// Entities implementing ISoftDelete are marked deleted; other entities are physically deleted.
+    /// Tracked entities retain their prior values and state, and a later save may conflict with the
+    /// bulk operation. Avoid mixing bulk and tracked operations on the same data. Handle pending
+    /// changes before reloading or clearing the tracker; clearing discards all pending changes.
+    /// Queries for soft-deleted entities may require ignoring query filters. Use an explicit
+    /// transaction when multiple operations must be atomic.
+    /// </remarks>
     /// <param name="whereExpression">Query condition</param>
     /// <param name="cancellationToken"><see cref="CancellationToken"/></param>
     /// <returns></returns>
