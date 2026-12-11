@@ -46,33 +46,26 @@ Task<AppSrvResult> ProcessPayingAsync(long transactionLogId, long customerId, de
 If you don't like the interceptor to handle transactions or the interceptor to handle transactions cannot meet your needs, you can also enable it freely.
 
 ```csharp
-public class xxxAppService
+unitOfWork.BeginTransaction(distributed: false);
+try
 {
-    private IUnitOfWork _uow;
-    public xxxAppService(IUnitOfWork uow) _uow=>uow;
-    public DemoMethod()
-    {
-        try
-        {
-            _uow.BeginTransaction(distributed:false);
-            // Operation 1
-            // Operation 2
-            // Operation 3
-            // Operation N
-            _unitOfWork.Commit();
-        }
-        catch (Exception ex)
-        {
-            _unitOfWork.Rollback();
-        }
-        finally
-        {
-            _unitOfWork.Dispose();
-        }  
-    }
+    // Perform business operations.
+    await unitOfWork.CommitAsync();
 }
-
+catch (Exception ex)
+{
+    var failure = unitOfWork.IsStartingUow
+        ? await unitOfWork.RollbackAfterFailureAsync(ex)
+        : ex;
+    if (!ReferenceEquals(failure, ex))
+    {
+        throw failure;
+    }
+    throw;
+}
 ```
+
+Start the transaction before the `try` block so that a failed start cannot roll back someone else's transaction. Commit or rollback disposes the transaction and restores the previous automatic-savepoint setting; nested transactions are not supported. A failed commit can have an unknown database outcome, so rollback cannot guarantee that already committed data is undone. Rollback does not restore EF Core's tracked entity state; clear or reload entities as appropriate before reusing the context. `RollbackAfterFailureAsync` is in the `Adnc.Infra.Repository` namespace.
 -
 
 ----

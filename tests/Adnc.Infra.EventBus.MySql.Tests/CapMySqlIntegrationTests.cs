@@ -118,6 +118,70 @@ public sealed class CapMySqlIntegrationTests : IAsyncLifetime
         await RunTransactionAsync(commit: false, causeDatabaseError: true);
     }
 
+    [MySqlFact]
+    public async Task Same_scope_can_rollback_then_commit_and_publish_without_an_active_transaction()
+    {
+        var services = _services ?? throw new InvalidOperationException("The CAP test services were not initialized.");
+        var dispatcher = (RecordingDispatcher)services.GetRequiredService<IDispatcher>();
+        var capPublisher = services.GetRequiredService<ICapPublisher>();
+        var publisher = services.GetRequiredService<IEventPublisher>();
+        using var scope = services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AdncDbContext>();
+        var unit = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        var rolledBackId = Random.Shared.NextInt64(1, long.MaxValue);
+        var committedId = Random.Shared.NextInt64(1, long.MaxValue);
+
+        unit.BeginTransaction(distributed: true);
+        context.Add(new BusinessEntity { Id = rolledBackId, Name = "rollback" });
+        await context.SaveChangesAsync();
+        await publisher.PublishAsync(new TestEvent(rolledBackId, "rollback"));
+        await unit.RollbackAsync();
+        Assert.Null(context.Database.CurrentTransaction);
+        Assert.Null(capPublisher.Transaction?.DbTransaction);
+
+        unit.BeginTransaction(distributed: true);
+        context.Add(new BusinessEntity { Id = committedId, Name = "commit" });
+        await context.SaveChangesAsync();
+        await publisher.PublishAsync(new TestEvent(committedId, "commit"));
+        await unit.CommitAsync();
+        Assert.Null(context.Database.CurrentTransaction);
+        Assert.Null(capPublisher.Transaction?.DbTransaction);
+
+        await publisher.PublishAsync(new TestEvent(committedId, "outside"));
+        Assert.Equal(1, await CountAsync(BusinessTable));
+        Assert.Equal(2, await CountAsync(PublishedTable));
+        Assert.Equal(2, dispatcher.Published.Count);
+    }
+
+    [MySqlFact]
+    public async Task Dispatch_failure_after_commit_preserves_committed_outbox_and_cleans_up_transaction()
+    {
+        var services = _services ?? throw new InvalidOperationException("The CAP test services were not initialized.");
+        var dispatcher = (RecordingDispatcher)services.GetRequiredService<IDispatcher>();
+        var publisher = services.GetRequiredService<IEventPublisher>();
+        using var scope = services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AdncDbContext>();
+        var unit = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        var id = Random.Shared.NextInt64(1, long.MaxValue);
+        unit.BeginTransaction(distributed: true);
+        context.Add(new BusinessEntity { Id = id, Name = "dispatch-failure" });
+        await context.SaveChangesAsync();
+        await publisher.PublishAsync(new TestEvent(id, "dispatch-failure"));
+        dispatcher.FailPublish = true;
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => unit.CommitAsync());
+        Assert.Equal("Dispatch failed", exception.Message);
+        Assert.False(unit.IsStartingUow);
+        Assert.Null(services.GetRequiredService<ICapPublisher>().Transaction?.DbTransaction);
+
+        Assert.Null(context.Database.CurrentTransaction);
+        Assert.True(context.Database.AutoSavepointsEnabled);
+        Assert.Equal(1, await CountAsync(BusinessTable));
+        Assert.Equal(1, await CountAsync(PublishedTable));
+        unit.BeginTransaction();
+        await unit.RollbackAsync();
+    }
+
     private async Task RunTransactionAsync(bool commit, bool causeDatabaseError = false)
     {
         var services = _services ?? throw new InvalidOperationException("The CAP test services were not initialized.");
@@ -285,10 +349,16 @@ internal sealed class RecordingDispatcher : IDispatcher
 {
     public List<MediumMessage> Published { get; } = [];
 
+    public bool FailPublish { get; set; }
+
     public ValueTask StartAsync(CancellationToken stoppingToken) => ValueTask.CompletedTask;
 
     public ValueTask EnqueueToPublish(MediumMessage message)
     {
+        if (FailPublish)
+        {
+            throw new InvalidOperationException("Dispatch failed");
+        }
         Published.Add(message);
         return ValueTask.CompletedTask;
     }

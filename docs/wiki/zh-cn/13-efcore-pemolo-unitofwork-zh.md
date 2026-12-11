@@ -52,32 +52,25 @@ Task<AppSrvResult> ProcessPayingAsync(long transactionLogId, long customerId, de
 ### 自由调用开启事务
 如果你不喜欢拦截器处理事务或者拦截器处理事务不能满足需求，那么你也可以自由开启。
 ```csharp
-public class xxxAppService
+unitOfWork.BeginTransaction(distributed: false);
+try
 {
-    private IUnitOfWork _uow;
-    public xxxAppService(IUnitOfWork uow) _uow=>uow;
-    public DemoMethod()
-    {
-        try
-        {
-            _uow.BeginTransaction(distributed:false);
-            //操作1
-            //操作2
-            //操作3
-            //操作N
-            _unitOfWork.Commit();
-        }
-        catch (Exception ex)
-        {
-            _unitOfWork.Rollback();
-        }
-        finally
-        {
-            _unitOfWork.Dispose();
-        }  
-    }
+    // 执行业务操作
+    await unitOfWork.CommitAsync();
 }
-
+catch (Exception ex)
+{
+    var failure = unitOfWork.IsStartingUow
+        ? await unitOfWork.RollbackAfterFailureAsync(ex)
+        : ex;
+    if (!ReferenceEquals(failure, ex))
+    {
+        throw failure;
+    }
+    throw;
+}
 ```
+
+`BeginTransaction` 必须在 `try` 之前成功，避免回滚不属于当前调用的事务。提交或回滚后，UnitOfWork 会释放事务并恢复原来的自动保存点设置；不支持嵌套事务。提交失败时数据库结果可能不确定，回滚不能保证撤销已提交的数据。回滚不会还原 EF Core 跟踪的实体状态，复用上下文前应按需清理或重新加载实体。`RollbackAfterFailureAsync` 位于 `Adnc.Infra.Repository` 命名空间。
 ------
 如有帮助，欢迎 [star & fork](https://github.com/alphayu/adnc)。

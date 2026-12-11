@@ -12,6 +12,33 @@ namespace Adnc.Infra.Repository.EfCore.MySql.Tests;
 public sealed class MySqlTransactionBehaviorTests(MySqlTestDatabaseFixture database)
 {
     [MySqlIntegrationFact]
+    public async Task Same_unit_of_work_can_commit_then_roll_back_another_transaction()
+    {
+        await database.ClearRecordsAsync();
+        var committedId = Random.Shared.NextInt64(1, long.MaxValue);
+        var rolledBackId = Random.Shared.NextInt64(1, long.MaxValue);
+        await using var context = database.CreateDbContext();
+        using var unit = new MySqlUnitOfWork(context, NullLogger<MySqlUnitOfWork>.Instance);
+        unit.BeginTransaction();
+        context.Add(new MySqlIntegrationEntity { Id = committedId, Name = "committed" });
+        await context.SaveChangesAsync();
+        await unit.CommitAsync();
+        Assert.Null(context.Database.CurrentTransaction);
+        Assert.True(context.Database.AutoSavepointsEnabled);
+
+        unit.BeginTransaction();
+        context.Add(new MySqlIntegrationEntity { Id = rolledBackId, Name = "rolled-back" });
+        await context.SaveChangesAsync();
+        await unit.RollbackAsync();
+        Assert.Null(context.Database.CurrentTransaction);
+        Assert.True(context.Database.AutoSavepointsEnabled);
+
+        await using var verify = database.CreateDbContext();
+        Assert.True(await verify.Set<MySqlIntegrationEntity>().AnyAsync(x => x.Id == committedId));
+        Assert.False(await verify.Set<MySqlIntegrationEntity>().AnyAsync(x => x.Id == rolledBackId));
+    }
+
+    [MySqlIntegrationFact]
     public async Task Registered_unit_of_work_commits_local_transaction_without_cap()
     {
         await database.ClearRecordsAsync();

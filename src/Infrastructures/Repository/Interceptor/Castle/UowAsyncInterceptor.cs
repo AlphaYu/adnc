@@ -62,15 +62,19 @@ public class UowAsyncInterceptor(IUnitOfWork unitOfWork) : IAsyncInterceptor
     /// <param name="attribute"></param>
     private void InternalInterceptSynchronous(IInvocation invocation, UnitOfWorkAttribute attribute)
     {
+        unitOfWork.BeginTransaction(distributed: attribute.Distributed);
         try
         {
-            unitOfWork.BeginTransaction(distributed: attribute.Distributed);
             invocation.Proceed();
             unitOfWork.Commit();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            unitOfWork.Rollback();
+            var failure = unitOfWork.IsStartingUow ? unitOfWork.RollbackAfterFailure(ex) : ex;
+            if (!ReferenceEquals(failure, ex))
+            {
+                throw failure;
+            }
             throw;
         }
     }
@@ -83,17 +87,21 @@ public class UowAsyncInterceptor(IUnitOfWork unitOfWork) : IAsyncInterceptor
     /// <returns></returns>
     private async Task InternalInterceptAsynchronous(IInvocation invocation, UnitOfWorkAttribute attribute)
     {
+        unitOfWork.BeginTransaction(distributed: attribute.Distributed);
         try
         {
-            unitOfWork.BeginTransaction(distributed: attribute.Distributed);
             invocation.Proceed();
             var task = (Task)invocation.ReturnValue;
             await task;
             await unitOfWork.CommitAsync();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            await unitOfWork.RollbackAsync();
+            var failure = unitOfWork.IsStartingUow ? await unitOfWork.RollbackAfterFailureAsync(ex) : ex;
+            if (!ReferenceEquals(failure, ex))
+            {
+                throw failure;
+            }
             throw;
         }
     }
@@ -108,17 +116,21 @@ public class UowAsyncInterceptor(IUnitOfWork unitOfWork) : IAsyncInterceptor
     private async Task<TResult> InternalInterceptAsynchronous<TResult>(IInvocation invocation, UnitOfWorkAttribute attribute)
     {
         TResult result;
+        unitOfWork.BeginTransaction(distributed: attribute.Distributed);
         try
         {
-            unitOfWork.BeginTransaction(distributed: attribute.Distributed);
             invocation.Proceed();
             var task = (Task<TResult>)invocation.ReturnValue;
             result = await task;
             await unitOfWork.CommitAsync();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            await unitOfWork.RollbackAsync();
+            var failure = unitOfWork.IsStartingUow ? await unitOfWork.RollbackAfterFailureAsync(ex) : ex;
+            if (!ReferenceEquals(failure, ex))
+            {
+                throw failure;
+            }
             throw;
         }
         return result;

@@ -163,6 +163,88 @@ public class UnitOfWorkTests
         Assert.Equal(1, transaction.DisposeCount);
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task Transaction_completion_disposes_and_restores_savepoints(bool initialSavepoints, bool commit)
+    {
+        using var scope = CreateSqliteScope();
+        using var sut = new SqliteUnitOfWork(scope.Context);
+        scope.Context.Database.AutoSavepointsEnabled = initialSavepoints;
+
+        sut.BeginTransaction();
+        Assert.False(scope.Context.Database.AutoSavepointsEnabled);
+        if (commit)
+        {
+            await sut.CommitAsync();
+        }
+        else
+        {
+            await sut.RollbackAsync();
+        }
+
+        Assert.Null(scope.Context.Database.CurrentTransaction);
+        Assert.Equal(initialSavepoints, scope.Context.Database.AutoSavepointsEnabled);
+        sut.BeginTransaction();
+        sut.Commit();
+        Assert.Null(scope.Context.Database.CurrentTransaction);
+        Assert.Equal(initialSavepoints, scope.Context.Database.AutoSavepointsEnabled);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Begin_failure_restores_savepoints(bool initialSavepoints)
+    {
+        using var dbContext = CreateDbContext();
+        using var sut = new FailingBeginUnitOfWork(dbContext);
+        dbContext.Database.AutoSavepointsEnabled = initialSavepoints;
+
+        Assert.Throws<InvalidOperationException>(() => sut.BeginTransaction());
+        Assert.Equal(initialSavepoints, dbContext.Database.AutoSavepointsEnabled);
+    }
+
+    [Fact]
+    public void Disposing_uncommitted_transaction_restores_savepoints()
+    {
+        using var scope = CreateSqliteScope();
+        var sut = new SqliteUnitOfWork(scope.Context);
+        sut.BeginTransaction();
+        sut.Dispose();
+        sut.Dispose();
+        Assert.True(scope.Context.Database.AutoSavepointsEnabled);
+        Assert.Null(scope.Context.Database.CurrentTransaction);
+        Assert.Throws<ObjectDisposedException>(() => sut.BeginTransaction());
+    }
+
+    [Fact]
+    public async Task Rollback_failure_still_disposes_and_restores_savepoints()
+    {
+        using var dbContext = CreateDbContext();
+        var transaction = new TestDbContextTransaction { ThrowOnRollback = true };
+        using var sut = new TrackingUnitOfWork(dbContext, transaction);
+        sut.BeginTransaction();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.RollbackAsync());
+        Assert.Equal(1, transaction.DisposeCount);
+        Assert.True(dbContext.Database.AutoSavepointsEnabled);
+        await Assert.ThrowsAsync<InvalidDataException>(() => sut.RollbackAsync());
+    }
+
+    [Fact]
+    public async Task Commit_failure_without_active_database_transaction_cleans_up()
+    {
+        using var dbContext = CreateDbContext();
+        var transaction = new TestDbContextTransaction { ThrowOnCommit = true };
+        using var sut = new TrackingUnitOfWork(dbContext, transaction);
+        sut.BeginTransaction();
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => sut.CommitAsync());
+        Assert.Equal("commit failed", error.Message);
+        Assert.Equal(1, transaction.DisposeCount);
+        Assert.True(dbContext.Database.AutoSavepointsEnabled);
+    }
+
     private static TestDbContext CreateDbContext()
         => new(new DbContextOptionsBuilder<TestDbContext>()
             .UseSqlite("Data Source=:memory:")
@@ -212,6 +294,18 @@ internal sealed class TrackingUnitOfWork(TestDbContext context, TestDbContextTra
     }
 }
 
+internal sealed class SqliteUnitOfWork(TestDbContext context) : UnitOfWork(context, NullLogger<UnitOfWork>.Instance)
+{
+    protected override IDbContextTransaction GetDbContextTransaction(IsolationLevel isolationLevel = IsolationLevel.ReadCommitted, bool distributed = false)
+        => AdncDbContext.Database.BeginTransaction(isolationLevel);
+}
+
+internal sealed class FailingBeginUnitOfWork(TestDbContext context) : UnitOfWork(context, NullLogger<UnitOfWork>.Instance)
+{
+    protected override IDbContextTransaction GetDbContextTransaction(IsolationLevel isolationLevel = IsolationLevel.ReadCommitted, bool distributed = false)
+        => throw new InvalidOperationException("begin failed");
+}
+
 internal sealed class TestDbContextTransaction : IDbContextTransaction
 {
     public Guid TransactionId { get; } = Guid.NewGuid();
@@ -226,6 +320,10 @@ internal sealed class TestDbContextTransaction : IDbContextTransaction
 
     public int DisposeCount { get; private set; }
 
+    public bool ThrowOnRollback { get; init; }
+
+    public bool ThrowOnCommit { get; init; }
+
     public bool SupportsSavepoints => true;
 
     public void Commit() => CommitCount++;
@@ -233,6 +331,10 @@ internal sealed class TestDbContextTransaction : IDbContextTransaction
     public Task CommitAsync(CancellationToken cancellationToken = default)
     {
         CommitAsyncCount++;
+        if (ThrowOnCommit)
+        {
+            throw new InvalidOperationException("commit failed");
+        }
         return Task.CompletedTask;
     }
 
@@ -261,6 +363,10 @@ internal sealed class TestDbContextTransaction : IDbContextTransaction
     public Task RollbackAsync(CancellationToken cancellationToken = default)
     {
         RollbackAsyncCount++;
+        if (ThrowOnRollback)
+        {
+            throw new InvalidOperationException("rollback failed");
+        }
         return Task.CompletedTask;
     }
 

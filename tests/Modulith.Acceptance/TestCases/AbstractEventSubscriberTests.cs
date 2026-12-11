@@ -66,12 +66,47 @@ public sealed class AbstractEventSubscriberTests
         Assert.Equal(1, subscriber.ExceptionHookCount);
     }
 
+    [Fact]
+    public async Task Begin_failure_does_not_roll_back_and_is_reported_to_exception_hook()
+    {
+        var unit = new FakeUnitOfWork { ThrowOnBegin = true };
+        var subscriber = new FakeEventSubscriber(new FakeMessageTracker(true), unit);
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => subscriber.HandleAsync(new FakeEvent { Id = 1004 }));
+        Assert.Equal("begin failed", error.InnerException!.Message);
+        Assert.Equal(0, unit.RollbackAsyncCount);
+        Assert.Equal(1, subscriber.ExceptionHookCount);
+    }
+
+    [Fact]
+    public async Task Duplicate_hook_failure_does_not_roll_back_twice()
+    {
+        var unit = new FakeUnitOfWork();
+        var subscriber = new FakeEventSubscriber(new FakeMessageTracker(false), unit) { ThrowOnDuplicate = true };
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => subscriber.HandleAsync(new FakeEvent { Id = 1005 }));
+        Assert.Equal("duplicate failed", error.InnerException!.Message);
+        Assert.Equal(1, unit.RollbackAsyncCount);
+    }
+
+    [Fact]
+    public async Task Core_and_rollback_failures_are_both_preserved()
+    {
+        var unit = new FakeUnitOfWork { ThrowOnRollback = true };
+        var subscriber = new FakeEventSubscriber(new FakeMessageTracker(true), unit) { ThrowOnCoreHandle = true };
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => subscriber.HandleAsync(new FakeEvent { Id = 1006 }));
+        var aggregate = Assert.IsType<AggregateException>(error.InnerException);
+        Assert.Equal("boom", aggregate.InnerExceptions[0].Message);
+        Assert.Equal("rollback failed", aggregate.InnerExceptions[1].Message);
+        Assert.Equal(1, subscriber.ExceptionHookCount);
+    }
+
     private sealed class FakeEventSubscriber(FakeMessageTracker tracker, FakeUnitOfWork unitOfWork)
         : AbstractEventSubscriber<FakeEvent, FakeTrackerEntry>(tracker, unitOfWork)
     {
         protected override string TrackerName => "fake-tracker";
 
         public bool ThrowOnCoreHandle { get; init; }
+
+        public bool ThrowOnDuplicate { get; init; }
 
         public int CoreHandleCount { get; private set; }
 
@@ -99,6 +134,10 @@ public sealed class AbstractEventSubscriberTests
         protected override Task OnDuplicateAsync(FakeEvent eventDto)
         {
             DuplicateHookCount++;
+            if (ThrowOnDuplicate)
+            {
+                throw new InvalidOperationException("duplicate failed");
+            }
             return Task.CompletedTask;
         }
 
@@ -134,8 +173,18 @@ public sealed class AbstractEventSubscriberTests
 
         public int CommitAsyncCount { get; private set; }
 
+        public bool ThrowOnBegin { get; init; }
+
+        public bool ThrowOnRollback { get; init; }
+
         public void BeginTransaction(IsolationLevel isolationLevel = IsolationLevel.ReadCommitted, bool distributed = false)
-            => BeginCount++;
+        {
+            if (ThrowOnBegin)
+            {
+                throw new InvalidOperationException("begin failed");
+            }
+            BeginCount++;
+        }
 
         public void Rollback()
         {
@@ -148,6 +197,10 @@ public sealed class AbstractEventSubscriberTests
         public Task RollbackAsync(CancellationToken cancellationToken = default)
         {
             RollbackAsyncCount++;
+            if (ThrowOnRollback)
+            {
+                throw new InvalidOperationException("rollback failed");
+            }
             return Task.CompletedTask;
         }
 

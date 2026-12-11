@@ -1,9 +1,13 @@
 using System.Data;
+using System.Reflection;
 using Adnc.Infra.Repository;
 using Adnc.Infra.Repository.EfCore;
 using Adnc.Infra.Repository.EfCore.MySql.Transaction;
 using Adnc.Infra.Repository.EfCore.SqlServer.Transaction;
 using Adnc.Infra.Repository.EfCore.Transaction;
+using DotNetCore.CAP;
+using DotNetCore.CAP.Transport;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
@@ -112,8 +116,87 @@ public sealed class EventTransactionFactoryTests
         Assert.Same(context, mysqlFactory.Context);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Cap_factory_failure_after_database_begin_releases_transaction(bool sqlServer)
+    {
+        using var connection = new SqliteConnection("Data Source=:memory:");
+        connection.Open();
+        using var context = new TestDbContext(new DbContextOptionsBuilder<TestDbContext>().UseSqlite(connection).Options);
+        using var services = new ServiceCollection().BuildServiceProvider();
+        var publisher = DispatchProxy.Create<ICapPublisher, PublisherProxy>();
+        ((PublisherProxy)publisher).Services = services;
+
+        Assert.Throws<InvalidOperationException>(() =>
+        {
+            if (sqlServer)
+            {
+                new SqlServerCapEventTransactionFactory(publisher).BeginTransaction(context, IsolationLevel.Serializable);
+            }
+            else
+            {
+                new MySqlCapEventTransactionFactory(publisher).BeginTransaction(context, IsolationLevel.Serializable);
+            }
+        });
+
+        Assert.Null(context.Database.CurrentTransaction);
+        Assert.Null(publisher.Transaction);
+        using var nextTransaction = context.Database.BeginTransaction();
+        nextTransaction.Rollback();
+    }
+
+    [Fact]
+    public async Task MySql_cap_wrapper_can_be_reused_after_rollback_and_commit()
+    {
+        using var connection = new SqliteConnection("Data Source=:memory:");
+        connection.Open();
+        using var context = new TestDbContext(new DbContextOptionsBuilder<TestDbContext>().UseSqlite(connection).Options);
+        var dispatcher = DispatchProxy.Create<IDispatcher, NoopDispatcherProxy>();
+        using var services = new ServiceCollection().AddSingleton(dispatcher).BuildServiceProvider();
+        var publisher = DispatchProxy.Create<ICapPublisher, PublisherProxy>();
+        ((PublisherProxy)publisher).Services = services;
+        using var unit = new MySqlUnitOfWork(context, eventTransactions: new MySqlCapEventTransactionFactory(publisher));
+
+        unit.BeginTransaction(IsolationLevel.Serializable, distributed: true);
+        Assert.NotNull(publisher.Transaction?.DbTransaction);
+        await unit.RollbackAsync();
+        Assert.Null(publisher.Transaction?.DbTransaction);
+        Assert.Null(context.Database.CurrentTransaction);
+        unit.BeginTransaction(IsolationLevel.Serializable, distributed: true);
+        await unit.CommitAsync();
+        Assert.Null(publisher.Transaction?.DbTransaction);
+        Assert.Null(context.Database.CurrentTransaction);
+    }
+
     private static TestDbContext CreateContext()
         => new(new DbContextOptionsBuilder<TestDbContext>().UseSqlite("Data Source=:memory:").Options);
+}
+
+public class PublisherProxy : DispatchProxy
+{
+    public IServiceProvider Services { get; set; } = default!;
+    private ICapTransaction? _transaction;
+
+    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) => targetMethod?.Name switch
+    {
+        "get_ServiceProvider" => Services,
+        "get_Transaction" => _transaction,
+        "set_Transaction" => SetTransaction((ICapTransaction?)args![0]),
+        _ => throw new NotSupportedException(targetMethod?.Name)
+    };
+
+    private object? SetTransaction(ICapTransaction? value)
+    {
+        _transaction = value;
+        return null;
+    }
+}
+
+public class NoopDispatcherProxy : DispatchProxy
+{
+    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        => throw new InvalidOperationException($"Unexpected dispatcher call: {targetMethod?.Name}");
 }
 
 internal sealed class RecordingFactory<TUnitOfWork>(IDbContextTransaction transaction) : IEventTransactionFactory<TUnitOfWork>

@@ -31,13 +31,16 @@ public sealed partial class CustomerRechargedEventSubscriber(IMessageTracker<Eve
             return;
         }
 
+        var started = false;
         try
         {
             unitOfWork.BeginTransaction();
+            started = true;
 
             var acquired = await tracker.TryAcquireAsync(eventDto);
             if (!acquired)
             {
+                started = false;
                 await unitOfWork.RollbackAsync();
                 return;
             }
@@ -56,8 +59,10 @@ public sealed partial class CustomerRechargedEventSubscriber(IMessageTracker<Eve
         }
         catch (Exception ex)
         {
-            await unitOfWork.RollbackAsync();
-            throw new InvalidOperationException($"{TrackerName}-{eventId}", ex);
+            var failure = started && unitOfWork.IsStartingUow
+                ? await unitOfWork.RollbackAfterFailureAsync(ex)
+                : ex;
+            throw new InvalidOperationException($"{TrackerName}-{eventId}", failure);
         }
     }
 }

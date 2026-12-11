@@ -36,13 +36,16 @@ public abstract class AbstractEventSubscriber<TEvent, TEventTracker>(
     {
         eventDto.EventTarget = TrackerName;
 
+        var started = false;
         try
         {
             unitOfWork.BeginTransaction();
+            started = true;
 
             var acquired = await tracker.TryAcquireAsync(eventDto);
             if (!acquired)
             {
+                started = false;
                 await unitOfWork.RollbackAsync();
                 await OnDuplicateAsync(eventDto);
                 return;
@@ -54,16 +57,16 @@ public abstract class AbstractEventSubscriber<TEvent, TEventTracker>(
         }
         catch (Exception ex)
         {
-            await unitOfWork.RollbackAsync();
-
-            Exception dispatchException = ex;
+            var dispatchException = started && unitOfWork.IsStartingUow
+                ? await unitOfWork.RollbackAfterFailureAsync(ex)
+                : ex;
             try
             {
                 await OnExceptionAsync(eventDto, ex);
             }
             catch (Exception hookEx)
             {
-                dispatchException = new AggregateException(ex, hookEx);
+                dispatchException = new AggregateException(dispatchException, hookEx);
             }
 
             throw new InvalidOperationException($"{TrackerName}-{eventDto.Id}", dispatchException);

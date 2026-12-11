@@ -30,6 +30,36 @@ public sealed class MySqlProviderIntegrationTests(MySqlTestDatabaseFixture datab
     }
 
     [MySqlIntegrationFact]
+    public void Cap_factory_failure_after_database_begin_releases_transaction_and_restores_savepoints()
+    {
+        using var dbContext = database.CreateDbContext();
+        using var services = new ServiceCollection().BuildServiceProvider();
+        var publisher = new TestCapPublisher(services);
+        using var unit = new MySqlUnitOfWork(dbContext, eventTransactions: new MySqlCapEventTransactionFactory(publisher));
+
+        Assert.Throws<InvalidOperationException>(() => unit.BeginTransaction(distributed: true));
+
+        Assert.Null(dbContext.Database.CurrentTransaction);
+        Assert.Null(publisher.Transaction);
+        Assert.True(dbContext.Database.AutoSavepointsEnabled);
+        unit.BeginTransaction();
+        unit.Rollback();
+    }
+
+    [MySqlIntegrationFact]
+    public void Cap_factory_does_not_dispose_an_existing_external_transaction()
+    {
+        using var dbContext = database.CreateDbContext();
+        using var external = dbContext.Database.BeginTransaction();
+        using var services = new ServiceCollection().BuildServiceProvider();
+        var factory = new MySqlCapEventTransactionFactory(new TestCapPublisher(services));
+
+        Assert.Throws<InvalidOperationException>(() => factory.BeginTransaction(dbContext, IsolationLevel.ReadCommitted));
+        Assert.Same(external, dbContext.Database.CurrentTransaction);
+        external.Rollback();
+    }
+
+    [MySqlIntegrationFact]
     public async Task MySql_provider_creates_table_and_persists_entities()
     {
         await database.ClearRecordsAsync();
