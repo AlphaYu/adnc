@@ -98,6 +98,8 @@ CAP 的公共注册逻辑位于：
 关键点：
 
 - 使用 RabbitMQ 作为消息中间件（从配置的 `RabbitMq` 节点读取）
+- `EventBus` 通过 CAP 使用 RabbitMQ；原有的直接 RabbitMQ 封装及 `AddRabbitMqModule` 已移除，直接使用这些公开 API 的调用方需要迁移到 CAP 或自行管理 RabbitMQ 客户端。
+- Web API 的 RabbitMQ 健康检查使用独立连接，每次检查结束后释放，不影响 CAP 连接。
 - 使用 MySQL 作为 CAP 的持久化存储（表前缀 `cap`）
 - 默认消费线程数 `ConsumerThreadCount = 1`（保证同一组内的消费顺序更稳定；调大后吞吐更高但顺序不保证）
 - 失败会重试（默认最大重试次数、间隔等在注册处设置）

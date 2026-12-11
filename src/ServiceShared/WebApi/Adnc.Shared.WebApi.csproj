@@ -22,7 +22,7 @@
 		<PackageReference Include="MiniProfiler.AspNetCore.Mvc" />
 		<PackageReference Include="MiniProfiler.EntityFrameworkCore" />
 		<!--<PackageReference Include="SkyApm.Diagnostics.MongoDB"/>-->
-		<PackageReference Include="AspNetCore.HealthChecks.Rabbitmq" />
+		<PackageReference Include="RabbitMQ.Client" />
 		<PackageReference Include="AspNetCore.HealthChecks.UI.Client" />
 		<PackageReference Include="AspNetCore.HealthChecks.MySql" />
 		<!--<PackageReference Include="AspNetCore.HealthChecks.Redis"/>-->

@@ -16,7 +16,5 @@ public sealed class AppRegistrar(IServiceCollection services, IServiceInfo servi
     public override void AddApplication()
     {
         AddApplicaitonDefault();
-        //var rabbitSecton = _configuration.GetRequiredSection(NodeConsts.RabbitMq);
-        //_services.AddRabbitMqModule(ApplicationLayerAssembly, rabbitSecton, "client name");
     }
 }

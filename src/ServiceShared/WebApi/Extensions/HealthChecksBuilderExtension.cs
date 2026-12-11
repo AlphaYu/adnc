@@ -1,4 +1,5 @@
 using DotNetCore.CAP;
+using Adnc.Shared.WebApi.HealthChecks;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -30,11 +31,6 @@ public static class HealthChecksBuilderExtension
     {
         ArgumentNullException.ThrowIfNull(rabbitMQSection, nameof(rabbitMQSection));
         var rabbitMQOptions = rabbitMQSection.Get<RabbitMQOptions>() ?? throw new InvalidDataException($"{nameof(NodeConsts.RabbitMq)} is null");
-        return checksBuilder.AddRabbitMQ(provider =>
-        {
-            var logger = provider.GetRequiredService<ILogger<IConnectionManager>>();
-            var serviceInfo = provider.GetRequiredService<IServiceInfo>();
-            return ConnectionManager.GetInstance(rabbitMQOptions, clientProvidedName, logger).Connection;
-        });
+        return checksBuilder.AddCheck("rabbitmq", new RabbitMqHealthCheck(rabbitMQOptions, clientProvidedName));
     }
 }

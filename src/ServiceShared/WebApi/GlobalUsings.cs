@@ -4,7 +4,6 @@ global using System.Security.Claims;
 global using System.Text.Encodings.Web;
 global using Adnc.Infra.Core.DependencyInjection;
 global using Adnc.Infra.Core.Json;
-global using Adnc.Infra.EventBus.RabbitMq;
 global using Adnc.Infra.Redis.Caching;
 global using Adnc.Infra.Redis.Configurations;
 global using Adnc.Shared;

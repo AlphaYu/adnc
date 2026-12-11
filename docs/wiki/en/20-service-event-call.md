@@ -102,6 +102,8 @@ CAP's shared registration logic is located at:
 Key points:
 
 - RabbitMQ is used as the message middleware, read from the configured `RabbitMq` node.
+- `EventBus` uses RabbitMQ through CAP. The direct RabbitMQ wrapper and `AddRabbitMqModule` have been removed; callers of those public APIs must migrate to CAP or manage their own RabbitMQ client.
+- The Web API RabbitMQ health check opens and disposes its own connection for each check, independently of CAP's connection.
 - MySQL is used as CAP's persistent storage, with table prefix `cap`.
 - The default consumer thread count is `ConsumerThreadCount = 1`, which keeps consumption order more stable within the same group. Increasing it improves throughput but does not guarantee order.
 - Failures are retried; the maximum retry count and interval are configured during registration.
