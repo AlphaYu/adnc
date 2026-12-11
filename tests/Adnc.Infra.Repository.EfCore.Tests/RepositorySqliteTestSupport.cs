@@ -22,20 +22,6 @@ internal static class RepositorySqliteTestSupport
         return new SqliteScope<RepositorySqliteDbContext>(connection, context);
     }
 
-    public static SqliteScope<ThrowingDeleteDbContext> CreateThrowingDeleteScope()
-    {
-        var connection = new SqliteConnection("Data Source=:memory:");
-        connection.Open();
-
-        var context = new ThrowingDeleteDbContext(
-            new DbContextOptionsBuilder<ThrowingDeleteDbContext>()
-                .UseSqlite(connection)
-                .Options);
-
-        context.Database.EnsureCreated();
-        return new SqliteScope<ThrowingDeleteDbContext>(connection, context);
-    }
-
     public static EfRepository<TEntity> CreateEfRepository<TEntity>(AdncDbContext dbContext, IAdoQuerierRepository? adoQuerier = null)
         where TEntity : EfEntity, new()
         => new(dbContext, TestDefaults.CreateOperater(), adoQuerier);
@@ -131,19 +117,6 @@ internal class RepositorySqliteDbContext(DbContextOptions options)
             builder.ToTable("AuditedRepoEntities");
             builder.Property(x => x.Name).IsRequired();
         });
-    }
-}
-
-internal sealed class ThrowingDeleteDbContext(DbContextOptions<ThrowingDeleteDbContext> options) : RepositorySqliteDbContext(options)
-{
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-    {
-        if (ChangeTracker.Entries<RepoEntity>().Any(x => x.State == EntityState.Deleted))
-        {
-            throw new DbUpdateConcurrencyException("Simulated concurrency");
-        }
-
-        return base.SaveChangesAsync(cancellationToken);
     }
 }
 

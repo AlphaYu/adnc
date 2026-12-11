@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Adnc.Infra.Repository.EfCore;
+using Adnc.Infra.Repository.TestSupport;
 using Microsoft.EntityFrameworkCore;
 
 namespace Adnc.Infra.Repository.EfCore.MySql.Tests;
@@ -63,6 +64,8 @@ public sealed class MySqlTestDatabaseFixture : IAsyncLifetime
         }
 
         await _context.Set<MySqlIntegrationEntity>().ExecuteDeleteAsync();
+        await _context.Set<BulkAuditedSoftEntity>().IgnoreQueryFilters().ExecuteDeleteAsync();
+        await _context.Set<BulkSoftEntity>().IgnoreQueryFilters().ExecuteDeleteAsync();
     }
 
     private async Task InitializeDatabaseAsync()
@@ -89,6 +92,25 @@ public sealed class MySqlTestDatabaseFixture : IAsyncLifetime
         {
             await _context.Database.EnsureCreatedAsync();
         }
+
+        await _context.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS adnc_bulk_audited_soft_test_entities (
+                Id bigint NOT NULL PRIMARY KEY,
+                Name varchar(100) NOT NULL,
+                IsDeleted tinyint(1) NOT NULL DEFAULT 0,
+                CreateBy bigint NOT NULL,
+                CreateTime datetime(6) NOT NULL,
+                ModifyBy bigint NOT NULL,
+                ModifyTime datetime(6) NOT NULL
+            )
+            """);
+        await _context.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS adnc_bulk_soft_test_entities (
+                Id bigint NOT NULL PRIMARY KEY,
+                Name varchar(100) NOT NULL,
+                IsDeleted tinyint(1) NOT NULL DEFAULT 0
+            )
+            """);
 
         _tableReady = true;
         await ClearRecordsAsync();
@@ -136,6 +158,7 @@ public sealed class MySqlIntegrationDbContext(DbContextOptions options)
             entity.HasKey(x => x.Id);
             entity.Property(x => x.Name).HasMaxLength(100).IsRequired();
         });
+        SoftDeleteBulkScenarios.Configure(modelBuilder);
     }
 }
 

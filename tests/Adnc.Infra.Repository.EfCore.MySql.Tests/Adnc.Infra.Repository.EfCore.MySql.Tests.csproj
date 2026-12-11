@@ -31,4 +31,8 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\SoftDeleteBulkScenarios.cs" Link="SoftDeleteBulkScenarios.cs" />
+  </ItemGroup>
+
 </Project>

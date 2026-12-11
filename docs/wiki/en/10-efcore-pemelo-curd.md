@@ -186,34 +186,14 @@ public async Task TestUpdateAssigns()
 ```
 
 ## DeleteAsync
-Delete based on Id
-### Method signature
+`DeleteAsync(id)` is obsolete; use `ExecuteDeleteAsync(x => x.Id == id)` instead.
+This changes the old method's behavior: `ISoftDelete` entities are now soft-deleted and other entities are physically deleted. The operation executes immediately, honors global query filters, and returns `0` for missing or filtered rows. It no longer calls `SaveChanges`, saves other pending changes, or synchronizes tracked entities. Bulk operations do not automatically check concurrency tokens; include the original version in the predicate and check the affected row count when optimistic concurrency is required.
 
 ```csharp
-/// <summary>
-/// Deletes entities.
-/// </summary>
-/// <param name="keyValue">Id</param>
-/// <param name="cancellationToken"><see cref="CancellationToken"/></param>
-/// <returns></returns>
-Task<int> DeleteAsync(long keyValue, CancellationToken cancellationToken = default);
+var affected = await customerRsp.ExecuteDeleteAsync(customer => customer.Id == id);
 ```
-### Unit testing
 
-```csharp
-[Fact]
-public async Task TestDelete()
-{
-    //single hard delete 
-    var customer = await this.InsertCustomer();
-    var customerFromDb = await _customerRsp.FindAsync(customer.Id);
-    Assert.Equal(customer.Id, customerFromDb.Id);
-
-    await _customerRsp.DeleteAsync(customer.Id);
-    var result = await _customerRsp.QueryAsync<Customer>("SELECT * FROM Customer WHERE ID=@Id", new { Id = customer.Id });
-    Assert.Empty(result);
-}
-```
+`IEfBasicRepository.RemoveAsync` and `RemoveRangeAsync` remain tracked physical deletes, including for `ISoftDelete` entities. They call `SaveChanges`, which also saves other pending context changes, and are subject to EF cascade and concurrency rules.
 ## ExecuteDeleteAsync
 Delete in batches based on conditions
 ### Method signature

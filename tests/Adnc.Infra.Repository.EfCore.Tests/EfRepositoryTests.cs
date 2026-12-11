@@ -168,7 +168,9 @@ public class EfRepositoryTests
         _ = await scope.Context.RepoEntities.SingleAsync(x => x.Id == 1);
         var sut = RepositorySqliteTestSupport.CreateEfRepository<RepoEntity>(scope.Context);
 
+#pragma warning disable CS0618
         var rows = await sut.DeleteAsync(1);
+#pragma warning restore CS0618
 
         Assert.Equal(1, rows);
         Assert.False(await scope.Context.RepoEntities.AnyAsync(x => x.Id == 1));
@@ -182,19 +184,23 @@ public class EfRepositoryTests
         scope.Context.ChangeTracker.Clear();
         var sut = RepositorySqliteTestSupport.CreateEfRepository<RepoEntity>(scope.Context);
 
+#pragma warning disable CS0618
         var rows = await sut.DeleteAsync(2);
+#pragma warning restore CS0618
 
         Assert.Equal(1, rows);
         Assert.False(await scope.Context.RepoEntities.AnyAsync(x => x.Id == 2));
     }
 
     [Fact]
-    public async Task DeleteAsync_returns_zero_when_save_changes_throws_concurrency_exception()
+    public async Task DeleteAsync_returns_zero_when_no_entity_matches()
     {
-        using var scope = RepositorySqliteTestSupport.CreateThrowingDeleteScope();
+        using var scope = RepositorySqliteTestSupport.CreateScope();
         var sut = RepositorySqliteTestSupport.CreateEfRepository<RepoEntity>(scope.Context);
 
+#pragma warning disable CS0618
         var rows = await sut.DeleteAsync(999);
+#pragma warning restore CS0618
 
         Assert.Equal(0, rows);
     }

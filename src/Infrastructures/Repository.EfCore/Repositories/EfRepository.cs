@@ -90,26 +90,9 @@ public class EfRepository<TEntity>(AdncDbContext dbContext, Operater operater, I
         return result;
     }
 
-    public virtual async Task<int> DeleteAsync(long keyValue, CancellationToken cancellationToken = default)
-    {
-        var rows = 0;
-        // Check whether the same entity already exists in the current context by Id
-        var entity = DbContext.Set<TEntity>().Local.FirstOrDefault(x => x.Id == keyValue);
-
-        entity ??= new TEntity { Id = keyValue };
-
-        DbContext.Remove(entity);
-
-        try
-        {
-            rows = await DbContext.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            rows = 0;
-        }
-        return rows;
-    }
+    [Obsolete("Use ExecuteDeleteAsync with an ID predicate instead.")]
+    public virtual Task<int> DeleteAsync(long keyValue, CancellationToken cancellationToken = default)
+        => ExecuteDeleteAsync(entity => entity.Id == keyValue, cancellationToken);
 
     public virtual async Task<int> ExecuteDeleteAsync(Expression<Func<TEntity, bool>> whereExpression, CancellationToken cancellationToken = default)
     {

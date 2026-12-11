@@ -94,11 +94,17 @@ public interface IEfRepository<TEntity> : IEfBaseRepository<TEntity>
     Task<int> UpdateRangeAsync(Dictionary<long, List<(string propertyName, dynamic propertyValue)>> propertyNameAndValues, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Deletes an entity.
+    /// Deletes an entity by ID using <see cref="ExecuteDeleteAsync"/>.
     /// </summary>
+    /// <remarks>
+    /// Executes immediately, honors query filters, and does not save or synchronize tracked changes.
+    /// Soft-deletable entities are marked deleted; other entities are physically deleted.
+    /// Concurrency tokens are not checked automatically.
+    /// </remarks>
     /// <param name="keyValue">Id</param>
     /// <param name="cancellationToken"><see cref="CancellationToken"/></param>
-    /// <returns></returns>
+    /// <returns>The number of affected rows, or zero when no row matches.</returns>
+    [Obsolete("Use ExecuteDeleteAsync with an ID predicate instead.")]
     Task<int> DeleteAsync(long keyValue, CancellationToken cancellationToken = default);
 
     /// <summary>

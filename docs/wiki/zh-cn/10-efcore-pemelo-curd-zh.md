@@ -176,32 +176,14 @@ public async Task TestUpdateAssigns()
 
 
 ###  DeleteAsync
-根据Id删除
-#### 方法签名
-```csharp
-/// <summary>
-/// 删除实体
-/// </summary>
-/// <param name="keyValue">Id</param>
-/// <param name="cancellationToken"><see cref="CancellationToken"/></param>
-/// <returns></returns>
-Task<int> DeleteAsync(long keyValue, CancellationToken cancellationToken = default);
-```
-#### 单元测试
-```csharp
-[Fact]
-public async Task TestDelete()
-{
-    //single hard delete 
-    var customer = await this.InsertCustomer();
-    var customerFromDb = await _customerRsp.FindAsync(customer.Id);
-    Assert.Equal(customer.Id, customerFromDb.Id);
+`DeleteAsync(id)` 已弃用，请改为 `ExecuteDeleteAsync(x => x.Id == id)`。
+该变更同时改变旧方法的行为：`ISoftDelete` 实体现在软删除，其他实体物理删除；操作立即执行并遵守全局查询过滤器，找不到或已被过滤的记录返回 `0`。它不再调用 `SaveChanges`，不保存其他待处理更改，也不同步跟踪实体。批量操作不会自动检查并发令牌，如需乐观并发控制，应在条件中加入原始版本并检查受影响行数。
 
-    await _customerRsp.DeleteAsync(customer.Id);
-    var result = await _customerRsp.QueryAsync<Customer>("SELECT * FROM Customer WHERE ID=@Id", new { Id = customer.Id });
-    Assert.Empty(result);
-}
+```csharp
+var affected = await customerRsp.ExecuteDeleteAsync(customer => customer.Id == id);
 ```
+
+`IEfBasicRepository` 的 `RemoveAsync` 和 `RemoveRangeAsync` 保持跟踪式物理删除，包括实现了 `ISoftDelete` 的实体；它们调用 `SaveChanges`，也会保存上下文中的其他待处理更改，并受 EF 级联及并发规则影响。
 ### ExecuteDeleteAsync
 根据条件批量删除
 #### 方法签名

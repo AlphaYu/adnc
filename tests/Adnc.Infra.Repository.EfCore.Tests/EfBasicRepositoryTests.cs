@@ -1,10 +1,32 @@
 using System.Linq.Expressions;
+using Adnc.Infra.Repository.EfCore.Repositories;
 using Microsoft.EntityFrameworkCore;
 
 namespace Adnc.Infra.Repository.EfCore.Tests;
 
 public class EfBasicRepositoryTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Remove_physically_deletes_soft_deletable_entities_and_saves_other_changes(bool range)
+    {
+        using var scope = RepositorySqliteTestSupport.CreateScope();
+        var entity = new SoftDeleteRepoEntity { Id = 1, Name = "soft-deletable" };
+        var other = new OtherRepoEntity { Id = 2, Name = "before" };
+        scope.Context.AddRange(entity, other);
+        await scope.Context.SaveChangesAsync();
+        other.Name = "changed";
+        var repository = new EfBasicRepository<SoftDeleteRepoEntity>(scope.Context);
+
+        var rows = range ? await repository.RemoveRangeAsync([entity]) : await repository.RemoveAsync(entity);
+
+        Assert.Equal(2, rows);
+        Assert.Equal(EntityState.Detached, scope.Context.Entry(entity).State);
+        Assert.False(await scope.Context.SoftDeleteRepoEntities.IgnoreQueryFilters().AnyAsync(x => x.Id == 1));
+        Assert.Equal("changed", await scope.Context.OtherRepoEntities.AsNoTracking().Where(x => x.Id == 2).Select(x => x.Name).SingleAsync());
+    }
+
     [Fact]
     public async Task RemoveAsync_removes_entity_from_database()
     {
