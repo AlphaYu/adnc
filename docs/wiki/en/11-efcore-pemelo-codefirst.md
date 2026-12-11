@@ -4,6 +4,8 @@
 
 This article mainly introduces how to map entities to the database in the`ADNC`framework. The examples are in Code First mode; you can also use DB First mode if needed.All operations in this article take the`Adnc.Demo.Cust`service as an example, and other services are defined in the same way.
 
+> API change: `AddEfRepository` no longer accepts an assembly; use `services.AddEfRepository(lifetime)`. `AddEntityInfo` still uses the assembly. The multiple-entity constructor is now `new AdncDbContext(options, entityInfos, operater)` without `multipleEntityInfos`. When registering `AdncDbContext` manually, use a factory to select the single- or multiple-`IEntityInfo` constructor explicitly and avoid DI constructor ambiguity.
+
 ## How to map
 ## The first step is to create an entity
 Create an entity (for example,`Customer`) in the`Repository/Entities`directory of the`Adnc.Demo.Cust.Api`project. If using DDD mode, the entity is usually located in the`Adnc.Demo.Xxx.Domain`project.> If developed using the classic three-tier model, the entity needs to directly or indirectly inherit the`EfEntity`class.

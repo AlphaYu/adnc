@@ -4,6 +4,8 @@
 本文主要介绍在 `ADNC` 框架中，如何将实体映射到数据库。示例采用 Code First 模式；如有需要，也可使用 DB First 模式。
 本文所有操作均以 `Adnc.Demo.Cust` 服务为例，  其它服务的定义方式一致。
 
+> API 变更：`AddEfRepository` 不再接受程序集参数，请改为 `services.AddEfRepository(lifetime)`；程序集仍由 `AddEntityInfo` 使用。多实体配置构造函数改为 `new AdncDbContext(options, entityInfos, operater)`，不再需要 `multipleEntityInfos` 参数。手动注册 `AdncDbContext` 时应使用工厂明确选择单个或多个 `IEntityInfo` 构造函数，避免 DI 构造函数歧义。
+
 ## 如何映射
 ### 第一步，创建实体
 在 `Adnc.Demo.Cust.Api` 工程的 `Repository/Entities` 目录下创建实体（例如 `Customer`）。如果采用 DDD 模式，则实体通常位于 `Adnc.Demo.Xxx.Domain` 工程中。

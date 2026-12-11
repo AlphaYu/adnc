@@ -27,10 +27,13 @@ public static class ServiceCollectionExtension
 
         services.AddSqlServerUnitOfWork(lifetime);
         services.AddUowInterceptor(lifetime);
-        services.AddEfRepository(assembly, lifetime);
+        services.AddEfRepository(lifetime);
         services.AddEntityInfo(assembly);
 
         var contextOptionsLifetime = lifetime == ServiceLifetime.Singleton ? ServiceLifetime.Singleton : ServiceLifetime.Scoped;
+        services.TryAdd(new ServiceDescriptor(typeof(AdncDbContext), sp =>
+            new AdncDbContext(sp.GetRequiredService<DbContextOptions<AdncDbContext>>(),
+                sp.GetRequiredService<IEntityInfo>(), sp.GetRequiredService<Operater>()), lifetime));
         return services.AddDbContext<AdncDbContext>((sp, builder) =>
         {
             dbAction.Invoke(builder);
@@ -72,7 +75,7 @@ public static class ServiceCollectionExtension
             var options = sp.GetRequiredService<DbContextOptions<AdncDbContext>>();
             var entityInfos = sp.GetServices<IEntityInfo>();
             var operater = sp.GetRequiredService<Operater>();
-            return new AdncDbContext(options, entityInfos, operater, multipleEntityInfos: true);
+            return new AdncDbContext(options, entityInfos, operater);
         }, lifetime));
 
         return services;

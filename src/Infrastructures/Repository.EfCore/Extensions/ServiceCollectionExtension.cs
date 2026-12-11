@@ -37,10 +37,9 @@ public static class ServiceCollectionExtension
         return services;
     }
 
-    public static IServiceCollection AddEfRepository(this IServiceCollection services, Assembly assembly, ServiceLifetime lifetime)
+    public static IServiceCollection AddEfRepository(this IServiceCollection services, ServiceLifetime lifetime)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
-        ArgumentNullException.ThrowIfNull(assembly, nameof(assembly));
         ArgumentNullException.ThrowIfNull(lifetime, nameof(lifetime));
 
         services.TryAdd(new ServiceDescriptor(typeof(IEfRepository<>), typeof(EfRepository<>), lifetime));

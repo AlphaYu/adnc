@@ -6,11 +6,11 @@ public class AdncDbContext : DbContext
     private readonly Operater _operater;
 
     public AdncDbContext(DbContextOptions options, IEntityInfo entityInfo, Operater operater)
-        : this(options, new[] { entityInfo }, operater, multipleEntityInfos: false)
+        : this(options, new[] { entityInfo }, operater)
     {
     }
 
-    public AdncDbContext(DbContextOptions options, IEnumerable<IEntityInfo> entityInfos, Operater operater, bool multipleEntityInfos)
+    public AdncDbContext(DbContextOptions options, IEnumerable<IEntityInfo> entityInfos, Operater operater)
         : base(options)
     {
         _entityInfos = entityInfos ?? throw new ArgumentNullException(nameof(entityInfos));
