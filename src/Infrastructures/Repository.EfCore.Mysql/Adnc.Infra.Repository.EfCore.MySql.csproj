@@ -4,11 +4,6 @@
 		<PackageTags>adnc,efcore,pomelo</PackageTags>
 	</PropertyGroup>
 	<ItemGroup>
-	  <Compile Remove="SqlGenerator\**" />
-	  <EmbeddedResource Remove="SqlGenerator\**" />
-	  <None Remove="SqlGenerator\**" />
-	</ItemGroup>
-	<ItemGroup>
 		<PackageReference Include="Microting.EntityFrameworkCore.MySql"/>
     <PackageReference Include="EFCore.NamingConventions" />
     <PackageReference Include="DotNetCore.CAP.MySql"/>
