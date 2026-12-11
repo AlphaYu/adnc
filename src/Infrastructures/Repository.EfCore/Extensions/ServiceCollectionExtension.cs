@@ -30,7 +30,6 @@ public static class ServiceCollectionExtension
     public static IServiceCollection AddUowInterceptor(this IServiceCollection services, ServiceLifetime lifetime)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
-        ArgumentNullException.ThrowIfNull(lifetime, nameof(lifetime));
 
         services.TryAdd(new ServiceDescriptor(typeof(UowInterceptor), typeof(UowInterceptor), lifetime));
         services.TryAdd(new ServiceDescriptor(typeof(UowAsyncInterceptor), typeof(UowAsyncInterceptor), lifetime));
@@ -40,7 +39,6 @@ public static class ServiceCollectionExtension
     public static IServiceCollection AddEfRepository(this IServiceCollection services, ServiceLifetime lifetime)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
-        ArgumentNullException.ThrowIfNull(lifetime, nameof(lifetime));
 
         services.TryAdd(new ServiceDescriptor(typeof(IEfRepository<>), typeof(EfRepository<>), lifetime));
         services.TryAdd(new ServiceDescriptor(typeof(IEfBasicRepository<>), typeof(EfBasicRepository<>), lifetime));
