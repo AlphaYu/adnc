@@ -10,9 +10,9 @@ public class RedisContextFixture
             var redisSection = Configuration.GetSection("Redis");
             var cachingSection = Configuration.GetSection("Caching");
             return container ??= new ServiceCollection()
-                                        .AddAdncInfraRedis(redisSection)
-                                        .AddAdncInfraRedisCaching(null, redisSection, cachingSection)
-                                        .AddAdncInfraYitterIdGenerater(redisSection, "unittest")
+                                        .AddRedisModule(redisSection)
+                                        .AddRedisCachingModule(null, redisSection, cachingSection)
+                                        .AddIdGeneratorModule(redisSection, "unittest")
                                         .BuildServiceProvider();
         }
     }

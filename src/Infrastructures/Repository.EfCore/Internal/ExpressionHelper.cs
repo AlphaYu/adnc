@@ -6,52 +6,38 @@ namespace Adnc.Infra.Repository.EfCore.Internal;
 //internal class ExpressionHelper
 public static class ExpressionHelper
 {
-    public static Expression<Func<SetPropertyCalls<TEntity>, SetPropertyCalls<TEntity>>> ConvertToSetPropertyCalls<TEntity>(Expression<Func<TEntity, TEntity>> expression)
+    public static Action<UpdateSettersBuilder<TEntity>> ConvertToSetPropertyCalls<TEntity>(Expression<Func<TEntity, TEntity>> expression)
     {
-        var parameterName = "a";
-        var param = Expression.Parameter(typeof(SetPropertyCalls<TEntity>), parameterName);
-        Expression? constructorExpressions = null;
         if (expression.Body is MemberInitExpression memberInitExpression)
         {
-            foreach (var item in memberInitExpression.Bindings)
+            return setter =>
             {
-                if (item is MemberAssignment assignment)
+                foreach (var item in memberInitExpression.Bindings)
                 {
+                    if (item is not MemberAssignment assignment)
+                    {
+                        continue;
+                    }
+
                     var propertyInfo = (PropertyInfo)assignment.Member;
-                    var propertyName = assignment.Member.Name;
-                    var properrtyType = propertyInfo.PropertyType;
+                    var propertyParameter = expression.Parameters[0];
+                    var propertyAccess = Expression.Property(propertyParameter, propertyInfo);
+                    var propertyExpression = Expression.Lambda(propertyAccess, propertyParameter);
+                    var valueExpression = Expression.Lambda(assignment.Expression, propertyParameter);
 
-                    var parameter = Expression.Parameter(typeof(TEntity), parameterName);
-                    var propertyAccess = Expression.Property(parameter, propertyName);
-                    var propertyExpression = Expression.Lambda(propertyAccess, parameter);
+                    var setPropertyMethod = typeof(UpdateSettersBuilder<TEntity>)
+                        .GetMethods()
+                        .Where(method => method.Name == "SetProperty"
+                            && method.IsGenericMethodDefinition
+                            && method.GetParameters().Length == 2)
+                        .First();
 
-                    var valueExpression = assignment.Expression;
-
-                    var valueParameter = Expression.Parameter(typeof(TEntity), parameterName);
-                    var valueExpressionFunc = Expression.Lambda(valueExpression, valueParameter);
-
-                    var setPropertyMethod = typeof(SetPropertyCalls<>)
-                            .MakeGenericType(typeof(TEntity))
-                            .GetMethods()
-                            .Where(m => m.Name == "SetProperty"
-                            && m.GetParameters()
-                                .Where(p =>
-                                p.ParameterType.IsGenericType &&
-                                p.ParameterType.GetGenericTypeDefinition() == typeof(Func<,>)).Count() == 2)
-                             .First();
-
-                    setPropertyMethod = setPropertyMethod.MakeGenericMethod(properrtyType);
-                    var setPropertyCall = Expression.Call(
-                        constructorExpressions ?? param,
-                        setPropertyMethod,
-                        propertyExpression,
-                        valueExpressionFunc
-                    );
-                    constructorExpressions = setPropertyCall;
+                    setPropertyMethod = setPropertyMethod.MakeGenericMethod(propertyInfo.PropertyType);
+                    setPropertyMethod.Invoke(setter, [propertyExpression, valueExpression]);
                 }
-            }
+            };
         }
-        return Expression.Lambda<Func<SetPropertyCalls<TEntity>, SetPropertyCalls<TEntity>>>(constructorExpressions ?? param, param);
+
+        return _ => { };
     }
 }
-

@@ -179,22 +179,20 @@ public class EfRepository<TEntity>(AdncDbContext dbContext, Operater operater, I
         return await DbContext.SaveChangesAsync(cancellationToken);
     }
 
-    public virtual async Task<int> ExecuteUpdateAsync(Expression<Func<TEntity, bool>> whereExpression, Expression<Func<SetPropertyCalls<TEntity>, SetPropertyCalls<TEntity>>> setPropertyCalls, CancellationToken cancellationToken = default)
+    public virtual async Task<int> ExecuteUpdateAsync(Expression<Func<TEntity, bool>> whereExpression, Action<UpdateSettersBuilder<TEntity>> setPropertyCalls, CancellationToken cancellationToken = default)
     {
-        //efcore>=7.0.0
-        Expression<Func<SetPropertyCalls<TEntity>, SetPropertyCalls<TEntity>>> newSetPropertyCalls;
         var enityType = typeof(TEntity);
         var hasfullAuditInfoMember = typeof(IFullAuditInfo).IsAssignableFrom(enityType);
-        if (!hasfullAuditInfoMember)
+
+        Action<UpdateSettersBuilder<TEntity>> newSetPropertyCalls = setter =>
         {
-            newSetPropertyCalls = setPropertyCalls;
-        }
-        else
-        {
-            newSetPropertyCalls = setPropertyCalls
-                .Append(setter => setter.SetProperty(setter => ((IFullAuditInfo)setter).ModifyBy, operater.Id))
-                .Append(setter => setter.SetProperty(setter => ((IFullAuditInfo)setter).ModifyTime, DateTime.Now));
-        }
+            setPropertyCalls(setter);
+            if (hasfullAuditInfoMember)
+            {
+                setter.SetProperty(entity => ((IFullAuditInfo)entity).ModifyBy, operater.Id);
+                setter.SetProperty(entity => ((IFullAuditInfo)entity).ModifyTime, DateTime.Now);
+            }
+        };
 
         return await DbContext.Set<TEntity>().Where(whereExpression).ExecuteUpdateAsync(newSetPropertyCalls, cancellationToken);
     }

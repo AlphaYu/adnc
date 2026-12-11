@@ -31,8 +31,6 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Projects", "Projects", "{5E
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Infra.Unittest.Redis", "Unittest.Redis\Adnc.Infra.Unittest.Redis.csproj", "{29EE3600-0391-4A10-AD33-CD243EB4AF00}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Infra.Repository.EfCore.MongoDB", "..\src\Infrastructures\Repository.EfCore.MongoDB\Adnc.Infra.Repository.EfCore.MongoDB.csproj", "{50843DF1-FD6A-4044-9720-3FD170A57F3E}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Infra.Unittest.Reposity", "Unittest.Repository\Adnc.Infra.Unittest.Reposity.csproj", "{72BF3438-0A88-4476-ACF9-91535DE04159}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Infra.Unittest.Helper", "Unittest.Helper\Adnc.Infra.Unittest.Helper.csproj", "{961BB05F-C4B7-BC41-ADC9-C738FCD382F0}"
@@ -99,10 +97,6 @@ Global
 		{29EE3600-0391-4A10-AD33-CD243EB4AF00}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{29EE3600-0391-4A10-AD33-CD243EB4AF00}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{29EE3600-0391-4A10-AD33-CD243EB4AF00}.Release|Any CPU.Build.0 = Release|Any CPU
-		{50843DF1-FD6A-4044-9720-3FD170A57F3E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{50843DF1-FD6A-4044-9720-3FD170A57F3E}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{50843DF1-FD6A-4044-9720-3FD170A57F3E}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{50843DF1-FD6A-4044-9720-3FD170A57F3E}.Release|Any CPU.Build.0 = Release|Any CPU
 		{72BF3438-0A88-4476-ACF9-91535DE04159}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{72BF3438-0A88-4476-ACF9-91535DE04159}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{72BF3438-0A88-4476-ACF9-91535DE04159}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -136,7 +130,6 @@ Global
 		{3273F34B-C852-412E-BF3C-C1D2EE1BC635} = {5EE2FAD3-DFA0-4DFF-A79E-61E8D0AB1B3D}
 		{0C64358C-A1AC-41B2-92CB-D9A1F99053D1} = {5EE2FAD3-DFA0-4DFF-A79E-61E8D0AB1B3D}
 		{9FA0754C-4D5C-4640-8B39-F5C0D1289A7D} = {5EE2FAD3-DFA0-4DFF-A79E-61E8D0AB1B3D}
-		{50843DF1-FD6A-4044-9720-3FD170A57F3E} = {5EE2FAD3-DFA0-4DFF-A79E-61E8D0AB1B3D}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {8747D210-D783-4C72-8513-7E46C1859738}

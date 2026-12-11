@@ -32,8 +32,6 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Adnc.Infra.Repository.EfCor
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Adnc.Infra.Repository.EfCore.SqlServer", "Repository.EfCore.SqlServer\Adnc.Infra.Repository.EfCore.SqlServer.csproj", "{9FA0754C-4D5C-4640-8B39-F5C0D1289A7D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Infra.Repository.EfCore.MongoDB", "Repository.EfCore.MongoDB\Adnc.Infra.Repository.EfCore.MongoDB.csproj", "{AAD52F82-399D-4CDD-8F14-376B3EA8AC5E}"
-EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -88,10 +86,6 @@ Global
 		{9FA0754C-4D5C-4640-8B39-F5C0D1289A7D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9FA0754C-4D5C-4640-8B39-F5C0D1289A7D}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9FA0754C-4D5C-4640-8B39-F5C0D1289A7D}.Release|Any CPU.Build.0 = Release|Any CPU
-		{AAD52F82-399D-4CDD-8F14-376B3EA8AC5E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{AAD52F82-399D-4CDD-8F14-376B3EA8AC5E}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{AAD52F82-399D-4CDD-8F14-376B3EA8AC5E}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{AAD52F82-399D-4CDD-8F14-376B3EA8AC5E}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

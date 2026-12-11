@@ -183,7 +183,7 @@ adnc
 
 Build configuration is centralized through:
 
-- `src/Directory.Build.props`: shared build settings, including `net8.0`, nullable reference types, implicit usings, package metadata, and documentation generation.
+- `src/Directory.Build.props`: shared build settings, including `net10.0`, nullable reference types, implicit usings, package metadata, and documentation generation.
 - `src/Directory.Packages.props`: Central Package Management for NuGet versions.
 - `src/.editorconfig`: cross-editor code style configuration.
 

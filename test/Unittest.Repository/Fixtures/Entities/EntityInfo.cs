@@ -2,7 +2,7 @@ namespace Adnc.Infra.Unittest.Reposity.Fixtures.Entities;
 
 public class EntityInfo : AbstractEntityInfo
 {
-    protected override List<Assembly> GetEntityAssemblies() => [GetType().Assembly];
+    protected override Assembly GetEntityAssembly() => GetType().Assembly;
 
     protected override void SetTableName(ModelBuilder modelBuilder)
     {

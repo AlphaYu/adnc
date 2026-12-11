@@ -9,7 +9,7 @@
 	  <None Remove="SqlGenerator\**" />
 	</ItemGroup>
 	<ItemGroup>
-		<PackageReference Include="Pomelo.EntityFrameworkCore.MySql"/>
+		<PackageReference Include="Microting.EntityFrameworkCore.MySql"/>
     <PackageReference Include="EFCore.NamingConventions" />
     <PackageReference Include="DotNetCore.CAP.MySql"/>
 	</ItemGroup>

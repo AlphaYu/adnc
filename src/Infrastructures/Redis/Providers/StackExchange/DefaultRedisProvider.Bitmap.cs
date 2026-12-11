@@ -77,18 +77,11 @@ public partial class DefaultRedisProvider : Adnc.Infra.Redis.IRedisProvider
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
-        var results = new bool[offsets.Count()];
-
         var batch = _redisDb.CreateBatch();
-        var index = 0;
-        foreach (var position in offsets)
-        {
-            results[index] = await batch.StringGetBitAsync(cacheKey, position);
-            index++;
-        }
+        var tasks = offsets.Select(position => batch.StringGetBitAsync(cacheKey, position)).ToArray();
         batch.Execute();
 
-        return results.ToList();
+        return (await Task.WhenAll(tasks)).ToList();
     }
 
     public async Task<bool> StringSetBitAsync(string cacheKey, long offset, bool value)
@@ -102,17 +95,10 @@ public partial class DefaultRedisProvider : Adnc.Infra.Redis.IRedisProvider
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
-        var results = new bool[offsets.Count()];
-
         var batch = _redisDb.CreateBatch();
-        var index = 0;
-        foreach (var position in offsets)
-        {
-            results[index] = await batch.StringSetBitAsync(cacheKey, position, value);
-            index++;
-        }
+        var tasks = offsets.Select(position => batch.StringSetBitAsync(cacheKey, position, value)).ToArray();
         batch.Execute();
 
-        return results.ToList();
+        return (await Task.WhenAll(tasks)).ToList();
     }
 }
