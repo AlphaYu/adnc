@@ -4,7 +4,7 @@ namespace Adnc.Infra.Repository.EfCore.Repositories;
 /// Abstract base class for EF repositories.
 /// </summary>
 /// <typeparam name="TEntity"></typeparam>
-public abstract class AbstractEfBaseRepository<TEntity>(AdncDbContext dbContext) : IEfBaseRepository<TEntity>
+public abstract class AbstractEfRepository<TEntity>(AdncDbContext dbContext) : IEfBaseRepository<TEntity>
    where TEntity : Entity, IEfEntity<long>
 {
     protected virtual AdncDbContext DbContext { get; } = dbContext;

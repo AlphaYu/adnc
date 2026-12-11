@@ -6,7 +6,7 @@ namespace Adnc.Infra.Repository.EfCore.Repositories;
 /// Default full-featured EF repository implementation
 /// </summary>
 /// <typeparam name="TEntity"></typeparam>
-public class EfRepository<TEntity>(AdncDbContext dbContext, Operater operater, IAdoQuerierRepository? adoQuerier = null) : AbstractEfBaseRepository<TEntity>(dbContext), IEfRepository<TEntity>
+public class EfRepository<TEntity>(AdncDbContext dbContext, Operater operater, IAdoQuerierRepository? adoQuerier = null) : AbstractEfRepository<TEntity>(dbContext), IEfRepository<TEntity>
   where TEntity : EfEntity, new()
 {
     private readonly IAdoQuerierRepository? _adoQuerier = adoQuerier;
