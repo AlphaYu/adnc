@@ -107,43 +107,7 @@ public class EntityInfo : AbstractEntityInfo
 
 ## 实体如何关联数据库
 
-我们看`Adnc.Infra.Repository.EfCore`工程的`AdncDbContext`类的源码。
-
-```csharp
-public abstract class AdncDbContext(DbContextOptions options, IEntityInfo entityInfo, Operater operater) : DbContext(options)
-{
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-    {
-        //efcore7 support this feature , default is WhenNeeded
-        //Database.AutoTransactionBehavior = AutoTransactionBehavior.WhenNeeded;
-        SetAuditFields();
-        var result = base.SaveChangesAsync(cancellationToken);
-        return result;
-    }
-
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        entityInfo.OnModelCreating(modelBuilder);
-    }
-
-    protected virtual void SetAuditFields()
-    {
-        var allBasicAuditEntities = ChangeTracker.Entries<IBasicAuditInfo>().Where(x => x.State == EntityState.Added);
-        allBasicAuditEntities.ForEach(entry =>
-        {
-            entry.Entity.CreateBy = operater.Id;
-            entry.Entity.CreateTime = DateTime.Now;
-        });
-
-        var auditFullEntities = ChangeTracker.Entries<IFullAuditInfo>().Where(x => x.State == EntityState.Modified || x.State == EntityState.Added);
-        auditFullEntities.ForEach(entry =>
-        {
-            entry.Entity.ModifyBy = operater.Id;
-            entry.Entity.ModifyTime = DateTime.Now;
-        });
-    }
-}
-```
+`AdncDbContext` 在创建模型时应用注册的 `IEntityInfo`。同步和异步 `SaveChanges` 的所有重载都会在保存前填充审计字段：新增实体设置创建信息，新增或修改的完整审计实体还会设置修改信息。`ExecuteUpdate` 和 `ExecuteDelete` 不经过 `SaveChanges`，直接使用 EF Core 批量操作时需自行维护审计字段。
 
 ----
 

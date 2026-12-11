@@ -17,13 +17,16 @@ public class AdncDbContext : DbContext
         _operater = operater ?? throw new ArgumentNullException(nameof(operater));
     }
 
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
-        //efcore7 support this feature , default is WhenNeeded
-        //Database.AutoTransactionBehavior = AutoTransactionBehavior.WhenNeeded;
         SetAuditFields();
-        var result = base.SaveChangesAsync(cancellationToken);
-        return result;
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        SetAuditFields();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

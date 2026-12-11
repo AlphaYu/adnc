@@ -13,19 +13,7 @@ EF Core 默认情况下，SaveChanges 会根据需要开启事务。
 3. 原生 SQL 的增删改查不受 SaveChanges 事务控制。
 4. 与读写分离相关的实现约束（请参考《如何实现读写分离》）。
 
-```csharp
-public class AdncDbContext : DbContext
-{
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-    {
-        //efcore7 support this feature , default is WhenNeeded
-        //Database.AutoTransactionBehavior = AutoTransactionBehavior.WhenNeeded;
-        SetAuditFields();
-        var result = base.SaveChangesAsync(cancellationToken);
-        return result;
-    }
-}
-```
+`AdncDbContext` 的同步和异步 `SaveChanges` 重载都会在保存前填充审计字段；直接执行 EF Core 批量操作不经过此逻辑。
 
 `ADNC` 通过 `DbContextTransaction` 统一控制事务。如果业务逻辑中需要多次执行增/删/改操作（例如 ≥ 2 次），则建议显式开启事务控制（例如通过拦截器/特性声明）。
 

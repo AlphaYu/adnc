@@ -102,42 +102,8 @@ public class EntityInfo : AbstractEntityInfo
 
 ---
 
-# How entities are associated with the databaseLet’s look at the source code of the`AdncDbContext`class of the`Adnc.Infra.Repository.EfCore`project.
+# How entities are associated with the database
 
-```csharp
-public abstract class AdncDbContext(DbContextOptions options, IEntityInfo entityInfo, Operater operater) : DbContext(options)
-{
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-    {
-        //efcore7 support this feature , default is WhenNeeded
-        //Database.AutoTransactionBehavior = AutoTransactionBehavior.WhenNeeded;
-        SetAuditFields();
-        var result = base.SaveChangesAsync(cancellationToken);
-        return result;
-    }
-
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        entityInfo.OnModelCreating(modelBuilder);
-    }
-
-    protected virtual void SetAuditFields()
-    {
-        var allBasicAuditEntities = ChangeTracker.Entries<IBasicAuditInfo>().Where(x => x.State == EntityState.Added);
-        allBasicAuditEntities.ForEach(entry =>
-        {
-            entry.Entity.CreateBy = operater.Id;
-            entry.Entity.CreateTime = DateTime.Now;
-        });
-
-        var auditFullEntities = ChangeTracker.Entries<IFullAuditInfo>().Where(x => x.State == EntityState.Modified || x.State == EntityState.Added);
-        auditFullEntities.ForEach(entry =>
-        {
-            entry.Entity.ModifyBy = operater.Id;
-            entry.Entity.ModifyTime = DateTime.Now;
-        });
-    }
-}
-```
+`AdncDbContext` applies the registered `IEntityInfo` configurations when creating the model. All synchronous and asynchronous `SaveChanges` overloads populate audit fields before saving: added entities receive creation information, and added or modified fully audited entities also receive modification information. `ExecuteUpdate` and `ExecuteDelete` bypass `SaveChanges`, so audit fields must be handled separately when calling EF Core bulk operations directly.
 
 If you can help, welcome [star & fork](https://github.com/alphayu/adnc).
