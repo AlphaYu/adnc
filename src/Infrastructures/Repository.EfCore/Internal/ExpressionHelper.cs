@@ -3,9 +3,10 @@ using Microsoft.EntityFrameworkCore.Query;
 
 namespace Adnc.Infra.Repository.EfCore.Internal;
 
-//internal class ExpressionHelper
+[Obsolete("Use EF Core UpdateSettersBuilder.SetProperty directly.")]
 public static class ExpressionHelper
 {
+    [Obsolete("Use EF Core UpdateSettersBuilder.SetProperty directly.")]
     public static Action<UpdateSettersBuilder<TEntity>> ConvertToSetPropertyCalls<TEntity>(Expression<Func<TEntity, TEntity>> expression)
     {
         if (expression.Body is MemberInitExpression memberInitExpression)

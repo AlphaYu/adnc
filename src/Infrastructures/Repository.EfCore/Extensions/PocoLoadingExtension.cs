@@ -5,8 +5,10 @@ namespace Adnc.Infra.Repository.EfCore.Extensions;
 /// <summary>
 /// Lazy-loading extension methods
 /// </summary>
+[Obsolete("Use EF Core ILazyLoader for lazy loading.")]
 public static class PocoLoadingExtension
 {
+    [Obsolete("Use EF Core ILazyLoader for lazy loading.")]
     public static TRelated Load<TRelated>(
          this Action<object, string> loader,
          object entity,
