@@ -23,10 +23,10 @@
 		<PackageReference Include="MiniProfiler.EntityFrameworkCore" />
 		<!--<PackageReference Include="SkyApm.Diagnostics.MongoDB"/>-->
 		<PackageReference Include="RabbitMQ.Client" />
-		<PackageReference Include="AspNetCore.HealthChecks.UI.Client" />
-		<PackageReference Include="AspNetCore.HealthChecks.MySql" />
-		<!--<PackageReference Include="AspNetCore.HealthChecks.Redis"/>-->
-		<PackageReference Include="LiteX.HealthChecks.Redis" />
+		<PackageReference Include="MySqlConnector" />
+		<PackageReference Include="Microsoft.Data.SqlClient" />
+		<PackageReference Include="Microsoft.Bcl.Cryptography" />
+		<PackageReference Include="StackExchange.Redis" />
 		<PackageReference Include="prometheus-net.AspNetCore" />
 		<PackageReference Include="prometheus-net.DotNetRuntime" />
 		<PackageReference Include="NLog.Targets.Loki">

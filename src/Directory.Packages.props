@@ -71,10 +71,6 @@
     <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerGen" Version="7.2.0"/>
     <PackageVersion Include="MiniProfiler.AspNetCore.Mvc" Version="4.5.4"/>
     <PackageVersion Include="MiniProfiler.EntityFrameworkCore" Version="4.5.4"/>
-    <PackageVersion Include="AspNetCore.HealthChecks.UI.Client" Version="9.0.0"/>
-    <PackageVersion Include="AspNetCore.HealthChecks.MySql" Version="9.0.0"/>
-    <PackageVersion Include="AspNetCore.HealthChecks.SqlServer" Version="9.0.0"/>
-    <PackageVersion Include="LiteX.HealthChecks.Redis" Version="3.0.0"/>
     <PackageVersion Include="prometheus-net.AspNetCore" Version="8.2.1"/>
     <PackageVersion Include="prometheus-net.DotNetRuntime" Version="4.4.1"/>
     <PackageVersion Include="NLog.Web.AspNetCore" Version="6.3.0"/>

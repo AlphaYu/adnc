@@ -1,5 +1,6 @@
 using System.Text;
 using Adnc.Infra.Consul.Configuration;
+using Adnc.Shared.WebApi.HealthChecks;
 using Adnc.Shared.WebApi.Middleware;
 
 namespace Adnc.Shared.WebApi.Registrar;
@@ -88,7 +89,7 @@ public abstract partial class AbstractMiddlewareRegistrar(WebApplication app)
             {
                 Predicate = _ => true,
                 // This response outputs a JSON payload that contains the detailed results of all checks
-                ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
+                ResponseWriter = HealthCheckResponseWriter.WriteAsync
             })
             .UseRouting();
 

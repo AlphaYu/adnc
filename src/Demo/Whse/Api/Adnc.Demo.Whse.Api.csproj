@@ -5,9 +5,6 @@
   <ItemGroup>
     <None Include="..\..\Shared\resources\**\*" Link="%(Link)" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="AspNetCore.HealthChecks.SqlServer"/>
-  </ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\Application\Adnc.Demo.Whse.Application.csproj" />
 	</ItemGroup>
