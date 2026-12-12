@@ -9,6 +9,31 @@ namespace Adnc.Infra.Repository.EfCore.Tests;
 
 public sealed class DeleteByIdTests
 {
+    [Fact]
+    public async Task IgnoreQueryFilters_includes_soft_deleted_entities()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<SoftDeleteContext>().UseSqlite(connection).Options;
+        await using var context = new SoftDeleteContext(options);
+        await context.Database.EnsureCreatedAsync();
+        context.Add(new AuditedSoftDeleteRepoEntity
+        {
+            Id = 1,
+            Name = "deleted",
+            IsDeleted = true
+        });
+        await context.SaveChangesAsync();
+
+        Assert.Null(await context.Set<AuditedSoftDeleteRepoEntity>().SingleOrDefaultAsync());
+        var deleted = await context.Set<AuditedSoftDeleteRepoEntity>()
+            .IgnoreQueryFilters()
+            .SingleAsync();
+
+        Assert.True(deleted.IsDeleted);
+        Assert.Equal("deleted", deleted.Name);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
