@@ -127,7 +127,7 @@ public static class DataTimeExtension
     /// <param name="value"></param>
     /// <returns></returns>
     public static long GetTotalMicroseconds(this in DateTime value) =>
-        (new DateTimeOffset(value).Ticks - DateTimeOffset.UnixEpoch.Ticks) / TimeSpan.TicksPerMicrosecond;
+        (new DateTimeOffset(value).UtcTicks - DateTimeOffset.UnixEpoch.Ticks) / TimeSpan.TicksPerMicrosecond;
 
     /// <summary>
     /// Gets the nanosecond timestamp relative to 1970-01-01 00:00:00 (Unix epoch).
@@ -135,7 +135,7 @@ public static class DataTimeExtension
     /// <param name="value"></param>
     /// <returns></returns>
     public static long GetTotalNanoseconds(this in DateTime value) =>
-        checked((new DateTimeOffset(value).Ticks - DateTimeOffset.UnixEpoch.Ticks) * 100);
+        checked((new DateTimeOffset(value).UtcTicks - DateTimeOffset.UnixEpoch.Ticks) * 100);
 
     /// <summary>
     /// Gets the number of minutes that have passed since 1970-01-01 00:00:00 (Unix epoch).
@@ -393,7 +393,7 @@ public static class DataTimeExtension
         }
         else
         {
-            dateDiff = ts.Hours > 1 ? ts.Hours + "h ago" : ts.Minutes + "min ago";
+            dateDiff = ts.Hours >= 1 ? ts.Hours + "h ago" : ts.Minutes + "min ago";
         }
 
         return dateDiff;

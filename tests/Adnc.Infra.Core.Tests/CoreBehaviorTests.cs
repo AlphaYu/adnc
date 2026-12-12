@@ -12,6 +12,73 @@ namespace Adnc.Infra.Core.Tests;
 
 public sealed class CoreBehaviorTests
 {
+    [Theory]
+    [InlineData(DateTimeKind.Utc, false)]
+    [InlineData(DateTimeKind.Utc, true)]
+    [InlineData(DateTimeKind.Local, false)]
+    [InlineData(DateTimeKind.Local, true)]
+    [InlineData(DateTimeKind.Unspecified, false)]
+    [InlineData(DateTimeKind.Unspecified, true)]
+    public void High_precision_unix_timestamps_use_the_utc_instant(DateTimeKind kind, bool nanoseconds)
+    {
+        var utc = new DateTime(2020, 6, 15, 12, 0, 0, DateTimeKind.Utc).AddTicks(1234);
+        var value = kind switch
+        {
+            DateTimeKind.Utc => utc,
+            DateTimeKind.Local => utc.ToLocalTime(),
+            _ => DateTime.SpecifyKind(utc.ToLocalTime(), DateTimeKind.Unspecified)
+        };
+        var ticksSinceEpoch = new DateTimeOffset(value).UtcTicks - DateTimeOffset.UnixEpoch.Ticks;
+
+        if (nanoseconds)
+        {
+            Assert.Equal(ticksSinceEpoch * 100, value.GetTotalNanoseconds());
+        }
+        else
+        {
+            Assert.Equal(ticksSinceEpoch / TimeSpan.TicksPerMicrosecond, value.GetTotalMicroseconds());
+        }
+    }
+
+    [Fact]
+    public void TrimStringFields_skips_nonpublic_and_readonly_accessors()
+    {
+        var model = new TrimAccessorsModel();
+
+        model.TrimStringFields();
+
+        Assert.Equal("editable", model.Editable);
+        Assert.Null(model.NullValue);
+        Assert.Equal("  read only  ", model.ReadOnly);
+        Assert.Equal("  private setter  ", model.PrivateSetter);
+        Assert.Equal("  private getter  ", model.ReadWriteOnly());
+    }
+
+    [Fact]
+    public void TrimStringFields_skips_string_indexers()
+    {
+        var model = new TrimIndexerModel();
+
+        model.TrimStringFields();
+
+        Assert.Equal("editable", model.Editable);
+    }
+
+    [Theory]
+    [InlineData(59, "59min ago")]
+    [InlineData(60, "1h ago")]
+    [InlineData(61, "1h ago")]
+    [InlineData(120, "2h ago")]
+    [InlineData(-1, "-1min ago")]
+    [InlineData(1440, "1/1")]
+    public void DateDiff_formats_hour_boundary_without_changing_other_ranges(int minutes, string expected)
+    {
+        var start = new DateTime(2026, 1, 1);
+        var end = start.AddMinutes(minutes);
+
+        Assert.Equal(expected, start.DateDiff(end));
+    }
+
     [Fact]
     public void DistinctBy_supports_repeated_and_partial_enumeration()
     {
@@ -570,6 +637,36 @@ public sealed class CoreBehaviorTests
         public string Name { get; set; } = string.Empty;
 
         public int Age { get; set; }
+    }
+
+    private sealed class TrimAccessorsModel
+    {
+        public TrimAccessorsModel() { }
+
+        public string Editable { get; set; } = "  editable  ";
+
+        public string? NullValue { get; set; }
+
+        public string ReadOnly => "  read only  ";
+
+        public string PrivateSetter { get; private set; } = "  private setter  ";
+
+        public string WriteOnly { private get; set; } = "  private getter  ";
+
+        public string ReadWriteOnly() => WriteOnly;
+    }
+
+    private sealed class TrimIndexerModel
+    {
+        public TrimIndexerModel() { }
+
+        public string Editable { get; set; } = "  editable  ";
+
+        public string this[int index]
+        {
+            get => throw new InvalidOperationException();
+            set => throw new InvalidOperationException();
+        }
     }
 
     private sealed class DateModel

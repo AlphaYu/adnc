@@ -15,7 +15,10 @@ public static class ObjectExtension
         }
 
         var stringProperties = typeof(T).GetProperties(BindingFlags.Instance | BindingFlags.Public)
-                                        .Where(p => p.PropertyType == typeof(string));
+                                        .Where(p => p.PropertyType == typeof(string)
+                                                    && p.GetGetMethod() is not null
+                                                    && p.GetSetMethod() is not null
+                                                    && p.GetIndexParameters().Length == 0);
 
         foreach (var property in stringProperties)
         {
