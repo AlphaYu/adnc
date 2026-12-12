@@ -585,7 +585,7 @@ namespace Adnc.Usr.Application.Caching
                 using (var scope = _services.Value.CreateScope())
                 {
                     var repository = scope.ServiceProvider.GetRequiredService<IEfRepository<SysUser>>();
-                    ids = await repository.GetAll().Select(x => x.Id).ToListAsync();
+                    ids = await repository.GetQueryable().Select(x => x.Id).ToListAsync();
                 }
 
                 //这里不是固定的cachekey,只是前缀一样。

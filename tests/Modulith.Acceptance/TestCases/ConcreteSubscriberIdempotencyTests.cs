@@ -754,8 +754,8 @@ public sealed class ConcreteSubscriberIdempotencyTests
 
         public Task<int> ExecuteSqlInterpolatedAsync(FormattableString sql, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<int> ExecuteSqlRawAsync(string sql, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public IQueryable<TEntity> GetAll(bool writeDb = false, bool noTracking = true) => new[] { entity }.AsQueryable();
-        public IQueryable<TrdEntity> GetAll<TrdEntity>(bool writeDb = false, bool noTracking = true) where TrdEntity : EfEntity => throw new NotSupportedException();
+        public IQueryable<TEntity> GetQueryable(bool writeDb = false, bool noTracking = true) => new[] { entity }.AsQueryable();
+        public IQueryable<TrdEntity> GetQueryable<TrdEntity>(bool writeDb = false, bool noTracking = true) where TrdEntity : EfEntity => throw new NotSupportedException();
 
         public Task<TEntity?> FetchAsync(Expression<Func<TEntity, bool>> whereExpression, Expression<Func<TEntity, dynamic>>? navigationPropertyPath = null, Expression<Func<TEntity, object>>? orderByExpression = null, bool ascending = false, bool writeDb = false, bool noTracking = true, CancellationToken cancellationToken = default)
         {
@@ -788,7 +788,6 @@ public sealed class ConcreteSubscriberIdempotencyTests
         public Task<int> UpdateRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<bool> AnyAsync(Expression<Func<TEntity, bool>> whereExpression, bool writeDb = false, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<int> CountAsync(Expression<Func<TEntity, bool>> whereExpression, bool writeDb = false, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public IQueryable<TEntity> Where(Expression<Func<TEntity, bool>> expression, bool writeDb = false, bool noTracking = true) => new[] { entity }.AsQueryable();
     }
 
 }

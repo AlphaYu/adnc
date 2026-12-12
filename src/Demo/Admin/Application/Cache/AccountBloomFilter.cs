@@ -22,7 +22,7 @@ public class AccountBloomFilter(Lazy<IRedisProvider> redisProvider, Lazy<IDistri
         {
             using var scope = serviceProvider.Value.CreateScope();
             var repository = scope.ServiceProvider.GetRequiredService<IEfRepository<User>>();
-            var values = await repository.GetAll()
+            var values = await repository.GetQueryable()
                                          .Select(x => x.Account)
                                          .ToListAsync();
             await InitAsync(values);

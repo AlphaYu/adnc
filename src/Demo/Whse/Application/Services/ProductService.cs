@@ -79,7 +79,7 @@ public class ProductService(IEfBasicRepository<Product> productRepo, /*IEfBasicR
     {
         input.TrimStringFields();
         var product = await productRepo.GetRequiredAsync(id);
-        //var warehouseInfo = await warehouseRepo.Where(x => x.ProductId == id).FirstOrDefaultAsync();
+        //var warehouseInfo = await warehouseRepo.GetQueryable().Where(x => x.ProductId == id).FirstOrDefaultAsync();
 
         productMgr.PutOnSale(product, input.Reason);
 
@@ -161,7 +161,7 @@ public class ProductService(IEfBasicRepository<Product> productRepo, /*IEfBasicR
                                             .AndIf(input.Ids.IsNotNullOrEmpty(), x => input.Ids.Select(x => x).Distinct().Contains(x.Id))
                                             .AndIf(input.StatusCode > 0, x => (int)x.Status.Code == input.StatusCode);
 
-        var products = await productRepo.Where(whereCondition).ToListAsync();
+        var products = await productRepo.GetQueryable().Where(whereCondition).ToListAsync();
         var productsDto = Mapper.Map<List<ProductDto>>(products);
 
         return productsDto;

@@ -36,7 +36,7 @@ public class WarehouseManager(IEfBasicRepository<Warehouse> warehouseRepo) : IDo
     {
         Checker.Variable.NotNull(warehouse, nameof(warehouse));
 
-        var existWarehouse = await warehouseRepo.Where(x => x.ProductId == productId).SingleOrDefaultAsync();
+        var existWarehouse = await warehouseRepo.GetQueryable().Where(x => x.ProductId == productId).SingleOrDefaultAsync();
 
         // A product can only be assigned to one shelf, but the assigned shelf can be changed.
         if (existWarehouse != null && existWarehouse.Id != warehouse.Id)

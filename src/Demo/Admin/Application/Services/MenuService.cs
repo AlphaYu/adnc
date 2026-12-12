@@ -126,7 +126,7 @@ public class MenuService(IEfRepository<Menu> menuRepo, IEfRepository<RoleMenuRel
         // All menus.
         var allMenus = await cacheService.GetAllMenusFromCacheAsync();
         // Menu IDs owned by the roles.
-        var menusIds = await roleMenuRepo.Where(x => roleIds.Contains(x.RoleId)).Select(x => x.MenuId).Distinct().ToArrayAsync();
+        var menusIds = await roleMenuRepo.GetQueryable().Where(x => roleIds.Contains(x.RoleId)).Select(x => x.MenuId).Distinct().ToArrayAsync();
         // Filter menu entities by menu ID.
         var menus = allMenus.Where(x => menusIds.Contains(x.Id) && x.Type != MenuType.BUTTON.ToString());
         if (menus.IsNullOrEmpty())

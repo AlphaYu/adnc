@@ -70,7 +70,7 @@ public abstract class BaseRepository<TDbContext, TEntity> : IEfRepository<TEntit
        where TDbContext : DbContext
        where TEntity : EfEntity
 {
-    public virtual IQueryable<TrdEntity> GetAll<TrdEntity>(bool writeDb = false) where TrdEntity : EfEntity
+    public virtual IQueryable<TrdEntity> GetQueryable<TrdEntity>(bool writeDb = false) where TrdEntity : EfEntity
     {
         var dbSet = DbContext.Set<TrdEntity>().AsNoTracking();
         if (writeDb)
@@ -240,7 +240,7 @@ public abstract class BaseRepository<TDbContext, TEntity> : IEfRepository<TEntit
        where TDbContext : DbContext
        where TEntity : EfEntity
 {
-        public virtual IQueryable<TrdEntity> GetAll<TrdEntity>(bool writeDb = false) where TrdEntity : EfEntity
+        public virtual IQueryable<TrdEntity> GetQueryable<TrdEntity>(bool writeDb = false) where TrdEntity : EfEntity
         {
             var dbSet = DbContext.Set<TrdEntity>().AsNoTracking();
             if (writeDb)

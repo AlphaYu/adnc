@@ -31,6 +31,8 @@ public CustomerAppService(IAdoExecuterWithQuerierRepository dapperRepo)
 ```
 
 ## EF Core Repository Methods
+`InsertAsync`, `InsertRangeAsync`, `UpdateAsync`, and `UpdateRangeAsync` immediately call `SaveChangesAsync` on the shared `DbContext`, saving other pending changes in that context too. Their return value is the `SaveChangesAsync` result for the entire context, not just the supplied entities. The range methods call save even for an empty collection. Update methods require tracked entities that are not in the `Added` or `Deleted` state; unchanged entities are not forcibly updated. When an explicit transaction exists, the save participates in it but does not commit it; the transaction owner must still commit or roll back.
+
 ## InsertAsync
 ### Method signature
 
@@ -92,7 +94,7 @@ public async Task TestInsertRange()
 
     await custLogsRsp.InsertRangeAsync(logs);
 
-    var logsFromDb = await custLogsRsp.Where(x => x.Id == id0 || x.Id == id1).ToListAsync();
+    var logsFromDb = await custLogsRsp.GetQueryable().Where(x => x.Id == id0 || x.Id == id1).ToListAsync();
     Assert.NotEmpty(logsFromDb);
     Assert.Equal(2, logsFromDb.Count);
 }
@@ -193,7 +195,7 @@ This changes the old method's behavior: `ISoftDelete` entities are now soft-dele
 var affected = await customerRsp.ExecuteDeleteAsync(customer => customer.Id == id);
 ```
 
-`IEfBasicRepository.RemoveAsync` and `RemoveRangeAsync` remain tracked physical deletes, including for `ISoftDelete` entities. They call `SaveChanges`, which also saves other pending context changes, and are subject to EF cascade and concurrency rules.
+`IEfBaseRepository.DeleteAsync` and `DeleteRangeAsync` save all pending context changes. `AdncDbContext` centrally converts tracked deletes of entities implementing `ISoftDelete` into soft deletes; other entities are physically deleted. This also applies when an entity is removed directly from the context before `SaveChanges`. EF Core tracking, cascade behavior and configured concurrency checks apply.
 ## ExecuteDeleteAsync
 Delete in batches based on conditions
 ### Method signature
@@ -308,8 +310,8 @@ Count the number of entities that meet the conditions and call the native method
 /// <returns></returns>
 Task<int> CountAsync(Expression<Func<TEntity, bool>> whereExpression, bool writeDb = false, CancellationToken cancellationToken = default);
 ```
-## Where,GetAll
-These are two universal query methods that return an IQueryable based on query conditions.`GetAll()``==``Where(x=>true)`
+## GetQueryable
+Returns the base `IQueryable`; compose conditions with standard LINQ operators such as `Where`.
 
 #### Method signature
 
@@ -320,34 +322,31 @@ These are two universal query methods that return an IQueryable based on query c
 /// <param name="expression">The query condition.</param>
 /// <param name="writeDb">Whether to use the write database. Defaults to false. Optional.</param>
 /// <param name="noTracking">Whether to disable tracking. Defaults to false. Optional.</param>
-IQueryable<TEntity> Where(Expression<Func<TEntity, bool>> expression, bool writeDb = false, bool noTracking = true);
-
  /// <summary>
  /// Returns IQueryable<TEntity>.
  /// </summary>
  /// <param name="writeDb">Whether to use the write database. Defaults to false. Optional.</param>
  /// <param name="noTracking">Whether to disable tracking. Defaults to false. Optional.</param>
-IQueryable<TEntity> GetAll(bool writeDb = false, bool noTracking = true);
+IQueryable<TEntity> GetQueryable(bool writeDb = false, bool noTracking = true);
 ```
 ### Unit testing
 
 ```csharp
 // Test queries.
 [Fact]
-public async Task TestWhereAndGetAll()
+public async Task TestGetQueryable()
 {
     // Return a collection.
-    var customers = await _customerRsp.Where(x => x.Id > 1).ToListAsync();
+    var customers = await _customerRsp.GetQueryable().Where(x => x.Id > 1).ToListAsync();
     Assert.NotEmpty(customers);
 
     // Return a single item.
-    var customer = await _customerRsp.Where(x => x.Id > 1).OrderByDescending(x => x.Id).FirstOrDefaultAsync();
+    var customer = await _customerRsp.GetQueryable().Where(x => x.Id > 1).OrderByDescending(x => x.Id).FirstOrDefaultAsync();
     Assert.NotNull(customer);
 
     // Combined query.
-    //GetAll() = Where(x=>true)
-    var customerAll = _customerRsp.GetAll();
-    var custsLogs = _custLogsRsp.GetAll();
+    var customerAll = _customerRsp.GetQueryable();
+    var custsLogs = _custLogsRsp.GetQueryable();
 
     var logs = await customerAll.Join(custsLogs, c => c.Id, t => t.CustomerId, (c, t) => new
     {

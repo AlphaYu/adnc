@@ -37,10 +37,7 @@ public class EfRepository<TEntity>(AdncDbContext dbContext, Operater operater, I
 
     public IDbTransaction? CurrentDbTransaction => DbContext.Database.CurrentTransaction?.GetDbTransaction();
 
-    public virtual IQueryable<TEntity> GetAll(bool writeDb = false, bool noTracking = true)
-        => GetDbSet(writeDb, noTracking);
-
-    public virtual IQueryable<TrdEntity> GetAll<TrdEntity>(bool writeDb = false, bool noTracking = true) where TrdEntity : EfEntity
+    public virtual IQueryable<TrdEntity> GetQueryable<TrdEntity>(bool writeDb = false, bool noTracking = true) where TrdEntity : EfEntity
         => GetDbSet<TrdEntity>(writeDb, noTracking);
 
     public virtual async Task<TEntity?> FetchAsync(Expression<Func<TEntity, bool>> whereExpression, Expression<Func<TEntity, dynamic>>? navigationPropertyPath = null, Expression<Func<TEntity, object>>? orderByExpression = null, bool ascending = false, bool writeDb = false, bool noTracking = true, CancellationToken cancellationToken = default)

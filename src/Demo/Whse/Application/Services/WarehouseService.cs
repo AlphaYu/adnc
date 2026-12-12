@@ -64,8 +64,8 @@ public class WarehouseService(WarehouseManager warehouseManager, IEfBasicReposit
             return new PageModelDto<WarehouseDto>(input);
         }
 
-        var products = productRepo.Where(x => true);
-        var warehouses = warehouseRepo.Where(x => true);
+        var products = productRepo.GetQueryable();
+        var warehouses = warehouseRepo.GetQueryable();
         var data = await (from s in warehouses
                           join p in products
                           on s.ProductId equals p.Id into sp
@@ -105,8 +105,8 @@ public class WarehouseService(WarehouseManager warehouseManager, IEfBasicReposit
         }
 
         var blockQtyProductsInfo = eventDto.Products.ToDictionary(x => x.ProductId, x => x.Qty);
-        var warehouses = await warehouseRepo.Where(x => blockQtyProductsInfo.Keys.Contains(x.ProductId), noTracking: false).ToListAsync();
-        // var products = await productRepo.Where(x => blockQtyProductsInfo.Keys.Contains(x.Id)).ToListAsync();
+        var warehouses = await warehouseRepo.GetQueryable(noTracking: false).Where(x => blockQtyProductsInfo.Keys.Contains(x.ProductId)).ToListAsync();
+        // var products = await productRepo.GetQueryable().Where(x => blockQtyProductsInfo.Keys.Contains(x.Id)).ToListAsync();
 
         var result = await warehouseManager.BlockQtyAsync(eventDto.OrderId, blockQtyProductsInfo, warehouses);
 

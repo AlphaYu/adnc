@@ -19,12 +19,14 @@ public class AdncDbContext : DbContext
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
+        SetSoftDeleteStates();
         SetAuditFields();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
+        SetSoftDeleteStates();
         SetAuditFields();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
@@ -51,6 +53,19 @@ public class AdncDbContext : DbContext
         {
             entry.Entity.ModifyBy = _operater.Id;
             entry.Entity.ModifyTime = DateTime.Now;
+        });
+    }
+
+    protected virtual void SetSoftDeleteStates()
+    {
+        var deletedSoftDeleteEntities = ChangeTracker
+            .Entries<ISoftDelete>()
+            .Where(x => x.State == EntityState.Deleted);
+
+        deletedSoftDeleteEntities.ForEach(entry =>
+        {
+            entry.Entity.IsDeleted = true;
+            entry.State = EntityState.Modified;
         });
     }
 }

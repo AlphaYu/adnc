@@ -600,7 +600,7 @@ namespace Adnc.Usr.Application.Caching
                 using (var scope = _services.Value.CreateScope())
                 {
                     var repository = scope.ServiceProvider.GetRequiredService<IEfRepository<SysUser>>();
-                    ids = await repository.GetAll().Select(x => x.Id).ToListAsync();
+                    ids = await repository.GetQueryable().Select(x => x.Id).ToListAsync();
                 }
 
                 // These are not fixed cache keys; only the prefix is the same.

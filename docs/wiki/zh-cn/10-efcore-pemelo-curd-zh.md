@@ -28,6 +28,8 @@ public CustomerAppService(IAdoExecuterWithQuerierRepository dapperRepo)
 ```
 
 ## EFCore仓储方法使用介绍
+`InsertAsync`、`InsertRangeAsync`、`UpdateAsync` 和 `UpdateRangeAsync` 会立即调用共享 `DbContext` 的 `SaveChangesAsync`，因此也会保存上下文中其他实体的待处理更改。返回值是整个上下文的 `SaveChangesAsync` 结果，不只是传入实体的数量。批量方法即使传入空集合也会调用保存；更新方法要求传入实体已被跟踪且状态不是 `Added` 或 `Deleted`，未修改的实体不会强制更新。若当前存在显式事务，保存操作参与该事务，但不会提交事务；仍需由事务所有者提交或回滚。
+
 ### InsertAsync
 #### 方法签名
 ```csharp
@@ -85,7 +87,7 @@ public async Task TestInsertRange()
 
     await custLogsRsp.InsertRangeAsync(logs);
 
-    var logsFromDb = await custLogsRsp.Where(x => x.Id == id0 || x.Id == id1).ToListAsync();
+    var logsFromDb = await custLogsRsp.GetQueryable().Where(x => x.Id == id0 || x.Id == id1).ToListAsync();
     Assert.NotEmpty(logsFromDb);
     Assert.Equal(2, logsFromDb.Count);
 }
@@ -183,7 +185,7 @@ public async Task TestUpdateAssigns()
 var affected = await customerRsp.ExecuteDeleteAsync(customer => customer.Id == id);
 ```
 
-`IEfBasicRepository` 的 `RemoveAsync` 和 `RemoveRangeAsync` 保持跟踪式物理删除，包括实现了 `ISoftDelete` 的实体；它们调用 `SaveChanges`，也会保存上下文中的其他待处理更改，并受 EF 级联及并发规则影响。
+`IEfBaseRepository` 的 `DeleteAsync` 和 `DeleteRangeAsync` 会保存上下文中的所有待处理更改。`AdncDbContext` 会集中把实现 `ISoftDelete` 的跟踪删除转换为软删除；直接对上下文调用 `Remove` 后再 `SaveChanges` 也遵循该规则，其他实体执行物理删除，并遵循 EF 跟踪、级联及并发规则。
 ### ExecuteDeleteAsync
 根据条件批量删除
 #### 方法签名
@@ -292,9 +294,8 @@ Task<bool> AnyAsync(Expression<Func<TEntity, bool>> whereExpression, bool writeD
 /// <returns></returns>
 Task<int> CountAsync(Expression<Func<TEntity, bool>> whereExpression, bool writeDb = false, CancellationToken cancellationToken = default);
 ```
-### Where,GetAll 
-这是两个万能查询方法，根据查询条件返回一个IQueryable。
-`GetAll()` `==` `Where(x=>true)`
+### GetQueryable
+返回基础 `IQueryable`，查询条件使用标准 LINQ 的 `Where` 等方法组合。
 #### 方法签名
 ```csharp
 /// <summary>
@@ -303,33 +304,30 @@ Task<int> CountAsync(Expression<Func<TEntity, bool>> whereExpression, bool write
 /// <param name="expression">查询条件</param>
 /// <param name="writeDb">是否读写库，默认false,可选参数</param>
 /// <param name="noTracking">是否开启跟踪，默认false,可选参数</param>
-IQueryable<TEntity> Where(Expression<Func<TEntity, bool>> expression, bool writeDb = false, bool noTracking = true);
-
  /// <summary>
  /// 返回IQueryable<TEntity>
  /// </summary>
  /// <param name="writeDb">是否读写库，默认false,可选参数</param>
  /// <param name="noTracking">是否开启跟踪，默认false,可选参数</param>
-IQueryable<TEntity> GetAll(bool writeDb = false, bool noTracking = true);
+IQueryable<TEntity> GetQueryable(bool writeDb = false, bool noTracking = true);
 ```
 #### 单元测试
 ```csharp
 //测试查询
 [Fact]
-public async Task TestWhereAndGetAll()
+public async Task TestGetQueryable()
 {
     //返回集合
-    var customers = await _customerRsp.Where(x => x.Id > 1).ToListAsync();
+    var customers = await _customerRsp.GetQueryable().Where(x => x.Id > 1).ToListAsync();
     Assert.NotEmpty(customers);
 
     //返回单个
-    var customer = await _customerRsp.Where(x => x.Id > 1).OrderByDescending(x => x.Id).FirstOrDefaultAsync();
+    var customer = await _customerRsp.GetQueryable().Where(x => x.Id > 1).OrderByDescending(x => x.Id).FirstOrDefaultAsync();
     Assert.NotNull(customer);
 
     //组合查询
-    //GetAll() = Where(x=>true)
-    var customerAll = _customerRsp.GetAll();
-    var custsLogs = _custLogsRsp.GetAll();
+    var customerAll = _customerRsp.GetQueryable();
+    var custsLogs = _custLogsRsp.GetQueryable();
 
     var logs = await customerAll.Join(custsLogs, c => c.Id, t => t.CustomerId, (c, t) => new
     {

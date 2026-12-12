@@ -126,7 +126,7 @@ public class RoleService(IEfRepository<Role> roleRepo, IEfRepository<RoleUserRel
     /// <inheritdoc />
     public async Task<long[]> GetMenuIdsAsync(long id)
     {
-        var menuIds = await roleMenuRelationRepo.Where(x => x.RoleId == id).Select(x => x.MenuId).ToArrayAsync();
+        var menuIds = await roleMenuRelationRepo.GetQueryable().Where(x => x.RoleId == id).Select(x => x.MenuId).ToArrayAsync();
         return menuIds ?? [];
     }
 
@@ -136,7 +136,7 @@ public class RoleService(IEfRepository<Role> roleRepo, IEfRepository<RoleUserRel
         var whereExpr = ExpressionCreator
                                       .New<Role>()
                                       .AndIf(status is not null, x => x.Status);
-        var options = await roleRepo.Where(whereExpr).Select(x => new OptionTreeDto { Label = x.Name, Value = x.Id }).ToListAsync();
+        var options = await roleRepo.GetQueryable().Where(whereExpr).Select(x => new OptionTreeDto { Label = x.Name, Value = x.Id }).ToListAsync();
 
         return options ?? [];
     }

@@ -109,7 +109,7 @@ public class UserService(IEfRepository<User> userRepo, IEfRepository<Role> roleR
         }
 
         var userDto = Mapper.Map<UserDto>(userEntity);
-        var roleIds = await roleUserRelationRepo.Where(x => x.UserId == id).Select(x => x.RoleId).ToArrayAsync();
+        var roleIds = await roleUserRelationRepo.GetQueryable().Where(x => x.UserId == id).Select(x => x.RoleId).ToArrayAsync();
         userDto.RoleIds = roleIds;
         return userDto;
     }
@@ -162,8 +162,8 @@ public class UserService(IEfRepository<User> userRepo, IEfRepository<Role> roleR
 
         var deptsCahce = await cacheService.GetAllOrganizationsFromCacheAsync();
 
-        var roleQueryAble = roleRepo.GetAll();
-        var roleUserQueryAble = roleUserRelationRepo.GetAll();
+        var roleQueryAble = roleRepo.GetQueryable();
+        var roleUserQueryAble = roleUserRelationRepo.GetQueryable();
         var roleNames = await (from ru in roleUserQueryAble
                                join r in roleQueryAble on ru.RoleId equals r.Id
                                where ru.UserId == id
@@ -271,8 +271,8 @@ public class UserService(IEfRepository<User> userRepo, IEfRepository<Role> roleR
             return problem;
         }
 
-        var roleUserQueryAble = roleUserRelationRepo.GetAll();
-        var rolesQueryAble = roleRepo.GetAll();
+        var roleUserQueryAble = roleUserRelationRepo.GetQueryable();
+        var rolesQueryAble = roleRepo.GetQueryable();
         var roleInfos = await (from ru in roleUserQueryAble
                                join r in rolesQueryAble on ru.RoleId equals r.Id
                                where ru.UserId == user.Id

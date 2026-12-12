@@ -30,15 +30,7 @@ public interface IEfRepository<TEntity> : IEfBaseRepository<TEntity>
     /// </summary>
     Task<int> ExecuteSqlRawAsync(string sql, CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Returns IQueryable{TEntity}.
-    /// </summary>
-    /// <param name="writeDb">Whether to use the read-write database; default false (optional)</param>
-    /// <param name="noTracking">Whether to disable tracking; default false (optional)</param>
-    /// <returns></returns>
-    IQueryable<TEntity> GetAll(bool writeDb = false, bool noTracking = true);
-
-    IQueryable<TrdEntity> GetAll<TrdEntity>(bool writeDb = false, bool noTracking = true) where TrdEntity : EfEntity;
+    IQueryable<TrdEntity> GetQueryable<TrdEntity>(bool writeDb = false, bool noTracking = true) where TrdEntity : EfEntity;
 
     /// <summary>
     /// Queries by condition and returns a single entity.

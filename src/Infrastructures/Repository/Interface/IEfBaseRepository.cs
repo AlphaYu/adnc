@@ -10,34 +10,70 @@ public interface IEfBaseRepository<TEntity> : IRepository<TEntity>
     /// <summary>
     /// Inserts a single entity.
     /// </summary>
+    /// <remarks>
+    /// Calls SaveChangesAsync on the shared context, saving all pending changes, not only this entity.
+    /// An existing explicit transaction is not committed by this method.
+    /// </remarks>
     /// <param name="entity"><see cref="T:TEntity"/></param>
     /// <param name="cancellationToken"><see cref="CancellationToken"/></param>
-    /// <returns></returns>
+    /// <returns>The SaveChangesAsync result for the entire context, not just this entity.</returns>
     Task<int> InsertAsync(TEntity entity, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Inserts a batch of entities.
     /// </summary>
+    /// <remarks>
+    /// Calls SaveChangesAsync on the shared context, saving all pending changes even when the collection is empty.
+    /// An existing explicit transaction is not committed by this method.
+    /// </remarks>
     /// <param name="entities"><see cref="T:TEntity"/></param>
     /// <param name="cancellationToken"><see cref="CancellationToken"/></param>
-    /// <returns></returns>
+    /// <returns>The SaveChangesAsync result for the entire context, not just these entities.</returns>
     Task<int> InsertRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Updates a single entity.
     /// </summary>
+    /// <remarks>
+    /// The entity must be tracked and cannot be Added or Deleted. Calls SaveChangesAsync on the shared
+    /// context, saving all pending changes even if the entity is unchanged. An existing explicit transaction
+    /// is not committed by this method.
+    /// </remarks>
     /// <param name="entity"><see cref="T:TEntity"/></param>
     /// <param name="cancellationToken"><see cref="CancellationToken"/></param>
-    /// <returns></returns>
+    /// <returns>The SaveChangesAsync result for the entire context, not just this entity.</returns>
     Task<int> UpdateAsync(TEntity entity, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Updates a batch of entities.
     /// </summary>
-    /// <param name="entities"></param>
+    /// <remarks>
+    /// Each entity must be tracked and cannot be Added or Deleted. After validation, calls SaveChangesAsync
+    /// on the shared context, saving all pending changes even when the collection is empty. An existing
+    /// explicit transaction is not committed by this method.
+    /// </remarks>
+    /// <param name="entities">Tracked entities to update.</param>
     /// <param name="cancellationToken"><see cref="CancellationToken"/></param>
-    /// <returns></returns>
+    /// <returns>The SaveChangesAsync result for the entire context, not just these entities.</returns>
     Task<int> UpdateRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes an entity and saves all pending changes in the context.
+    /// </summary>
+    /// <remarks>
+    /// Entities implementing ISoftDelete are soft-deleted; other entities are physically deleted.
+    /// An existing explicit transaction is not committed by this method.
+    /// </remarks>
+    Task<int> DeleteAsync(TEntity entity, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes entities and saves all pending changes in the context.
+    /// </summary>
+    /// <remarks>
+    /// Entities implementing ISoftDelete are soft-deleted; other entities are physically deleted.
+    /// An existing explicit transaction is not committed by this method.
+    /// </remarks>
+    Task<int> DeleteRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Checks whether any entity matches the given condition.
@@ -58,11 +94,10 @@ public interface IEfBaseRepository<TEntity> : IRepository<TEntity>
     Task<int> CountAsync(Expression<Func<TEntity, bool>> whereExpression, bool writeDb = false, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Queries by condition and returns IQueryable{TEntity}.
+    /// Returns the queryable source for the entity.
     /// </summary>
-    /// <param name="expression">Query condition</param>
     /// <param name="writeDb">Whether to use the read-write database; default false (optional)</param>
     /// <param name="noTracking">Whether to disable tracking; default false (optional)</param>
     /// <returns></returns>
-    IQueryable<TEntity> Where(Expression<Func<TEntity, bool>> expression, bool writeDb = false, bool noTracking = true);
+    IQueryable<TEntity> GetQueryable(bool writeDb = false, bool noTracking = true);
 }

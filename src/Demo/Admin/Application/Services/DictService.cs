@@ -75,7 +75,7 @@ public class DictService(IEfRepository<Dict> dictRepo, IEfRepository<DictData> d
     {
         await dictRepo.ExecuteDeleteAsync(x => ids.Contains(x.Id));
 
-        var dictCodes = await dictRepo.Where(x => ids.Contains(x.Id)).Select(x => x.Code).ToListAsync();
+        var dictCodes = await dictRepo.GetQueryable().Where(x => ids.Contains(x.Id)).Select(x => x.Code).ToListAsync();
         if (dictCodes.IsNotNullOrEmpty())
         {
             await dictDataRepo.ExecuteDeleteAsync(x => dictCodes.Contains(x.DictCode));

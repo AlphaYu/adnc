@@ -9,7 +9,7 @@ public class EfBasicRepositoryTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Remove_physically_deletes_soft_deletable_entities_and_saves_other_changes(bool range)
+    public async Task Delete_soft_deletes_soft_deletable_entities_and_saves_other_changes(bool range)
     {
         using var scope = RepositorySqliteTestSupport.CreateScope();
         var entity = new SoftDeleteRepoEntity { Id = 1, Name = "soft-deletable" };
@@ -19,40 +19,144 @@ public class EfBasicRepositoryTests
         other.Name = "changed";
         var repository = new EfBasicRepository<SoftDeleteRepoEntity>(scope.Context);
 
-        var rows = range ? await repository.RemoveRangeAsync([entity]) : await repository.RemoveAsync(entity);
+        var rows = range ? await repository.DeleteRangeAsync([entity]) : await repository.DeleteAsync(entity);
 
         Assert.Equal(2, rows);
-        Assert.Equal(EntityState.Detached, scope.Context.Entry(entity).State);
-        Assert.False(await scope.Context.SoftDeleteRepoEntities.IgnoreQueryFilters().AnyAsync(x => x.Id == 1));
+        Assert.Equal(EntityState.Unchanged, scope.Context.Entry(entity).State);
+        Assert.True(await scope.Context.SoftDeleteRepoEntities.IgnoreQueryFilters().AnyAsync(x => x.Id == 1 && x.IsDeleted));
         Assert.Equal("changed", await scope.Context.OtherRepoEntities.AsNoTracking().Where(x => x.Id == 2).Select(x => x.Name).SingleAsync());
     }
 
     [Fact]
-    public async Task RemoveAsync_removes_entity_from_database()
+    public async Task DeleteAsync_removes_entity_from_database()
     {
         using var scope = RepositorySqliteTestSupport.CreateScope();
         RepositorySqliteTestSupport.SeedRepoEntities(scope.Context);
         var entity = await scope.Context.RepoEntities.SingleAsync(x => x.Id == 1);
         var sut = RepositorySqliteTestSupport.CreateEfBasicRepository(scope.Context);
 
-        var rows = await sut.RemoveAsync(entity);
+        var rows = await sut.DeleteAsync(entity);
 
         Assert.Equal(1, rows);
         Assert.False(await scope.Context.RepoEntities.AnyAsync(x => x.Id == 1));
     }
 
     [Fact]
-    public async Task RemoveRangeAsync_removes_entities_from_database()
+    public async Task DeleteRangeAsync_removes_entities_from_database()
     {
         using var scope = RepositorySqliteTestSupport.CreateScope();
         RepositorySqliteTestSupport.SeedRepoEntities(scope.Context);
         var entities = await scope.Context.RepoEntities.Where(x => x.Id <= 2).ToListAsync();
         var sut = RepositorySqliteTestSupport.CreateEfBasicRepository(scope.Context);
 
-        var rows = await sut.RemoveRangeAsync(entities);
+        var rows = await sut.DeleteRangeAsync(entities);
 
         Assert.Equal(2, rows);
         Assert.Equal([3L], await scope.Context.RepoEntities.OrderBy(x => x.Id).Select(x => x.Id).ToListAsync());
+    }
+
+    [Fact]
+    public async Task DeleteAsync_removes_untracked_entity_by_key()
+    {
+        using var scope = RepositorySqliteTestSupport.CreateScope();
+        RepositorySqliteTestSupport.SeedRepoEntities(scope.Context);
+        scope.Context.ChangeTracker.Clear();
+        var sut = RepositorySqliteTestSupport.CreateEfBasicRepository(scope.Context);
+
+        var rows = await sut.DeleteAsync(new RepoEntity { Id = 1 });
+
+        Assert.Equal(1, rows);
+        Assert.False(await scope.Context.RepoEntities.AsNoTracking().AnyAsync(x => x.Id == 1));
+    }
+
+    [Fact]
+    public async Task DeleteRangeAsync_removes_untracked_entities_by_key()
+    {
+        using var scope = RepositorySqliteTestSupport.CreateScope();
+        RepositorySqliteTestSupport.SeedRepoEntities(scope.Context);
+        scope.Context.ChangeTracker.Clear();
+        var sut = RepositorySqliteTestSupport.CreateEfBasicRepository(scope.Context);
+
+        var rows = await sut.DeleteRangeAsync([new RepoEntity { Id = 1 }, new RepoEntity { Id = 2 }]);
+
+        Assert.Equal(2, rows);
+        Assert.Equal([3L], await scope.Context.RepoEntities.AsNoTracking().Select(x => x.Id).ToListAsync());
+    }
+
+    [Fact]
+    public async Task DeleteAsync_soft_deletes_untracked_entity_by_key()
+    {
+        using var scope = RepositorySqliteTestSupport.CreateScope();
+        scope.Context.Add(new SoftDeleteRepoEntity { Id = 1, Name = "soft-deletable" });
+        await scope.Context.SaveChangesAsync();
+        scope.Context.ChangeTracker.Clear();
+        var sut = new EfBasicRepository<SoftDeleteRepoEntity>(scope.Context);
+
+        var rows = await sut.DeleteAsync(new SoftDeleteRepoEntity { Id = 1 });
+
+        Assert.Equal(1, rows);
+        Assert.True(await scope.Context.SoftDeleteRepoEntities.IgnoreQueryFilters().AnyAsync(x => x.Id == 1 && x.IsDeleted));
+    }
+
+    [Fact]
+    public async Task SaveChanges_soft_deletes_entities_removed_directly_from_context()
+    {
+        using var scope = RepositorySqliteTestSupport.CreateScope();
+        var entity = new SoftDeleteRepoEntity { Id = 1, Name = "soft-deletable" };
+        scope.Context.Add(entity);
+        await scope.Context.SaveChangesAsync();
+
+        scope.Context.Remove(entity);
+        await scope.Context.SaveChangesAsync();
+
+        Assert.True(await scope.Context.SoftDeleteRepoEntities.IgnoreQueryFilters().AnyAsync(x => x.Id == 1 && x.IsDeleted));
+    }
+
+    [Fact]
+    public async Task DeleteAsync_soft_delete_with_stale_concurrency_token_throws()
+    {
+        using var scope = RepositorySqliteTestSupport.CreateScope();
+        var entity = new ConcurrencySoftDeleteRepoEntity { Id = 1, Name = "concurrent", RowVersion = [1] };
+        scope.Context.Add(entity);
+        await scope.Context.SaveChangesAsync();
+        scope.Context.ChangeTracker.Clear();
+        var sut = new EfBasicRepository<ConcurrencySoftDeleteRepoEntity>(scope.Context);
+
+        var exception = await Assert.ThrowsAsync<DbUpdateConcurrencyException>(
+            () => sut.DeleteAsync(new ConcurrencySoftDeleteRepoEntity { Id = 1, RowVersion = [0] }));
+
+        Assert.NotNull(exception);
+        scope.Context.ChangeTracker.Clear();
+        var storedEntity = await scope.Context.ConcurrencySoftDeleteRepoEntities.IgnoreQueryFilters().SingleAsync(x => x.Id == 1);
+        Assert.False(storedEntity.IsDeleted);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_with_duplicate_tracked_instance_throws()
+    {
+        using var scope = RepositorySqliteTestSupport.CreateScope();
+        RepositorySqliteTestSupport.SeedRepoEntities(scope.Context);
+        var trackedEntity = await scope.Context.RepoEntities.SingleAsync(x => x.Id == 1);
+        var sut = RepositorySqliteTestSupport.CreateEfBasicRepository(scope.Context);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => sut.DeleteAsync(new RepoEntity { Id = 1 }));
+
+        Assert.Equal(EntityState.Unchanged, scope.Context.Entry(trackedEntity).State);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_with_added_entity_detaches_without_database_delete()
+    {
+        using var scope = RepositorySqliteTestSupport.CreateScope();
+        var entity = new RepoEntity { Id = 99, Name = "not-persisted" };
+        scope.Context.Add(entity);
+        var sut = RepositorySqliteTestSupport.CreateEfBasicRepository(scope.Context);
+
+        var rows = await sut.DeleteAsync(entity);
+
+        Assert.Equal(0, rows);
+        Assert.Equal(EntityState.Detached, scope.Context.Entry(entity).State);
+        Assert.False(await scope.Context.RepoEntities.AsNoTracking().AnyAsync(x => x.Id == 99));
     }
 
     [Fact]

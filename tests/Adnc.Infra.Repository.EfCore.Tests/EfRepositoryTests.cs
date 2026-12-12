@@ -90,28 +90,28 @@ public class EfRepositoryTests
     }
 
     [Fact]
-    public void GetAll_returns_entities_of_current_repository_type()
+    public void GetQueryable_returns_entities_of_current_repository_type()
     {
         using var scope = RepositorySqliteTestSupport.CreateScope();
         RepositorySqliteTestSupport.SeedRepoEntities(scope.Context);
         scope.Context.ChangeTracker.Clear();
         var sut = RepositorySqliteTestSupport.CreateEfRepository<RepoEntity>(scope.Context);
 
-        var entities = sut.GetAll().ToList();
+        var entities = sut.GetQueryable().ToList();
 
         Assert.Equal(3, entities.Count);
         Assert.Empty(scope.Context.ChangeTracker.Entries<RepoEntity>());
     }
 
     [Fact]
-    public void GetAll_of_third_entity_type_returns_requested_set()
+    public void GetQueryable_of_third_entity_type_returns_requested_set()
     {
         using var scope = RepositorySqliteTestSupport.CreateScope();
         RepositorySqliteTestSupport.SeedOtherEntities(scope.Context);
         scope.Context.ChangeTracker.Clear();
         var sut = RepositorySqliteTestSupport.CreateEfRepository<RepoEntity>(scope.Context);
 
-        var entities = sut.GetAll<OtherRepoEntity>().ToList();
+        var entities = sut.GetQueryable<OtherRepoEntity>().ToList();
 
         Assert.Equal(2, entities.Count);
         Assert.All(entities, entity => Assert.StartsWith("other-", entity.Name));

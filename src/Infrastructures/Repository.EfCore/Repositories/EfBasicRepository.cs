@@ -7,18 +7,6 @@ namespace Adnc.Infra.Repository.EfCore.Repositories;
 public class EfBasicRepository<TEntity>(AdncDbContext dbContext) : AbstractEfRepository<TEntity>(dbContext), IEfBasicRepository<TEntity>
         where TEntity : Entity, IEfEntity<long>
 {
-    public virtual async Task<int> RemoveAsync(TEntity entity, CancellationToken cancellationToken = default)
-    {
-        DbContext.Remove(entity);
-        return await DbContext.SaveChangesAsync(cancellationToken);
-    }
-
-    public virtual async Task<int> RemoveRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default)
-    {
-        DbContext.RemoveRange(entities);
-        return await DbContext.SaveChangesAsync(cancellationToken);
-    }
-
     public virtual async Task<TEntity?> GetAsync(long keyValue, Expression<Func<TEntity, dynamic>>? navigationPropertyPath = null, bool writeDb = false, CancellationToken cancellationToken = default)
     {
         var query = GetDbSet(writeDb, false).Where(t => t.Id == keyValue);

@@ -77,6 +77,8 @@ internal class RepositorySqliteDbContext(DbContextOptions options)
 
     public DbSet<AuditedSoftDeleteRepoEntity> AuditedSoftDeleteRepoEntities => Set<AuditedSoftDeleteRepoEntity>();
 
+    public DbSet<ConcurrencySoftDeleteRepoEntity> ConcurrencySoftDeleteRepoEntities => Set<ConcurrencySoftDeleteRepoEntity>();
+
     public DbSet<AuditedRepoEntity> AuditedRepoEntities => Set<AuditedRepoEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -110,6 +112,13 @@ internal class RepositorySqliteDbContext(DbContextOptions options)
         {
             builder.ToTable("AuditedSoftDeleteRepoEntities");
             builder.Property(x => x.Name).IsRequired();
+        });
+
+        modelBuilder.Entity<ConcurrencySoftDeleteRepoEntity>(builder =>
+        {
+            builder.ToTable("ConcurrencySoftDeleteRepoEntities");
+            builder.Property(x => x.Name).IsRequired();
+            builder.Property(x => x.RowVersion).IsConcurrencyToken();
         });
 
         modelBuilder.Entity<AuditedRepoEntity>(builder =>
@@ -163,6 +172,15 @@ public sealed class AuditedSoftDeleteRepoEntity : EfEntity, ISoftDelete, IFullAu
     public long ModifyBy { get; set; }
 
     public DateTime ModifyTime { get; set; }
+}
+
+public sealed class ConcurrencySoftDeleteRepoEntity : EfEntity, ISoftDelete, IConcurrency
+{
+    public string Name { get; set; } = string.Empty;
+
+    public bool IsDeleted { get; set; }
+
+    public byte[] RowVersion { get; set; } = [];
 }
 
 public sealed class AuditedRepoEntity : EfEntity, IFullAuditInfo

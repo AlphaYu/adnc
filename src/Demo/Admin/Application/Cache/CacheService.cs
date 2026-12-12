@@ -112,7 +112,7 @@ public sealed class CacheService(Lazy<ICacheProvider> cacheProvider, Lazy<IServi
         {
             using var scope = ServiceProvider.Value.CreateScope();
             var orgRepo = scope.ServiceProvider.GetRequiredService<IEfRepository<Organization>>();
-            var allOrganizations = await orgRepo.GetAll(writeDb: true).OrderBy(x => x.Ordinal).ToListAsync();
+            var allOrganizations = await orgRepo.GetQueryable(writeDb: true).OrderBy(x => x.Ordinal).ToListAsync();
             return mapper.Value.Map<List<OrganizationDto>>(allOrganizations);
         }, TimeSpan.FromSeconds(GeneralConsts.OneYear));
 
@@ -129,7 +129,7 @@ public sealed class CacheService(Lazy<ICacheProvider> cacheProvider, Lazy<IServi
         {
             using var scope = ServiceProvider.Value.CreateScope();
             var menuRepo = scope.ServiceProvider.GetRequiredService<IEfRepository<Menu>>();
-            var allMenus = await menuRepo.GetAll(writeDb: true).OrderBy(x => x.Ordinal).ToListAsync();
+            var allMenus = await menuRepo.GetQueryable(writeDb: true).OrderBy(x => x.Ordinal).ToListAsync();
             return mapper.Value.Map<List<MenuDto>>(allMenus);
         }, TimeSpan.FromSeconds(GeneralConsts.OneYear));
 
@@ -173,8 +173,8 @@ public sealed class CacheService(Lazy<ICacheProvider> cacheProvider, Lazy<IServi
             var dictRepo = scope.ServiceProvider.GetRequiredService<IEfRepository<Dict>>();
             var dictDataRepo = scope.ServiceProvider.GetRequiredService<IEfRepository<DictData>>();
 
-            var dicts = dictRepo.GetAll();
-            var dictDatas = dictDataRepo.GetAll();
+            var dicts = dictRepo.GetQueryable();
+            var dictDatas = dictDataRepo.GetQueryable();
             var queryList = await (from d in dicts
                                    join dd in dictDatas on d.Code equals dd.DictCode
                                    where dd.Status == true
@@ -210,7 +210,7 @@ public sealed class CacheService(Lazy<ICacheProvider> cacheProvider, Lazy<IServi
         {
             using var scope = ServiceProvider.Value.CreateScope();
             var sysConfigRepo = scope.ServiceProvider.GetRequiredService<IEfRepository<SysConfig>>();
-            var simpleConfigs = await sysConfigRepo.GetAll(writeDb: true).Select(x => new SysConfigSimpleDto { Key = x.Key, Name = x.Name, Value = x.Value }).ToListAsync();
+            var simpleConfigs = await sysConfigRepo.GetQueryable(writeDb: true).Select(x => new SysConfigSimpleDto { Key = x.Key, Name = x.Name, Value = x.Value }).ToListAsync();
             return simpleConfigs;
         }, TimeSpan.FromSeconds(GeneralConsts.OneYear));
 
@@ -223,8 +223,8 @@ public sealed class CacheService(Lazy<ICacheProvider> cacheProvider, Lazy<IServi
         var menuRepo = scope.ServiceProvider.GetRequiredService<IEfRepository<Menu>>();
         var roleMenuRepo = scope.ServiceProvider.GetRequiredService<IEfRepository<RoleMenuRelation>>();
 
-        var menuQueryAble = menuRepo.GetAll();
-        var roleMenuQueryAble = roleMenuRepo.GetAll();
+        var menuQueryAble = menuRepo.GetQueryable();
+        var roleMenuQueryAble = roleMenuRepo.GetQueryable();
 
         var roleCodes = await (from r in roleMenuQueryAble
                                join m in menuQueryAble on r.MenuId equals m.Id

@@ -31,7 +31,7 @@ public class CacheKeyBloomFilter(Lazy<IOptions<CacheOptions>> cacheOptions, Lazy
         //    using var scope = serviceProvider.Value.CreateScope();
         //    var repository = scope.ServiceProvider.GetRequiredService<IEfRepository<User>>();
         //    var ids = await repository
-        //                                            .GetAll()
+        //                                            .GetQueryable()
         //                                            .Select(x => x.Id)
         //                                            .ToListAsync();
         //    if (ids.IsNotNullOrEmpty())

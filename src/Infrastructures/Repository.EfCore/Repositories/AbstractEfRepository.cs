@@ -9,8 +9,8 @@ public abstract class AbstractEfRepository<TEntity>(AdncDbContext dbContext) : I
 {
     protected virtual AdncDbContext DbContext { get; } = dbContext;
 
-    public virtual IQueryable<TEntity> Where(Expression<Func<TEntity, bool>> expression, bool writeDb = false, bool noTracking = true)
-        => GetDbSet(writeDb, noTracking).Where(expression);
+    public virtual IQueryable<TEntity> GetQueryable(bool writeDb = false, bool noTracking = true)
+        => GetDbSet(writeDb, noTracking);
 
     public virtual async Task<int> InsertAsync(TEntity entity, CancellationToken cancellationToken = default)
     {
@@ -26,7 +26,7 @@ public abstract class AbstractEfRepository<TEntity>(AdncDbContext dbContext) : I
 
     public virtual async Task<bool> AnyAsync(Expression<Func<TEntity, bool>> whereExpression, bool writeDb = false, CancellationToken cancellationToken = default)
     {
-        var dbSet = DbContext.Set<TEntity>().AsNoTracking();
+        var dbSet = GetDbSet<TEntity>(writeDb, noTracking: true);
         if (writeDb)
         {
             dbSet = dbSet.TagWith(RepositoryConsts.MAXSCALE_ROUTE_TO_MASTER);
@@ -37,7 +37,7 @@ public abstract class AbstractEfRepository<TEntity>(AdncDbContext dbContext) : I
 
     public virtual async Task<int> CountAsync(Expression<Func<TEntity, bool>> whereExpression, bool writeDb = false, CancellationToken cancellationToken = default)
     {
-        var dbSet = DbContext.Set<TEntity>().AsNoTracking();
+        var dbSet = GetDbSet<TEntity>(writeDb, noTracking: true);
         if (writeDb)
         {
             dbSet = dbSet.TagWith(RepositoryConsts.MAXSCALE_ROUTE_TO_MASTER);
@@ -83,6 +83,18 @@ public abstract class AbstractEfRepository<TEntity>(AdncDbContext dbContext) : I
         }
 
         return UpdateInternalAsync(cancellationToken);
+    }
+
+    public virtual Task<int> DeleteAsync(TEntity entity, CancellationToken cancellationToken = default)
+    {
+        DbContext.Remove(entity);
+        return DbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public virtual async Task<int> DeleteRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default)
+    {
+        DbContext.RemoveRange(entities);
+        return await DbContext.SaveChangesAsync(cancellationToken);
     }
 
     protected virtual IQueryable<TEntity> GetDbSet(bool writeDb, bool noTracking)
