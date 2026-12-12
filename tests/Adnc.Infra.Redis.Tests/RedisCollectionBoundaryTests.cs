@@ -3,6 +3,32 @@ namespace Adnc.Infra.Redis.Tests;
 public sealed class RedisCollectionBoundaryTests(RedisFixture fixture) : RedisTestBase(fixture), IClassFixture<RedisFixture>
 {
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Missing_list_and_set_items_return_default_without_deserializing_null(bool useAsync)
+    {
+        var key = NewKey();
+        if (useAsync)
+        {
+            Assert.Null(await Redis.LIndexAsync<string>(key, 0));
+            Assert.Null(await Redis.LPopAsync<string>(key));
+            Assert.Null(await Redis.RPopAsync<string>(key));
+            Assert.Null(await Redis.SPopAsync<string>(key));
+            Assert.Equal(0, await Redis.LPopAsync<int>(key));
+            Assert.Null(await Redis.LPopAsync<int?>(key));
+        }
+        else
+        {
+            Assert.Null(Redis.LIndex<string>(key, 0));
+            Assert.Null(Redis.LPop<string>(key));
+            Assert.Null(Redis.RPop<string>(key));
+            Assert.Null(Redis.SPop<string>(key));
+            Assert.Equal(0, Redis.LPop<int>(key));
+            Assert.Null(Redis.LPop<int?>(key));
+        }
+    }
+
+    [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, false)]

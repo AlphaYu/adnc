@@ -38,6 +38,22 @@ public sealed class RedisSerializerRegistrationTests
         Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<ISerializer>());
     }
 
+    [Fact]
+    public void Json_serializer_preserves_null_values()
+    {
+        ISerializer serializer = new DefaultJsonSerializer();
+        var encoded = serializer.Serialize<string?>(null);
+        Assert.Null(serializer.Deserialize<string>(encoded));
+        Assert.Null(serializer.Deserialize(encoded, typeof(string)));
+    }
+
+    [Fact]
+    public void Protobuf_object_deserialization_rejects_an_unbacked_segment()
+    {
+        ISerializer serializer = new DefaultProtobufSerializer();
+        Assert.Throws<EndOfStreamException>(() => serializer.DeserializeObject(default));
+    }
+
     private static ServiceProvider CreateProvider(string? serializerName)
     {
         var values = new Dictionary<string, string?>

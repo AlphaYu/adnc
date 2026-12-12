@@ -57,4 +57,14 @@ public partial class DefaultRedisProvider : IRedisProvider
     /// The serializer.
     /// </summary>
     public ISerializer Serializer => _serializer;
+
+    private T? DeserializeItem<T>(RedisValue value)
+    {
+        return value.IsNull ? default : _serializer.Deserialize<T>((byte[]?)value ?? throw new InvalidDataException("A Redis value had no data."));
+    }
+
+    private T? DeserializeCollectionItem<T>(RedisValue value)
+    {
+        return _serializer.Deserialize<T>((byte[]?)value ?? throw new InvalidDataException("A Redis collection contained a null member."));
+    }
 }

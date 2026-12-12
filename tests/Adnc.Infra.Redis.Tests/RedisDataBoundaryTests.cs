@@ -65,6 +65,23 @@ public sealed class RedisDataBoundaryTests(RedisFixture fixture) : RedisTestBase
         Assert.Equal(value, await Redis.SPopAsync<TestValue>(setKey));
     }
 
+    [Fact]
+    public async Task Json_null_members_are_preserved_in_collections()
+    {
+        var listKey = NewKey();
+        var setKey = NewKey();
+        var sortedSetKey = NewKey();
+        await Redis.RPushAsync<string?>(listKey, ["present", null]);
+        await Redis.SAddAsync<string?>(setKey, [null, "present"]);
+        await Database.SortedSetAddAsync(sortedSetKey, System.Text.Encoding.UTF8.GetBytes("null"), 1);
+
+        Assert.Equal(new string?[] { "present", null }, await Redis.LRangeAsync<string>(listKey, 0, -1));
+        var members = await Redis.SMembersAsync<string>(setKey);
+        Assert.Contains("present", members);
+        Assert.Contains(members, value => value is null);
+        Assert.Null(Assert.Single(await Redis.ZRangeAsync<string>(sortedSetKey, 0, -1)));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

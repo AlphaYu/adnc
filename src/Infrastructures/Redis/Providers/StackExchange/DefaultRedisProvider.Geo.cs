@@ -61,7 +61,7 @@ public partial class DefaultRedisProvider : IRedisProvider
         return res;
     }
 
-    public List<string> GeoHash(string cacheKey, List<string> members)
+    public List<string?> GeoHash(string cacheKey, List<string> members)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
         Checker.Argument.ThrowIfNullOrCountLEZero(members, nameof(members));
@@ -76,7 +76,7 @@ public partial class DefaultRedisProvider : IRedisProvider
         return res.ToList();
     }
 
-    public async Task<List<string>> GeoHashAsync(string cacheKey, List<string> members)
+    public async Task<List<string?>> GeoHashAsync(string cacheKey, List<string> members)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
         Checker.Argument.ThrowIfNullOrCountLEZero(members, nameof(members));

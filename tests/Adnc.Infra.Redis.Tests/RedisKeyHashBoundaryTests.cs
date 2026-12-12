@@ -109,6 +109,24 @@ public sealed class RedisKeyHashBoundaryTests(RedisFixture fixture) : RedisTestB
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task Missing_string_and_hash_values_are_null(bool useAsync)
+    {
+        var key = NewKey();
+        if (useAsync)
+        {
+            Assert.Null(await Redis.StringGetAsync(key));
+            Assert.Null(await Redis.HGetAsync(key, "missing"));
+        }
+        else
+        {
+            Assert.Null(Redis.StringGet(key));
+            Assert.Null(Redis.HGet(key, "missing"));
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task Hash_set_without_expiration_creates_a_persistent_hash(bool useAsync)
     {
         var key = NewKey();

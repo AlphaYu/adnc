@@ -57,17 +57,17 @@ public partial class DefaultRedisProvider : IRedisProvider
         return len;
     }
 
-    public List<T> ZRange<T>(string cacheKey, long start, long stop)
+    public List<T?> ZRange<T>(string cacheKey, long start, long stop)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
-        var list = new List<T>();
+        var list = new List<T?>();
 
         var bytes = _redisDb.SortedSetRangeByRank(cacheKey, start, stop);
 
         foreach (var item in bytes)
         {
-            list.Add(_serializer.Deserialize<T>(item));
+            list.Add(DeserializeCollectionItem<T>(item));
         }
 
         return list;
@@ -161,17 +161,17 @@ public partial class DefaultRedisProvider : IRedisProvider
         return len;
     }
 
-    public async Task<List<T>> ZRangeAsync<T>(string cacheKey, long start, long stop)
+    public async Task<List<T?>> ZRangeAsync<T>(string cacheKey, long start, long stop)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
-        var list = new List<T>();
+        var list = new List<T?>();
 
         var bytes = await _redisDb.SortedSetRangeByRankAsync(cacheKey, start, stop);
 
         foreach (var item in bytes)
         {
-            list.Add(_serializer.Deserialize<T>(item));
+            list.Add(DeserializeCollectionItem<T>(item));
         }
 
         return list;

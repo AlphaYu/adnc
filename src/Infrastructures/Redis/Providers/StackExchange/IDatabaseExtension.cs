@@ -98,7 +98,7 @@ public static class DatabaseExtension
                                     end";
         var parameters = new { key = lockKey, value = lockValue };
         var prepared = LuaScript.Prepare(script);
-        var result = (int)redisDb.ScriptEvaluateAsync(prepared, parameters).GetAwaiter().GetResult();
+        var result = (int)redisDb.ScriptEvaluate(prepared, parameters);
         if (result == 1)
         {
             AutoDelayTimers.Instance.CloseTimer(lockValue);
@@ -136,7 +136,9 @@ public static class DatabaseExtension
         private long _lastRenewal = lastRenewal;
         private int _running;
 
-        public void Delay(object? state)
+        public void Delay(object? state) => _ = DelayAsync();
+
+        private async Task DelayAsync()
         {
             if (Interlocked.Exchange(ref _running, 1) != 0)
             {
@@ -166,7 +168,7 @@ public static class DatabaseExtension
                                     return 0";
                 object parameters = new { key, value, milliseconds };
                 var prepared = LuaScript.Prepare(script);
-                var result = redisDb.ScriptEvaluateAsync(prepared, parameters, CommandFlags.None).GetAwaiter().GetResult();
+                var result = await redisDb.ScriptEvaluateAsync(prepared, parameters, CommandFlags.None).ConfigureAwait(false);
                 if ((int)result == 0)
                 {
                     AutoDelayTimers.Instance.CloseTimer(value);

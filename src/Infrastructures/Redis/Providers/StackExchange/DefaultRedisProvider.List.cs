@@ -7,12 +7,12 @@ namespace Adnc.Infra.Redis.Providers.StackExchange;
 /// </summary>
 public partial class DefaultRedisProvider : IRedisProvider
 {
-    public T LIndex<T>(string cacheKey, long index)
+    public T? LIndex<T>(string cacheKey, long index)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
         var bytes = _redisDb.ListGetByIndex(cacheKey, index);
-        return _serializer.Deserialize<T>(bytes);
+        return DeserializeItem<T>(bytes);
     }
 
     public long LLen(string cacheKey)
@@ -22,12 +22,12 @@ public partial class DefaultRedisProvider : IRedisProvider
         return _redisDb.ListLength(cacheKey);
     }
 
-    public T LPop<T>(string cacheKey)
+    public T? LPop<T>(string cacheKey)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
         var bytes = _redisDb.ListLeftPop(cacheKey);
-        return _serializer.Deserialize<T>(bytes);
+        return DeserializeItem<T>(bytes);
     }
 
     public long LPush<T>(string cacheKey, IList<T> cacheValues)
@@ -46,17 +46,17 @@ public partial class DefaultRedisProvider : IRedisProvider
         return len;
     }
 
-    public List<T> LRange<T>(string cacheKey, long start, long stop)
+    public List<T?> LRange<T>(string cacheKey, long start, long stop)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
-        var list = new List<T>();
+        var list = new List<T?>();
 
         var bytes = _redisDb.ListRange(cacheKey, start, stop);
 
         foreach (var item in bytes)
         {
-            list.Add(_serializer.Deserialize<T>(item));
+            list.Add(DeserializeCollectionItem<T>(item));
         }
 
         return list;
@@ -137,20 +137,20 @@ public partial class DefaultRedisProvider : IRedisProvider
         return len;
     }
 
-    public T RPop<T>(string cacheKey)
+    public T? RPop<T>(string cacheKey)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
         var bytes = _redisDb.ListRightPop(cacheKey);
-        return _serializer.Deserialize<T>(bytes);
+        return DeserializeItem<T>(bytes);
     }
 
-    public async Task<T> LIndexAsync<T>(string cacheKey, long index)
+    public async Task<T?> LIndexAsync<T>(string cacheKey, long index)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
         var bytes = await _redisDb.ListGetByIndexAsync(cacheKey, index);
-        return _serializer.Deserialize<T>(bytes);
+        return DeserializeItem<T>(bytes);
     }
 
     public async Task<long> LLenAsync(string cacheKey)
@@ -160,12 +160,12 @@ public partial class DefaultRedisProvider : IRedisProvider
         return await _redisDb.ListLengthAsync(cacheKey);
     }
 
-    public async Task<T> LPopAsync<T>(string cacheKey)
+    public async Task<T?> LPopAsync<T>(string cacheKey)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
         var bytes = await _redisDb.ListLeftPopAsync(cacheKey);
-        return _serializer.Deserialize<T>(bytes);
+        return DeserializeItem<T>(bytes);
     }
 
     public async Task<long> LPushAsync<T>(string cacheKey, IList<T> cacheValues)
@@ -184,17 +184,17 @@ public partial class DefaultRedisProvider : IRedisProvider
         return len;
     }
 
-    public async Task<List<T>> LRangeAsync<T>(string cacheKey, long start, long stop)
+    public async Task<List<T?>> LRangeAsync<T>(string cacheKey, long start, long stop)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
-        var list = new List<T>();
+        var list = new List<T?>();
 
         var bytes = await _redisDb.ListRangeAsync(cacheKey, start, stop);
 
         foreach (var item in bytes)
         {
-            list.Add(_serializer.Deserialize<T>(item));
+            list.Add(DeserializeCollectionItem<T>(item));
         }
 
         return list;
@@ -275,11 +275,11 @@ public partial class DefaultRedisProvider : IRedisProvider
         return len;
     }
 
-    public async Task<T> RPopAsync<T>(string cacheKey)
+    public async Task<T?> RPopAsync<T>(string cacheKey)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
         var bytes = await _redisDb.ListRightPopAsync(cacheKey);
-        return _serializer.Deserialize<T>(bytes);
+        return DeserializeItem<T>(bytes);
     }
 }

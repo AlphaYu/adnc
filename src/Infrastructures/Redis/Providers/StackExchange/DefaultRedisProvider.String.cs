@@ -77,7 +77,7 @@ public partial class DefaultRedisProvider : Adnc.Infra.Redis.IRedisProvider
         return flag;
     }
 
-    public string StringGet(string cacheKey)
+    public string? StringGet(string cacheKey)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
@@ -85,7 +85,7 @@ public partial class DefaultRedisProvider : Adnc.Infra.Redis.IRedisProvider
         return val;
     }
 
-    public async Task<string> StringGetAsync(string cacheKey)
+    public async Task<string?> StringGetAsync(string cacheKey)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
@@ -130,7 +130,7 @@ public partial class DefaultRedisProvider : Adnc.Infra.Redis.IRedisProvider
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
         var res = _redisDb.StringGetRange(cacheKey, start, end);
-        return res;
+        return (string?)res ?? throw new InvalidDataException("A Redis string range returned null.");
     }
 
     public async Task<string> StringGetRangeAsync(string cacheKey, long start, long end)
@@ -138,6 +138,6 @@ public partial class DefaultRedisProvider : Adnc.Infra.Redis.IRedisProvider
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
         var res = await _redisDb.StringGetRangeAsync(cacheKey, start, end);
-        return res;
+        return (string?)res ?? throw new InvalidDataException("A Redis string range returned null.");
     }
 }

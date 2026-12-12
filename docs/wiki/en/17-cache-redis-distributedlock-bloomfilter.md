@@ -161,6 +161,8 @@ public class xxxAppService
 # IRedisProvider
 This interface is implemented based on StackExchange.Redis by default, and this interface provides operation methods for all data types of Redis. IRedisProvidert provides too many methods, so I won’t put all the code here. Post a few methods of bloom interceptor.
 
+`StringGet`, `HGet`, and `HMGet` return `null` for missing values; `GeoHash` preserves a `null` for each missing member. Single-item list and set reads return `default(T)` when no item exists: `null` for reference types and the default for non-nullable value types. Use a nullable value type such as `LPop<int?>` when the distinction matters. JSON `null` collection members remain `null`.
+
 > Upgrade note: `ZIncrBy` and `ZIncrByAsync` now serialize members consistently with `ZAdd`. Raw string members previously written by increment operations are not migrated automatically; review and migrate affected sorted sets before use.
 
 ```csharp

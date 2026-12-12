@@ -52,4 +52,16 @@ public sealed class RedisGeoHyperLogLogTests(RedisFixture fixture) : RedisTestBa
         Assert.InRange(Redis.GeoDist(key, "Palermo", "Catania", unit)!.Value, minimum, maximum);
         Assert.InRange((await Redis.GeoDistAsync(key, "Palermo", "Catania", unit))!.Value, minimum, maximum);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Geo_hash_preserves_missing_members(bool useAsync)
+    {
+        var key = NewKey();
+        await Redis.GeoAddAsync(key, [(13.361389, 38.115556, "Palermo")]);
+        var hashes = useAsync ? await Redis.GeoHashAsync(key, ["Palermo", "missing"]) : Redis.GeoHash(key, ["Palermo", "missing"]);
+        Assert.NotNull(hashes[0]);
+        Assert.Null(hashes[1]);
+    }
 }

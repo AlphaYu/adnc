@@ -72,7 +72,7 @@ public partial class DefaultRedisProvider : IRedisProvider
         }
     }
 
-    public string HGet(string cacheKey, string field)
+    public string? HGet(string cacheKey, string field)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
         ArgumentNullException.ThrowIfNullOrWhiteSpace(field, nameof(field));
@@ -91,9 +91,11 @@ public partial class DefaultRedisProvider : IRedisProvider
 
         foreach (var item in vals)
         {
-            if (!dict.ContainsKey(item.Name))
+            var name = (string?)item.Name ?? throw new InvalidDataException("A Redis hash field was null.");
+            var value = (string?)item.Value ?? throw new InvalidDataException("A Redis hash value was null.");
+            if (!dict.ContainsKey(name))
             {
-                dict.Add(item.Name, item.Value);
+                dict.Add(name, value);
             }
         }
 
@@ -130,12 +132,12 @@ public partial class DefaultRedisProvider : IRedisProvider
         return _redisDb.HashValues(cacheKey).Select(x => x.ToString()).ToList();
     }
 
-    public Dictionary<string, string> HMGet(string cacheKey, IList<string> fields)
+    public Dictionary<string, string?> HMGet(string cacheKey, IList<string> fields)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
         Checker.Argument.ThrowIfNullOrCountLEZero(fields, nameof(fields));
 
-        var dict = new Dictionary<string, string>();
+        var dict = new Dictionary<string, string?>();
 
         var list = _redisDb.HashGet(cacheKey, fields.Select(x => (RedisValue)x).ToArray());
 
@@ -212,7 +214,7 @@ public partial class DefaultRedisProvider : IRedisProvider
         }
     }
 
-    public async Task<string> HGetAsync(string cacheKey, string field)
+    public async Task<string?> HGetAsync(string cacheKey, string field)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
         ArgumentNullException.ThrowIfNullOrWhiteSpace(field, nameof(field));
@@ -231,9 +233,11 @@ public partial class DefaultRedisProvider : IRedisProvider
 
         foreach (var item in vals)
         {
-            if (!dict.ContainsKey(item.Name))
+            var name = (string?)item.Name ?? throw new InvalidDataException("A Redis hash field was null.");
+            var value = (string?)item.Value ?? throw new InvalidDataException("A Redis hash value was null.");
+            if (!dict.ContainsKey(name))
             {
-                dict.Add(item.Name, item.Value);
+                dict.Add(name, value);
             }
         }
 
@@ -270,12 +274,12 @@ public partial class DefaultRedisProvider : IRedisProvider
         return (await _redisDb.HashValuesAsync(cacheKey)).Select(x => x.ToString()).ToList();
     }
 
-    public async Task<Dictionary<string, string>> HMGetAsync(string cacheKey, IList<string> fields)
+    public async Task<Dictionary<string, string?>> HMGetAsync(string cacheKey, IList<string> fields)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
         Checker.Argument.ThrowIfNullOrCountLEZero(fields, nameof(fields));
 
-        var dict = new Dictionary<string, string>();
+        var dict = new Dictionary<string, string?>();
 
         var res = await _redisDb.HashGetAsync(cacheKey, fields.Select(x => (RedisValue)x).ToArray());
 

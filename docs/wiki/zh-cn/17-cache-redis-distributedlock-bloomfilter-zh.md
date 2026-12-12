@@ -155,6 +155,8 @@ public class xxxAppService
 ## IRedisProvider 
 默认基于StackExchange.Redis实现了该接口，该接口提供Redis所有数据类型的操作方法。IRedisProvidert提供的方法太多了，这里就不放全部代码了。贴下布隆拦截器的几个方法。
 
+`StringGet`、`HGet` 和 `HMGet` 对不存在的值返回 `null`；`GeoHash` 对不存在的成员保留对应的 `null`。列表和集合的单项读取在没有元素时返回 `default(T)`：引用类型为 `null`，非可空值类型为其默认值；需要区分时可使用可空值类型，例如 `LPop<int?>`。集合中的 JSON `null` 会保留为 `null`。
+
 > 升级注意：`ZIncrBy` 和 `ZIncrByAsync` 现在使用与 `ZAdd` 一致的成员序列化方式。以前由递增操作写入的原始字符串成员不会自动迁移，使用前需核对并迁移相关有序集合数据。
 
 ```csharp
