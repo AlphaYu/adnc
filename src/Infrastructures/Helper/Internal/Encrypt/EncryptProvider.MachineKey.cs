@@ -44,16 +44,6 @@ public partial class EncryptProivder
     private static string CreateMachineKey(int length)
     {
 
-        var random = new byte[length / 2];
-
-        var rng = RandomNumberGenerator.Create();
-        rng.GetBytes(random);
-
-        var machineKey = new StringBuilder(length);
-        for (var i = 0; i < random.Length; i++)
-        {
-            machineKey.Append(string.Format("{0:X2}", random[i]));
-        }
-        return machineKey.ToString();
+        return Convert.ToHexString(RandomNumberGenerator.GetBytes((length + 1) / 2))[..length];
     }
 }

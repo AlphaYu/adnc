@@ -10,7 +10,7 @@ public partial class EncryptProivder
     /// <returns></returns>
     public string CreateDesKey()
     {
-        return RandomInstance.Next(24, false);
+        return CreateRandomString(24);
     }
 
     /// <summary>
@@ -19,7 +19,7 @@ public partial class EncryptProivder
     /// <returns></returns>
     public string CreateDesIv()
     {
-        return RandomInstance.Next(8, false);
+        return CreateRandomString(8);
     }
 
     /// <summary>
@@ -32,7 +32,6 @@ public partial class EncryptProivder
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(data, nameof(data));
         ArgumentNullException.ThrowIfNullOrWhiteSpace(key, nameof(key));
-        Checker.Argument.ThrowIfNotEqualLength(key.Length, 24, nameof(key));
 
         var plainBytes = Encoding.UTF8.GetBytes(data);
         var encryptBytes = DESEncrypt(plainBytes, key, CipherMode.ECB);
@@ -54,7 +53,6 @@ public partial class EncryptProivder
     {
         Checker.Argument.ThrowIfNullOrCountLEZero(data, nameof(data));
         ArgumentNullException.ThrowIfNullOrWhiteSpace(key, nameof(key));
-        Checker.Argument.ThrowIfNotEqualLength(key.Length, 24, nameof(key));
 
         return DESEncrypt(data, key, CipherMode.ECB);
     }
@@ -70,9 +68,7 @@ public partial class EncryptProivder
     {
         Checker.Argument.ThrowIfNullOrCountLEZero(data, nameof(data));
         ArgumentNullException.ThrowIfNullOrWhiteSpace(key, nameof(key));
-        Checker.Argument.ThrowIfNotEqualLength(key.Length, 24, nameof(key));
         ArgumentNullException.ThrowIfNullOrWhiteSpace(vector, nameof(vector));
-        Checker.Argument.ThrowIfNotEqualLength(vector.Length, 8, nameof(vector));
 
         return DESEncrypt(data, key, CipherMode.CBC, vector);
     }
@@ -90,13 +86,11 @@ public partial class EncryptProivder
     {
         Checker.Argument.ThrowIfNullOrCountLEZero(data, nameof(data));
         ArgumentNullException.ThrowIfNullOrWhiteSpace(key, nameof(key));
-        Checker.Argument.ThrowIfNotEqualLength(key.Length, 24, nameof(key));
 
         using var Memory = new MemoryStream();
         using var des = TripleDES.Create();
         var plainBytes = data;
-        var bKey = new byte[24];
-        Array.Copy(Encoding.UTF8.GetBytes(key.PadRight(bKey.Length)), bKey, bKey.Length);
+        var bKey = GetUtf8Bytes(key, 24, nameof(key));
 
         des.Mode = cipherMode;
         des.Padding = paddingMode;
@@ -104,8 +98,7 @@ public partial class EncryptProivder
 
         if (cipherMode == CipherMode.CBC)
         {
-            var bVector = new byte[8];
-            Array.Copy(Encoding.UTF8.GetBytes(vector.PadRight(bVector.Length)), bVector, bVector.Length);
+            var bVector = GetUtf8Bytes(vector, 8, nameof(vector));
             des.IV = bVector;
         }
 
@@ -132,7 +125,6 @@ public partial class EncryptProivder
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(data, nameof(data));
         ArgumentNullException.ThrowIfNullOrWhiteSpace(key, nameof(key));
-        Checker.Argument.ThrowIfNotEqualLength(key.Length, 24, nameof(key));
 
         var encryptedBytes = Convert.FromBase64String(data);
         var bytes = DESDecrypt(encryptedBytes, key, CipherMode.ECB);
@@ -154,7 +146,6 @@ public partial class EncryptProivder
     {
         Checker.Argument.ThrowIfNullOrCountLEZero(data, nameof(data));
         ArgumentNullException.ThrowIfNullOrWhiteSpace(key, nameof(key));
-        Checker.Argument.ThrowIfNotEqualLength(key.Length, 24, nameof(key));
 
         return DESDecrypt(data, key, CipherMode.ECB);
     }
@@ -170,9 +161,7 @@ public partial class EncryptProivder
     {
         Checker.Argument.ThrowIfNullOrCountLEZero(data, nameof(data));
         ArgumentNullException.ThrowIfNullOrWhiteSpace(key, nameof(key));
-        Checker.Argument.ThrowIfNotEqualLength(key.Length, 24, nameof(key));
         ArgumentNullException.ThrowIfNullOrWhiteSpace(vector, nameof(vector));
-        Checker.Argument.ThrowIfNotEqualLength(vector.Length, 8, nameof(vector));
 
         return DESDecrypt(data, key, CipherMode.CBC, vector);
     }
@@ -190,11 +179,9 @@ public partial class EncryptProivder
     {
         Checker.Argument.ThrowIfNullOrCountLEZero(data, nameof(data));
         ArgumentNullException.ThrowIfNullOrWhiteSpace(key, nameof(key));
-        Checker.Argument.ThrowIfNotEqualLength(key.Length, 24, nameof(key));
 
         var encryptedBytes = data;
-        var bKey = new byte[24];
-        Array.Copy(Encoding.UTF8.GetBytes(key.PadRight(bKey.Length)), bKey, bKey.Length);
+        var bKey = GetUtf8Bytes(key, 24, nameof(key));
 
         using var Memory = new MemoryStream(encryptedBytes);
         using var des = TripleDES.Create();
@@ -204,23 +191,13 @@ public partial class EncryptProivder
 
         if (cipherMode == CipherMode.CBC)
         {
-            var bVector = new byte[8];
-            Array.Copy(Encoding.UTF8.GetBytes(vector.PadRight(bVector.Length)), bVector, bVector.Length);
+            var bVector = GetUtf8Bytes(vector, 8, nameof(vector));
             des.IV = bVector;
         }
 
         using var cryptoStream = new CryptoStream(Memory, des.CreateDecryptor(), CryptoStreamMode.Read);
-        try
-        {
-            var tmp = new byte[encryptedBytes.Length];
-            var len = cryptoStream.Read(tmp, 0, encryptedBytes.Length);
-            var ret = new byte[len];
-            Array.Copy(tmp, 0, ret, 0, len);
-            return ret;
-        }
-        catch (Exception)
-        {
-            throw;
-        }
+        using var plaintext = new MemoryStream();
+        cryptoStream.CopyTo(plaintext);
+        return plaintext.ToArray();
     }
 }
