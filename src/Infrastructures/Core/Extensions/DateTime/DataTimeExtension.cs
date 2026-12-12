@@ -39,8 +39,7 @@ public static class DataTimeExtension
     /// <returns>The week number</returns>
     public static int WeekOfYear(this in DateTime value)
     {
-        var gc = new GregorianCalendar();
-        return gc.GetWeekOfYear(value, CalendarWeekRule.FirstFourDayWeek, DayOfWeek.Monday);
+        return ISOWeek.GetWeekOfYear(value);
     }
 
     /// <summary>

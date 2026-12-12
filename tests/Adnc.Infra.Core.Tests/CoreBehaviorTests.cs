@@ -1,14 +1,174 @@
 using Adnc.Infra.Core.Guard;
 using Adnc.Infra.Core.DependencyInjection;
+using Adnc.Infra.Core.Json;
+using System.Globalization;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.Caching;
+using System.Text.Json;
 using System.Xml;
 
 namespace Adnc.Infra.Core.Tests;
 
 public sealed class CoreBehaviorTests
 {
+    [Fact]
+    public void Default_json_options_preserve_custom_date_format_for_nullable_and_non_nullable_values()
+    {
+        using var culture = new InvariantCultureScope();
+        var options = SystemTextJson.GetAdncDefaultOptions();
+        var date = new DateTime(2024, 7, 8, 13, 14, 15, 123, DateTimeKind.Utc);
+        var value = new DateModel { Required = date, Optional = date };
+
+        var json = JsonSerializer.Serialize(value, options);
+        var result = JsonSerializer.Deserialize<DateModel>(json, options)!;
+
+        Assert.Equal("""{"required":"2024-07-08 13:14:15","optional":"2024-07-08 13:14:15"}""", json);
+        Assert.Equal(new DateTime(2024, 7, 8, 13, 14, 15), result.Required);
+        Assert.Equal(result.Required, result.Optional);
+    }
+
+    [Fact]
+    public void Default_json_options_handle_nullable_and_invalid_dates()
+    {
+        using var culture = new InvariantCultureScope();
+        var options = SystemTextJson.GetAdncDefaultOptions();
+
+        Assert.Equal("null", JsonSerializer.Serialize<DateTime?>(null, options));
+        Assert.Null(JsonSerializer.Deserialize<DateTime?>("null", options));
+        Assert.Null(JsonSerializer.Deserialize<DateTime?>("\"invalid date\"", options));
+        Assert.Throws<FormatException>(() => JsonSerializer.Deserialize<DateTime>("\"invalid date\"", options));
+    }
+
+    [Fact]
+    public void Default_json_options_accept_comments_and_case_insensitive_properties()
+    {
+        using var culture = new InvariantCultureScope();
+        var result = JsonSerializer.Deserialize<DateModel>(
+            """{"REQUIRED": /* date */ "2024-07-08 13:14:15"}""",
+            SystemTextJson.GetAdncDefaultOptions());
+
+        Assert.NotNull(result);
+        Assert.Equal(new DateTime(2024, 7, 8, 13, 14, 15), result.Required);
+    }
+
+    [Fact]
+    public void Week_boundaries_cross_years_and_reject_invalid_week_numbers()
+    {
+        DateTime.UnixEpoch.GetWeekTime(2020, 53, out var start, out var end);
+        DateTime.UnixEpoch.GetWeekWorkTime(2020, 53, out var workStart, out var workEnd);
+
+        Assert.Equal(new DateTime(2020, 12, 28), start);
+        Assert.Equal(new DateTime(2021, 1, 3), end);
+        Assert.Equal(start, workStart);
+        Assert.Equal(new DateTime(2021, 1, 1), workEnd);
+        Assert.Equal(53, new DateTime(2021, 1, 1).WeekOfYear());
+        Assert.Throws<ArgumentOutOfRangeException>(() => DateTime.UnixEpoch.GetWeekTime(2020, 0, out _, out _));
+        Assert.Throws<ArgumentOutOfRangeException>(() => DateTime.UnixEpoch.GetWeekTime(2021, 53, out _, out _));
+    }
+
+    [Theory]
+    [InlineData(2024, 12, 30, 1)]
+    [InlineData(2018, 12, 31, 1)]
+    [InlineData(2021, 1, 1, 53)]
+    [InlineData(2021, 1, 4, 1)]
+    [InlineData(2020, 12, 31, 53)]
+    public void Week_number_uses_iso_week_across_year_boundaries(int year, int month, int day, int expected)
+    {
+        Assert.Equal(expected, new DateTime(year, month, day).WeekOfYear());
+    }
+
+    [Fact]
+    public void Unix_timestamps_handle_epoch_and_dates_before_epoch()
+    {
+        var epoch = DateTime.UnixEpoch;
+        var before = epoch.AddSeconds(-1);
+
+        Assert.Equal(0, epoch.GetTotalSeconds());
+        Assert.Equal(0, epoch.GetTotalMilliseconds());
+        Assert.Equal(-1, before.GetTotalSeconds());
+        Assert.Equal(-1_000, before.GetTotalMilliseconds());
+        Assert.Equal(-1_000_000, before.GetTotalMicroseconds());
+        Assert.Equal(-1_000_000_000, before.GetTotalNanoseconds());
+    }
+
+    [Fact]
+    public void Conditional_expression_combiners_preserve_predicates_and_short_circuit()
+    {
+        Expression<Func<Left, bool>> enabled = value => value.Enabled;
+        Expression<Func<Left, bool>> checkName = value => value.Name!.StartsWith("A");
+        var disabled = new Left();
+        var active = new Left { Enabled = true, Name = "Alpha" };
+
+        Assert.True(enabled.OrIf(false, checkName).Compile()(active));
+        Assert.False(enabled.AndIf(true, checkName).Compile()(disabled));
+        Assert.True(enabled.OrIf(true, checkName).Compile()(new Left { Enabled = true }));
+        Assert.True(enabled.OrIf(true, checkName).Compile()(active));
+        Assert.True(enabled.AndIf(true, checkName).Compile()(active));
+        Assert.Same(enabled, enabled.AndIf(false, checkName));
+    }
+
+    [Fact]
+    public void Member_expressions_handle_boxing_and_reject_non_member_expressions()
+    {
+        Expression<Func<SetterModel, object>> boxed = model => model.Age;
+        Expression<Func<SetterModel, int>> calculation = model => model.Age + 1;
+
+        Assert.Equal(nameof(SetterModel.Age), boxed.GetProperty()!.Name);
+        Assert.Equal(nameof(SetterModel.Age), boxed.GetMemberName());
+        Assert.Throws<ArgumentException>(() => calculation.GetMemberInfo());
+    }
+
+    [Fact]
+    public void Reflection_accessors_modify_boxed_struct_properties()
+    {
+        object boxed = new ValueModel { Age = 10 };
+        var property = typeof(ValueModel).GetProperty(nameof(ValueModel.Age))!;
+
+        property.GetValueSetter()(boxed, 42);
+
+        Assert.Equal(42, property.GetValueGetter()(boxed));
+        Assert.Equal(42, ((ValueModel)boxed).Age);
+    }
+
+    [Fact]
+    public async Task ForEachAsync_propagates_callback_failures()
+    {
+        var values = new[] { 1, 2 };
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            values.ForEachAsync(async value =>
+            {
+                await Task.Yield();
+                if (value == 2)
+                {
+                    throw new InvalidOperationException("callback failed");
+                }
+            }));
+
+        Assert.Equal("callback failed", exception.Message);
+    }
+
+    [Fact]
+    public void Argument_guards_accept_inclusive_date_and_integer_boundaries()
+    {
+        var min = new DateTime(1900, 1, 1);
+        var max = new DateTime(9999, 12, 31, 23, 59, 59, 999);
+
+        Checker.Argument.ThrowIfInvalidDate(min, "date");
+        Checker.Argument.ThrowIfInvalidDate(max, "date");
+        Checker.Argument.ThrowIfOutOfRange(1, 1, 3, "value");
+        Checker.Argument.ThrowIfOutOfRange(3, 1, 3, "value");
+        Assert.Equal("date", Assert.Throws<ArgumentOutOfRangeException>(() =>
+            Checker.Argument.ThrowIfInvalidDate(min.AddTicks(-1), "date")).ParamName);
+        Assert.Equal("date", Assert.Throws<ArgumentOutOfRangeException>(() =>
+            Checker.Argument.ThrowIfInvalidDate(max.AddTicks(1), "date")).ParamName);
+        Assert.Equal("value", Assert.Throws<ArgumentOutOfRangeException>(() =>
+            Checker.Argument.ThrowIfOutOfRange(0, 1, 3, "value")).ParamName);
+        Assert.Equal("value", Assert.Throws<ArgumentOutOfRangeException>(() =>
+            Checker.Argument.ThrowIfOutOfRange(4, 1, 3, "value")).ParamName);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -274,6 +434,8 @@ public sealed class CoreBehaviorTests
     private sealed class Left
     {
         public bool Enabled { get; init; }
+
+        public string? Name { get; init; }
     }
 
     private sealed class Right
@@ -286,6 +448,27 @@ public sealed class CoreBehaviorTests
         public string Name { get; set; } = string.Empty;
 
         public int Age { get; set; }
+    }
+
+    private sealed class DateModel
+    {
+        public DateTime Required { get; init; }
+
+        public DateTime? Optional { get; init; }
+    }
+
+    private struct ValueModel
+    {
+        public int Age { get; set; }
+    }
+
+    private sealed class InvariantCultureScope : IDisposable
+    {
+        private readonly CultureInfo _previous = CultureInfo.CurrentCulture;
+
+        public InvariantCultureScope() => CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+
+        public void Dispose() => CultureInfo.CurrentCulture = _previous;
     }
 
     private class PropertyModel
