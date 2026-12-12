@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 
 namespace System;
@@ -69,10 +68,10 @@ public static class DataTimeExtension
     /// <param name="dtWeekEnd">The end date of the week</param>
     public static void GetWeekTime(this DateTime _, int nYear, int nNumWeek, out DateTime dtWeekStart, out DateTime dtWeekEnd)
     {
-        var dt = new DateTime(nYear, 1, 1);
-        dt += new TimeSpan((nNumWeek - 1) * 7, 0, 0, 0);
-        dtWeekStart = dt.AddDays(-(int)dt.DayOfWeek + (int)DayOfWeek.Monday);
-        dtWeekEnd = dt.AddDays((int)DayOfWeek.Saturday - (int)dt.DayOfWeek + 1);
+        var dateInWeek = new DateTime(nYear, 1, 1).AddDays((nNumWeek - 1) * 7);
+        var daysSinceMonday = ((int)dateInWeek.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7;
+        dtWeekStart = dateInWeek.AddDays(-daysSinceMonday);
+        dtWeekEnd = dtWeekStart.AddDays(6);
     }
 
     /// <summary>
@@ -85,10 +84,8 @@ public static class DataTimeExtension
     /// <param name="dtWeekEnd">The end date of the week</param>
     public static void GetWeekWorkTime(this DateTime _, int nYear, int nNumWeek, out DateTime dtWeekStart, out DateTime dtWeekEnd)
     {
-        var dt = new DateTime(nYear, 1, 1);
-        dt += new TimeSpan((nNumWeek - 1) * 7, 0, 0, 0);
-        dtWeekStart = dt.AddDays(-(int)dt.DayOfWeek + (int)DayOfWeek.Monday);
-        dtWeekEnd = dt.AddDays((int)DayOfWeek.Saturday - (int)dt.DayOfWeek + 1).AddDays(-2);
+        GetWeekTime(_, nYear, nNumWeek, out dtWeekStart, out var weekEnd);
+        dtWeekEnd = weekEnd.AddDays(-2);
     }
 
     /// <summary>
@@ -120,35 +117,40 @@ public static class DataTimeExtension
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>
-    public static long GetTotalMicroseconds(this in DateTime value) => new DateTimeOffset(value).Ticks / 10;
+    public static long GetTotalMicroseconds(this in DateTime value) =>
+        (new DateTimeOffset(value).Ticks - DateTimeOffset.UnixEpoch.Ticks) / TimeSpan.TicksPerMicrosecond;
 
     /// <summary>
     /// Gets the nanosecond timestamp relative to 1970-01-01 00:00:00 (Unix epoch).
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>
-    public static long GetTotalNanoseconds(this in DateTime value) => new DateTimeOffset(value).Ticks * 100 + Stopwatch.GetTimestamp() % 100;
+    public static long GetTotalNanoseconds(this in DateTime value) =>
+        (new DateTimeOffset(value).Ticks - DateTimeOffset.UnixEpoch.Ticks) * 100;
 
     /// <summary>
     /// Gets the number of minutes that have passed since 1970-01-01 00:00:00 (Unix epoch).
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>
-    public static double GetTotalMinutes(this in DateTime value) => new DateTimeOffset(value).Offset.TotalMinutes;
+    public static double GetTotalMinutes(this in DateTime value) =>
+        (new DateTimeOffset(value) - DateTimeOffset.UnixEpoch).TotalMinutes;
 
     /// <summary>
     /// Gets the number of hours that have passed since 1970-01-01 00:00:00 (Unix epoch).
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>
-    public static double GetTotalHours(this in DateTime value) => new DateTimeOffset(value).Offset.TotalHours;
+    public static double GetTotalHours(this in DateTime value) =>
+        (new DateTimeOffset(value) - DateTimeOffset.UnixEpoch).TotalHours;
 
     /// <summary>
     /// Gets the number of days that have passed since 1970-01-01 00:00:00 (Unix epoch).
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>
-    public static double GetTotalDays(this in DateTime value) => new DateTimeOffset(value).Offset.TotalDays;
+    public static double GetTotalDays(this in DateTime value) =>
+        (new DateTimeOffset(value) - DateTimeOffset.UnixEpoch).TotalDays;
 
     /// <summary>
     /// Returns the number of days in the current year.
@@ -617,4 +619,3 @@ public enum RangeMode
     /// </summary>
     CloseOpen
 }
-

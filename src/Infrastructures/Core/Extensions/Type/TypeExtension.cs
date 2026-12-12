@@ -128,7 +128,7 @@ public static class TypeExtension
                 return (x, y) => { };
             }
 
-            var method = prop.GetGetMethod();
+            var method = prop.GetSetMethod();
             if (method is null)
             {
                 return (x, y) => { };

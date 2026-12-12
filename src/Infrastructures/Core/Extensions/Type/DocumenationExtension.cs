@@ -8,8 +8,6 @@ namespace System.Reflection;
 /// </summary>
 public static class DocumenationExtension
 {
-    private static readonly DateTimeOffset _absoluteExpiration = DateTimeOffset.UtcNow.AddMinutes(3);
-
     /// <summary>
     /// Provides the documentation comments for a specific type
     /// </summary>
@@ -168,13 +166,13 @@ public static class DocumenationExtension
             else
             {
                 var xmlDoc = XmlFromAssemblyNonCached(assembly);
-                MemoryCache.Default.Set(cacheKey, xmlDoc, _absoluteExpiration);
+                MemoryCache.Default.Set(cacheKey, xmlDoc, DateTimeOffset.UtcNow.AddMinutes(3));
                 return xmlDoc;
             }
         }
         catch (Exception exception)
         {
-            MemoryCache.Default.Set(failCahceKey, exception.Message, _absoluteExpiration);
+            MemoryCache.Default.Set(failCahceKey, exception.Message, DateTimeOffset.UtcNow.AddMinutes(3));
             return default;
         }
     }

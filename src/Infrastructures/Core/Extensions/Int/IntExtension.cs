@@ -29,7 +29,12 @@ public static class IntExtension
     /// <returns>true if prime, false if not.</returns>
     public static bool IsPrime(this int value)
     {
-        if (value == 1 || value == 2)
+        if (value < 2)
+        {
+            return false;
+        }
+
+        if (value == 2)
         {
             return true;
         }

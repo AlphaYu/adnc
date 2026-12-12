@@ -20,14 +20,13 @@ public static class IEnumerableExtensions
     }
 
     /// <summary>
-    /// Traverse an IEnumerable asynchronously and perform an action on each element.
+    /// Traverses an enumerable and awaits all asynchronous callbacks.
     /// </summary>
-    /// <param name="source"></param>
-    /// <param name="action">The callback method.</param>
-    /// <typeparam name="T"></typeparam>
-    public static async Task ForEachAsync<T>(this IEnumerable<T> source, Action<T> action)
+    public static Task ForEachAsync<T>(this IEnumerable<T> source, Func<T, Task> action)
     {
-        await Task.Run(() => Parallel.ForEach(source, action));
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(action);
+        return Task.WhenAll(source.Select(action));
     }
 
     /// <summary>

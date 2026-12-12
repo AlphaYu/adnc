@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace System;
@@ -67,7 +67,8 @@ public static class RandomExtension
     /// <returns>A random number</returns>
     public static int StrictNext(this Random _, int seed = int.MaxValue)
     {
-        return new Random((int)Stopwatch.GetTimestamp()).Next(seed);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(seed);
+        return RandomNumberGenerator.GetInt32(seed);
     }
 
     /// <summary>

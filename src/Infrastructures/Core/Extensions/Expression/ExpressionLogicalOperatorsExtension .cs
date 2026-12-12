@@ -42,10 +42,10 @@ public static class ExpressionLogicalOperatorsExtension
     {
         var parameter = Expression.Parameter(typeof(T1));
         var parameter2 = Expression.Parameter(typeof(T2));
-        var leftVisitor = new ReplaceExpressionVisitor(firstExpr.Parameters[0], parameter);
-        var left = leftVisitor.Visit(firstExpr.Body);
-        var rightVisitor = new ReplaceExpressionVisitor(secondExpr.Parameters[0], parameter);
-        var right = rightVisitor.Visit(secondExpr.Body);
+        var left = new ReplaceExpressionVisitor(firstExpr.Parameters[0], parameter).Visit(firstExpr.Body);
+        left = new ReplaceExpressionVisitor(firstExpr.Parameters[1], parameter2).Visit(left);
+        var right = new ReplaceExpressionVisitor(secondExpr.Parameters[0], parameter).Visit(secondExpr.Body);
+        right = new ReplaceExpressionVisitor(secondExpr.Parameters[1], parameter2).Visit(right);
         if (left is null || right is null)
         {
             return firstExpr;
@@ -95,10 +95,10 @@ public static class ExpressionLogicalOperatorsExtension
     {
         var parameter = Expression.Parameter(typeof(T1));
         var parameter2 = Expression.Parameter(typeof(T2));
-        var leftVisitor = new ReplaceExpressionVisitor(firstExpr.Parameters[0], parameter);
-        var left = leftVisitor.Visit(firstExpr.Body);
-        var rightVisitor = new ReplaceExpressionVisitor(secondExpr.Parameters[0], parameter);
-        var right = rightVisitor.Visit(secondExpr.Body);
+        var left = new ReplaceExpressionVisitor(firstExpr.Parameters[0], parameter).Visit(firstExpr.Body);
+        left = new ReplaceExpressionVisitor(firstExpr.Parameters[1], parameter2).Visit(left);
+        var right = new ReplaceExpressionVisitor(secondExpr.Parameters[0], parameter).Visit(secondExpr.Body);
+        right = new ReplaceExpressionVisitor(secondExpr.Parameters[1], parameter2).Visit(right);
         if (left is null || right is null)
         {
             return firstExpr;
