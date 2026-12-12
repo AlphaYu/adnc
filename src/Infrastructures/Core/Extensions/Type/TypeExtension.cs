@@ -14,7 +14,9 @@ public static class TypeExtension
             return default;
         }
 
-        return (T)obj;
+        return obj is T result
+            ? result
+            : throw new InvalidCastException($"Cannot cast instance of '{obj.GetType()}' to '{typeof(T)}'.");
     }
 
     public static T? CreateInstance<T>(this Type type, params object[] args)
@@ -25,7 +27,9 @@ public static class TypeExtension
             return default;
         }
 
-        return (T)obj;
+        return obj is T result
+            ? result
+            : throw new InvalidCastException($"Cannot cast instance of '{obj.GetType()}' to '{typeof(T)}'.");
     }
 
     public static bool IsNullableType(this Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Nullable<>);

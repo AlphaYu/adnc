@@ -1,11 +1,123 @@
 using Adnc.Infra.Core.Guard;
 using Adnc.Infra.Core.DependencyInjection;
 using System.Linq.Expressions;
+using System.Reflection;
+using System.Runtime.Caching;
+using System.Xml;
 
 namespace Adnc.Infra.Core.Tests;
 
 public sealed class CoreBehaviorTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CreateInstance_reports_actual_and_requested_types(bool withArguments)
+    {
+        var type = typeof(List<int>);
+        var expected = $"Cannot cast instance of '{type}' to '{typeof(IDisposable)}'.";
+
+        if (withArguments)
+        {
+            Assert.Equal(expected, Assert.Throws<InvalidCastException>(() => type.CreateInstance<IDisposable>(1)).Message);
+            Assert.IsType<List<int>>(type.CreateInstance<IEnumerable<int>>(1));
+        }
+        else
+        {
+            Assert.Equal(expected, Assert.Throws<InvalidCastException>(() => type.CreateInstance<IDisposable>()).Message);
+            Assert.IsType<List<int>>(type.CreateInstance<IEnumerable<int>>());
+        }
+    }
+
+    [Fact]
+    public void Member_expressions_validate_null()
+    {
+        Expression<Func<FieldModel, string>>? missing = null;
+
+        Assert.Equal("expression", Assert.Throws<ArgumentNullException>(() => missing!.GetMemberInfo()).ParamName);
+    }
+
+    [Fact]
+    public void Field_expressions_are_not_treated_as_properties()
+    {
+        Expression<Func<FieldModel, string>> field = value => value.Name;
+        Expression<Func<PropertyModel, string>> property = value => value.Name;
+
+        Assert.Null(field.GetProperty());
+        Assert.Equal(nameof(PropertyModel.Name), property.GetProperty()!.Name);
+    }
+
+    [Fact]
+    public void AddIf_validates_predicate()
+    {
+        var values = new List<int>();
+        Assert.Equal("predicate", Assert.Throws<ArgumentNullException>(() => values.AddIf(null!, 1)).ParamName);
+        values.AddIf(value => value > 0, 1);
+        Assert.Equal(new[] { 1 }, values);
+    }
+
+    [Fact]
+    public void ForEach_validates_source()
+    {
+        Assert.Equal("source", Assert.Throws<ArgumentNullException>(() => IEnumerableExtensions.ForEach<int>(null!, _ => { })).ParamName);
+    }
+
+    [Fact]
+    public void ForEach_validates_action_even_for_empty_source()
+    {
+        IEnumerable<int> values = Array.Empty<int>();
+        Assert.Equal("action", Assert.Throws<ArgumentNullException>(() => values.ForEach(null!)).ParamName);
+
+        var total = 0;
+        ((IEnumerable<int>)new[] { 1 }).ForEach(value => total += value);
+        Assert.Equal(1, total);
+    }
+
+    [Fact]
+    public void Xml_documentation_only_treats_missing_files_as_unavailable()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"adnc-core-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        var name = $"AdncCoreTest{Guid.NewGuid():N}";
+        var assembly = new TestAssembly(name, Path.Combine(directory, name + ".dll"));
+        var xmlPath = Path.ChangeExtension(assembly.Location, ".xml");
+
+        try
+        {
+            File.WriteAllText(xmlPath, "<doc>");
+            Assert.Throws<XmlException>(() => assembly.XmlFromAssembly());
+            Assert.Throws<XmlException>(() => assembly.XmlFromAssembly());
+
+            File.WriteAllText(xmlPath, "<doc><members /></doc>");
+            Assert.NotNull(assembly.XmlFromAssembly());
+        }
+        finally
+        {
+            MemoryCache.Default.Remove($"XmlDoc.{name}");
+            MemoryCache.Default.Remove($"XmlDoc.Fail.{name}");
+            File.Delete(xmlPath);
+            Directory.Delete(directory);
+        }
+    }
+
+    [Fact]
+    public void Xml_documentation_returns_null_when_file_is_missing()
+    {
+        var name = $"AdncCoreMissing{Guid.NewGuid():N}";
+        var assembly = new TestAssembly(name, Path.Combine(Path.GetTempPath(), name + ".dll"));
+
+        try
+        {
+            Assert.Null(assembly.XmlFromAssembly());
+            Assert.Null(assembly.XmlFromAssembly());
+        }
+        finally
+        {
+            MemoryCache.Default.Remove($"XmlDoc.{name}");
+            MemoryCache.Default.Remove($"XmlDoc.Fail.{name}");
+        }
+    }
+
     [Fact]
     public void DateTime_timestamp_extensions_use_the_unix_epoch()
     {
@@ -174,6 +286,22 @@ public sealed class CoreBehaviorTests
         public string Name { get; set; } = string.Empty;
 
         public int Age { get; set; }
+    }
+
+    private class PropertyModel
+    {
+        public string Name { get; set; } = string.Empty;
+    }
+
+    private sealed class FieldModel : PropertyModel
+    {
+        public new string Name = string.Empty;
+    }
+
+    private sealed class TestAssembly(string name, string location) : Assembly
+    {
+        public override string Location => location;
+        public override AssemblyName GetName() => new(name);
     }
 
     private sealed class TestServiceProvider : IServiceProvider

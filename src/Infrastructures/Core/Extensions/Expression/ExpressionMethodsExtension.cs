@@ -82,6 +82,8 @@ public static class ExpressionMethodsExtension
     /// <returns></returns>
     public static MemberInfo GetMemberInfo<TEntity, TMember>([NotNull] this Expression<Func<TEntity, TMember>> expression)
     {
+        ArgumentNullException.ThrowIfNull(expression);
+
         if (expression.NodeType != ExpressionType.Lambda)
         {
             throw new ArgumentException(nameof(Expression<Func<TEntity, TMember>>));
@@ -102,18 +104,7 @@ public static class ExpressionMethodsExtension
     /// <returns></returns>
     public static PropertyInfo? GetProperty<TEntity, TProperty>([NotNull] this Expression<Func<TEntity, TProperty>> expression)
     {
-        var member = GetMemberInfo(expression);
-        if (null == member)
-        {
-            throw new InvalidOperationException("no property found");
-        }
-
-        if (member is PropertyInfo property)
-        {
-            return property;
-        }
-
-        return typeof(TEntity).GetProperty(member.Name);
+        return GetMemberInfo(expression) as PropertyInfo;
     }
 
     private static MemberExpression? ExtractMemberExpression(Expression expression)

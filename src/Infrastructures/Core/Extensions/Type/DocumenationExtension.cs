@@ -170,7 +170,12 @@ public static class DocumenationExtension
                 return xmlDoc;
             }
         }
-        catch (Exception exception)
+        catch (FileNotFoundException exception)
+        {
+            MemoryCache.Default.Set(failCahceKey, exception.Message, DateTimeOffset.UtcNow.AddMinutes(3));
+            return default;
+        }
+        catch (DirectoryNotFoundException exception)
         {
             MemoryCache.Default.Set(failCahceKey, exception.Message, DateTimeOffset.UtcNow.AddMinutes(3));
             return default;

@@ -9,11 +9,12 @@ public static class CollectionExtension
     /// <param name="collection">The collection to add the value to.</param>
     /// <param name="predicate">The predicate to evaluate.</param>
     /// <param name="value">The value to add to the collection.</param>
-    /// <exception cref="ArgumentNullException">Thrown when the collection is null.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when the collection or predicate is null.</exception>
     /// <exception cref="InvalidOperationException">Thrown when the collection is read-only.</exception>
     public static void AddIf<T>(this ICollection<T> collection, Func<T, bool> predicate, T value)
     {
         ArgumentNullException.ThrowIfNull(collection);
+        ArgumentNullException.ThrowIfNull(predicate);
 
         if (collection.IsReadOnly)
         {

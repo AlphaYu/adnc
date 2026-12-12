@@ -13,6 +13,9 @@ public static class IEnumerableExtensions
     /// <typeparam name="T"></typeparam>
     public static void ForEach<T>(this IEnumerable<T> source, Action<T> action)
     {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(action);
+
         foreach (var obj in source)
         {
             action(obj);
