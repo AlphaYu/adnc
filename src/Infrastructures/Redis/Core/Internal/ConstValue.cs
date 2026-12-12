@@ -9,8 +9,6 @@ public static class ConstValue
 
     public static class Serializer
     {
-        public const string DefaultBinarySerializerName = "binary";
-
         public const string DefaultProtobufSerializerName = "proto";
 
         public const string DefaultJsonSerializerName = "json";

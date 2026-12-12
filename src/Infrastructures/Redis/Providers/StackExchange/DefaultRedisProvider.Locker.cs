@@ -9,12 +9,12 @@ public partial class DefaultRedisProvider : Adnc.Infra.Redis.IDistributedLocker
 {
     public (bool Success, string LockValue) Lock(string cacheKey, int timeoutSeconds = 5, bool autoDelay = false)
     {
-        return _redisDb.Lock(cacheKey, timeoutSeconds, autoDelay);
+        return DatabaseExtension.Lock(_redisDb, cacheKey, timeoutSeconds, autoDelay, _logger);
     }
 
     public async Task<(bool Success, string LockValue)> LockAsync(string cacheKey, int timeoutSeconds = 5, bool autoDelay = false)
     {
-        return await _redisDb.LockAsync(cacheKey, timeoutSeconds, autoDelay);
+        return await DatabaseExtension.LockAsync(_redisDb, cacheKey, timeoutSeconds, autoDelay, _logger);
     }
 
     public bool SafedUnLock(string cacheKey, string cacheValue)

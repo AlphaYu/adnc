@@ -36,7 +36,7 @@ public partial class DefaultRedisProvider : IRedisProvider
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
-        var len = _redisDb.SortedSetLengthByValue(cacheKey, min, max);
+        var len = _redisDb.SortedSetLength(cacheKey, min, max);
         return len;
     }
 
@@ -45,7 +45,7 @@ public partial class DefaultRedisProvider : IRedisProvider
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
         ArgumentNullException.ThrowIfNullOrWhiteSpace(field, nameof(field));
 
-        var value = _redisDb.SortedSetIncrement(cacheKey, field, val);
+        var value = _redisDb.SortedSetIncrement(cacheKey, _serializer.Serialize(field), val);
         return value;
     }
 
@@ -140,7 +140,7 @@ public partial class DefaultRedisProvider : IRedisProvider
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
-        var len = await _redisDb.SortedSetLengthByValueAsync(cacheKey, min, max);
+        var len = await _redisDb.SortedSetLengthAsync(cacheKey, min, max);
         return len;
     }
 
@@ -149,7 +149,7 @@ public partial class DefaultRedisProvider : IRedisProvider
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
         ArgumentNullException.ThrowIfNullOrWhiteSpace(field, nameof(field));
 
-        var value = await _redisDb.SortedSetIncrementAsync(cacheKey, field, val);
+        var value = await _redisDb.SortedSetIncrementAsync(cacheKey, _serializer.Serialize(field), val);
         return value;
     }
 

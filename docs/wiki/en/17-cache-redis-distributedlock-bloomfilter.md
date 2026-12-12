@@ -46,8 +46,8 @@ Task RemoveAsync(string key, CancellationToken token = default(CancellationToken
     // Cache breakdown prevention. LockMs is the lock duration after acquiring the distributed lock; SleepMs is the sleep duration when the lock is not acquired. See the source code for the specific implementation.
     "LockMs": 6000,
     "SleepMs": 300,
-    // Cache serialization configuration. Currently only binary is implemented; you can extend it yourself.
-    "SerializerName": "binary",
+    // Cache serialization supports json and proto; the default is json.
+    "SerializerName": "json",
     // Whether cache logging is enabled.
     "EnableLogging": true,
     // Polly timeout. This parameter is used by the cache/database synchronization compensation mechanism. See the source code for the specific implementation.
@@ -74,7 +74,13 @@ Task RemoveAsync(string key, CancellationToken token = default(CancellationToken
 }
 ```
 # IDistributedLocker
-This interface provides a safe distributed lock. The lock is released through Lua script + version number (lockvalue), and the automatic renewal function is implemented.```csharp
+This interface provides a safe distributed lock. The lock is released through Lua script + version number (lockvalue), and the automatic renewal function is implemented.
+
+> Upgrade note: Lock keys no longer replace `:` with `-`, avoiding collisions. Old and new versions do not mutually exclude each other for keys containing `:`. Stop all old versions and wait for their locks to release or expire before starting the new version.
+
+> Automatic renewal logs Redis failures and retries within the lease. Renewal stops if the lease may have expired or ownership is lost. The current interface does not notify callers of lock loss or provide fencing tokens, so it cannot ensure that existing work stops during a disconnect.
+
+```csharp
 public interface IDistributedLocker
 {
     /// <summary>
@@ -154,6 +160,8 @@ public class xxxAppService
 ```
 # IRedisProvider
 This interface is implemented based on StackExchange.Redis by default, and this interface provides operation methods for all data types of Redis. IRedisProvidert provides too many methods, so I won’t put all the code here. Post a few methods of bloom interceptor.
+
+> Upgrade note: `ZIncrBy` and `ZIncrByAsync` now serialize members consistently with `ZAdd`. Raw string members previously written by increment operations are not migrated automatically; review and migrate affected sorted sets before use.
 
 ```csharp
 public interface IRedisProvide

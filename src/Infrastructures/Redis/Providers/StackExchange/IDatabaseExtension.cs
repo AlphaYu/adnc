@@ -1,4 +1,5 @@
 using Adnc.Infra.Redis.Core.Internal;
+using System.Diagnostics;
 
 namespace StackExchange.Redis;
 
@@ -23,20 +24,25 @@ public static class DatabaseExtension
     #region Distributed Locker
 
     public static (bool Success, string LockValue) Lock(this IDatabase redisDb, string cacheKey, int timeoutSeconds = 5, bool autoDelay = false)
+        => Lock(redisDb, cacheKey, timeoutSeconds, autoDelay, null);
+
+    internal static (bool Success, string LockValue) Lock(IDatabase redisDb, string cacheKey, int timeoutSeconds, bool autoDelay, ILogger? logger)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
         Checker.Argument.ThrowIfLEZero(timeoutSeconds, nameof(timeoutSeconds));
 
         var lockKey = GetLockKey(cacheKey);
         var lockValue = Guid.NewGuid().ToString();
-        var timeoutMilliseconds = timeoutSeconds * 1000;
+        var timeoutMilliseconds = (long)timeoutSeconds * 1000;
         var expiration = TimeSpan.FromMilliseconds(timeoutMilliseconds);
+        var acquiredAt = Stopwatch.GetTimestamp();
         var flag = redisDb.StringSet(lockKey, lockValue, expiration, When.NotExists);
         if (flag && autoDelay)
         {
-            var refreshMilliseconds = (int)(timeoutMilliseconds / 2.0);
-            var autoDelayTimer = new Timer(timerState => Delay(redisDb, lockKey, lockValue, timeoutMilliseconds), null, refreshMilliseconds, refreshMilliseconds);
-            var addResult = AutoDelayTimers.Instance.TryAdd(lockKey, autoDelayTimer);
+            var refreshInterval = TimeSpan.FromMilliseconds(Math.Min(timeoutMilliseconds / 3, uint.MaxValue - 1L));
+            var renewal = new LockRenewal(redisDb, lockKey, lockValue, timeoutMilliseconds, acquiredAt, logger);
+            var autoDelayTimer = new Timer(renewal.Delay, null, refreshInterval, refreshInterval);
+            var addResult = AutoDelayTimers.Instance.TryAdd(lockValue, autoDelayTimer);
             if (!addResult)
             {
                 autoDelayTimer?.Dispose();
@@ -47,21 +53,26 @@ public static class DatabaseExtension
         return (flag, flag ? lockValue : string.Empty);
     }
 
-    public static async Task<(bool Success, string LockValue)> LockAsync(this IDatabase redisDb, string cacheKey, int timeoutSeconds = 5, bool autoDelay = false)
+    public static Task<(bool Success, string LockValue)> LockAsync(this IDatabase redisDb, string cacheKey, int timeoutSeconds = 5, bool autoDelay = false)
+        => LockAsync(redisDb, cacheKey, timeoutSeconds, autoDelay, null);
+
+    internal static async Task<(bool Success, string LockValue)> LockAsync(IDatabase redisDb, string cacheKey, int timeoutSeconds, bool autoDelay, ILogger? logger)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
         Checker.Argument.ThrowIfLEZero(timeoutSeconds, nameof(timeoutSeconds));
 
         var lockKey = GetLockKey(cacheKey);
         var lockValue = Guid.NewGuid().ToString();
-        var timeoutMilliseconds = timeoutSeconds * 1000;
+        var timeoutMilliseconds = (long)timeoutSeconds * 1000;
         var expiration = TimeSpan.FromMilliseconds(timeoutMilliseconds);
+        var acquiredAt = Stopwatch.GetTimestamp();
         var flag = await redisDb.StringSetAsync(lockKey, lockValue, expiration, When.NotExists);
         if (flag && autoDelay)
         {
-            var refreshMilliseconds = (int)(timeoutMilliseconds / 2.0);
-            var autoDelayTimer = new Timer(timerState => Delay(redisDb, lockKey, lockValue, timeoutMilliseconds), null, refreshMilliseconds, refreshMilliseconds);
-            var addResult = AutoDelayTimers.Instance.TryAdd(lockKey, autoDelayTimer);
+            var refreshInterval = TimeSpan.FromMilliseconds(Math.Min(timeoutMilliseconds / 3, uint.MaxValue - 1L));
+            var renewal = new LockRenewal(redisDb, lockKey, lockValue, timeoutMilliseconds, acquiredAt, logger);
+            var autoDelayTimer = new Timer(renewal.Delay, null, refreshInterval, refreshInterval);
+            var addResult = AutoDelayTimers.Instance.TryAdd(lockValue, autoDelayTimer);
             if (!addResult)
             {
                 autoDelayTimer?.Dispose();
@@ -78,8 +89,6 @@ public static class DatabaseExtension
         ArgumentNullException.ThrowIfNullOrWhiteSpace(lockValue, nameof(lockValue));
 
         var lockKey = GetLockKey(cacheKey);
-        AutoDelayTimers.Instance.CloseTimer(lockKey);
-
         var script = @"local invalue = @value
                                     local currvalue = redis.call('get',@key)
                                     if(invalue==currvalue) then redis.call('del',@key)
@@ -90,7 +99,12 @@ public static class DatabaseExtension
         var parameters = new { key = lockKey, value = lockValue };
         var prepared = LuaScript.Prepare(script);
         var result = (int)redisDb.ScriptEvaluateAsync(prepared, parameters).GetAwaiter().GetResult();
-        return result == 1;
+        if (result == 1)
+        {
+            AutoDelayTimers.Instance.CloseTimer(lockValue);
+            return true;
+        }
+        return false;
     }
 
     public static async Task<bool> SafedUnLockAsync(this IDatabase redisDb, string cacheKey, string lockValue)
@@ -99,8 +113,6 @@ public static class DatabaseExtension
         ArgumentNullException.ThrowIfNullOrWhiteSpace(lockValue, nameof(lockValue));
 
         var lockKey = GetLockKey(cacheKey);
-        AutoDelayTimers.Instance.CloseTimer(lockKey);
-
         var script = @"local invalue = @value
                                     local currvalue = redis.call('get',@key)
                                     if(invalue==currvalue) then redis.call('del',@key)
@@ -111,36 +123,93 @@ public static class DatabaseExtension
         var parameters = new { key = lockKey, value = lockValue };
         var prepared = LuaScript.Prepare(script);
         var result = (int)await redisDb.ScriptEvaluateAsync(prepared, parameters);
-        return result == 1;
+        if (result == 1)
+        {
+            AutoDelayTimers.Instance.CloseTimer(lockValue);
+            return true;
+        }
+        return false;
     }
 
-    internal static void Delay(IDatabase redisDb, string key, string value, int milliseconds)
+    private sealed class LockRenewal(IDatabase redisDb, string key, string value, long milliseconds, long lastRenewal, ILogger? logger)
     {
-        if (!AutoDelayTimers.Instance.ContainsKey(key))
-        {
-            return;
-        }
+        private long _lastRenewal = lastRenewal;
+        private int _running;
 
-        // local ttltime = redis.call('PTTL', @key)
-        var script = @"local val = redis.call('GET', @key)
+        public void Delay(object? state)
+        {
+            if (Interlocked.Exchange(ref _running, 1) != 0)
+            {
+                return;
+            }
+
+            try
+            {
+                if (!AutoDelayTimers.Instance.ContainsKey(value))
+                {
+                    return;
+                }
+
+                if (Stopwatch.GetElapsedTime(_lastRenewal) >= TimeSpan.FromMilliseconds(milliseconds))
+                {
+                    AutoDelayTimers.Instance.CloseTimer(value);
+                    LogFailure(null, "Distributed lock renewal stopped because its lease may have expired.");
+                    return;
+                }
+
+                var startedAt = Stopwatch.GetTimestamp();
+                var script = @"local val = redis.call('GET', @key)
                                     if val==@value then
                                         redis.call('PEXPIRE', @key, @milliseconds)
                                         return 1
                                     end
                                     return 0";
-        object parameters = new { key, value, milliseconds };
-        var prepared = LuaScript.Prepare(script);
-        var result = redisDb.ScriptEvaluateAsync(prepared, parameters, CommandFlags.None).GetAwaiter().GetResult();
-        if ((int)result == 0)
-        {
-            AutoDelayTimers.Instance.CloseTimer(key);
+                object parameters = new { key, value, milliseconds };
+                var prepared = LuaScript.Prepare(script);
+                var result = redisDb.ScriptEvaluateAsync(prepared, parameters, CommandFlags.None).GetAwaiter().GetResult();
+                if ((int)result == 0)
+                {
+                    AutoDelayTimers.Instance.CloseTimer(value);
+                    LogFailure(null, "Distributed lock renewal stopped because ownership was lost.");
+                }
+                else
+                {
+                    _lastRenewal = startedAt;
+                }
+            }
+            catch (Exception ex)
+            {
+                LogFailure(ex, "Distributed lock renewal failed; ownership is uncertain.");
+            }
+            finally
+            {
+                Volatile.Write(ref _running, 0);
+            }
         }
-        return;
+
+        private void LogFailure(Exception? exception, string message)
+        {
+            try
+            {
+                if (logger is not null)
+                {
+                    logger.LogWarning(exception, "{Message}", message);
+                }
+                else
+                {
+                    Trace.TraceWarning("{0} {1}", message, exception);
+                }
+            }
+            catch (Exception)
+            {
+                // A failing logger must not terminate the timer thread.
+            }
+        }
     }
 
     internal static string GetLockKey(string cacheKey)
     {
-        return $"adnc:locker:{cacheKey.Replace(":", "-")}";
+        return $"adnc:locker:{cacheKey}";
     }
 
     #endregion Distributed Locker

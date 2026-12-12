@@ -92,7 +92,7 @@ public partial class DefaultRedisProvider : IRedisProvider
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
         var bytes = _serializer.Serialize(cacheValue);
-        return _redisDb.ListLeftPush(cacheKey, bytes);
+        return _redisDb.ListLeftPush(cacheKey, bytes, When.Exists);
     }
 
     public long LInsertBefore<T>(string cacheKey, T pivot, T cacheValue)
@@ -118,7 +118,7 @@ public partial class DefaultRedisProvider : IRedisProvider
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
         var bytes = _serializer.Serialize(cacheValue);
-        return _redisDb.ListRightPush(cacheKey, bytes);
+        return _redisDb.ListRightPush(cacheKey, bytes, When.Exists);
     }
 
     public long RPush<T>(string cacheKey, IList<T> cacheValues)
@@ -225,13 +225,12 @@ public partial class DefaultRedisProvider : IRedisProvider
         return true;
     }
 
-    public Task<long> LPushXAsync<T>(string cacheKey, T cacheValue)
+    public async Task<long> LPushXAsync<T>(string cacheKey, T cacheValue)
     {
-        //ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
+        ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
-        //var bytes = _serializer.Serialize(cacheValue);
-        //return await _cache.ListLeftPushAsync(cacheKey, bytes);
-        throw new NotImplementedException();
+        var bytes = _serializer.Serialize(cacheValue);
+        return await _redisDb.ListLeftPushAsync(cacheKey, bytes, When.Exists);
     }
 
     public async Task<long> LInsertBeforeAsync<T>(string cacheKey, T pivot, T cacheValue)
@@ -252,13 +251,12 @@ public partial class DefaultRedisProvider : IRedisProvider
         return await _redisDb.ListInsertAfterAsync(cacheKey, pivotBytes, cacheValueBytes);
     }
 
-    public Task<long> RPushXAsync<T>(string cacheKey, T cacheValue)
+    public async Task<long> RPushXAsync<T>(string cacheKey, T cacheValue)
     {
-        //ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
+        ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
-        //var bytes = _serializer.Serialize(cacheValue);
-        //return await _cache.ListRightPushAsync(cacheKey, bytes);
-        throw new NotImplementedException();
+        var bytes = _serializer.Serialize(cacheValue);
+        return await _redisDb.ListRightPushAsync(cacheKey, bytes, When.Exists);
     }
 
     public async Task<long> RPushAsync<T>(string cacheKey, IList<T> cacheValues)
