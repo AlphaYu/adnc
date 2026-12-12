@@ -54,6 +54,8 @@ catch (Exception ex)
 ```
 
 Start the transaction before the `try` block so that a failed start cannot roll back someone else's transaction. Commit or rollback disposes the transaction and restores the previous automatic-savepoint setting; nested transactions are not supported. A failed commit can have an unknown database outcome, so rollback cannot guarantee that already committed data is undone. Rollback does not restore EF Core's tracked entity state; clear or reload entities as appropriate before reusing the context. `RollbackAfterFailureAsync` is in the `Adnc.Infra.Repository` namespace.
+
+If `SaveChanges` fails during a transaction, the unit of work is marked uncommittable. Even if business code catches the save exception and continues, `Commit`/`CommitAsync` will refuse to commit. Roll back the entire transaction, then clear or reload tracked entities before reusing the `DbContext` as needed.
 -
 
 ----

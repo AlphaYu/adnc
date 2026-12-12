@@ -245,6 +245,50 @@ public class UnitOfWorkTests
         Assert.True(dbContext.Database.AutoSavepointsEnabled);
     }
 
+    [Fact]
+    public void SaveChanges_failure_marks_unit_of_work_as_uncommittable()
+    {
+        using var scope = RepositorySqliteTestSupport.CreateScope();
+        scope.Context.RepoEntities.Add(new RepoEntity { Id = 1, Name = "existing" });
+        scope.Context.SaveChanges();
+        using var sut = new RepositorySqliteUnitOfWork(scope.Context);
+        sut.BeginTransaction();
+
+        scope.Context.ChangeTracker.Clear();
+        scope.Context.RepoEntities.Add(new RepoEntity { Id = 1, Name = "duplicate" });
+        Assert.Throws<DbUpdateException>(() => scope.Context.SaveChanges());
+
+        scope.Context.RepoEntities.Add(new RepoEntity { Id = 2, Name = "must-not-commit" });
+        var error = Assert.Throws<InvalidOperationException>(() => sut.Commit());
+
+        Assert.Contains("SaveChanges failed", error.Message);
+        sut.Rollback();
+        scope.Context.ChangeTracker.Clear();
+        Assert.False(scope.Context.RepoEntities.Any(x => x.Id == 2));
+    }
+
+    [Fact]
+    public async Task SaveChanges_failure_marks_unit_of_work_as_uncommittable_async()
+    {
+        using var scope = RepositorySqliteTestSupport.CreateScope();
+        scope.Context.RepoEntities.Add(new RepoEntity { Id = 1, Name = "existing" });
+        await scope.Context.SaveChangesAsync();
+        using var sut = new RepositorySqliteUnitOfWork(scope.Context);
+        sut.BeginTransaction();
+
+        scope.Context.ChangeTracker.Clear();
+        scope.Context.RepoEntities.Add(new RepoEntity { Id = 1, Name = "duplicate" });
+        await Assert.ThrowsAsync<DbUpdateException>(() => scope.Context.SaveChangesAsync());
+
+        scope.Context.RepoEntities.Add(new RepoEntity { Id = 2, Name = "must-not-commit" });
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => sut.CommitAsync());
+
+        Assert.Contains("SaveChanges failed", error.Message);
+        await sut.RollbackAsync();
+        scope.Context.ChangeTracker.Clear();
+        Assert.False(await scope.Context.RepoEntities.AnyAsync(x => x.Id == 2));
+    }
+
     private static TestDbContext CreateDbContext()
         => new(new DbContextOptionsBuilder<TestDbContext>()
             .UseSqlite("Data Source=:memory:")
@@ -277,6 +321,16 @@ internal sealed class SqliteTestDbContextScope(SqliteConnection connection, Test
         Context.Dispose();
         connection.Dispose();
     }
+
+}
+
+internal sealed class RepositorySqliteUnitOfWork(RepositorySqliteDbContext context)
+    : UnitOfWork(context, NullLogger<UnitOfWork>.Instance)
+{
+    protected override IDbContextTransaction GetDbContextTransaction(
+        IsolationLevel isolationLevel = IsolationLevel.ReadCommitted,
+        bool distributed = false)
+        => AdncDbContext.Database.BeginTransaction(isolationLevel);
 }
 
 internal sealed class TrackingUnitOfWork(TestDbContext context, TestDbContextTransaction transaction)

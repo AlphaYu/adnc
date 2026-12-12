@@ -81,6 +81,8 @@ public sealed class MySqlTransactionBehaviorTests(MySqlTestDatabaseFixture datab
 
             context.Add(new MySqlIntegrationEntity { Id = id, Name = "duplicate" });
             await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
+            var commitError = await Assert.ThrowsAsync<InvalidOperationException>(() => unitOfWork.CommitAsync());
+            Assert.Contains("SaveChanges failed", commitError.Message);
             await unitOfWork.RollbackAsync();
         }
 

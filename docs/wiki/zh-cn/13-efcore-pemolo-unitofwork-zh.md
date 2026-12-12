@@ -60,5 +60,7 @@ catch (Exception ex)
 ```
 
 `BeginTransaction` 必须在 `try` 之前成功，避免回滚不属于当前调用的事务。提交或回滚后，UnitOfWork 会释放事务并恢复原来的自动保存点设置；不支持嵌套事务。提交失败时数据库结果可能不确定，回滚不能保证撤销已提交的数据。回滚不会还原 EF Core 跟踪的实体状态，复用上下文前应按需清理或重新加载实体。`RollbackAfterFailureAsync` 位于 `Adnc.Infra.Repository` 命名空间。
+
+事务期间如果 `SaveChanges` 失败，UnitOfWork 会将当前事务标记为不可提交；即使业务代码捕获了保存异常并继续执行，后续 `Commit`/`CommitAsync` 也会拒绝提交。此时必须回滚整个事务，并在复用 DbContext 前按需清理或重新加载实体。
 ------
 如有帮助，欢迎 [star & fork](https://github.com/alphayu/adnc)。

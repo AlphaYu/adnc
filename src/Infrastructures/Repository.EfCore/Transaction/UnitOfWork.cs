@@ -2,14 +2,24 @@ using Microsoft.Extensions.Logging;
 
 namespace Adnc.Infra.Repository.EfCore.Transaction;
 
-public abstract class UnitOfWork(AdncDbContext context, ILogger<UnitOfWork>? logger) : IUnitOfWork
+public abstract class UnitOfWork : IUnitOfWork
 {
     private bool? _previousAutoSavepointsEnabled;
+    private bool _saveChangesFailed;
     private bool _disposed;
 
-    protected AdncDbContext AdncDbContext { get; init; } = context ?? throw new ArgumentNullException(nameof(context));
+    protected AdncDbContext AdncDbContext { get; init; }
 
     protected IDbContextTransaction? DbTransaction { get; set; }
+
+    private ILogger<UnitOfWork>? Logger { get; }
+
+    protected UnitOfWork(AdncDbContext context, ILogger<UnitOfWork>? logger)
+    {
+        AdncDbContext = context ?? throw new ArgumentNullException(nameof(context));
+        Logger = logger;
+        context.SaveChangesFailed += OnSaveChangesFailed;
+    }
 
     public bool IsStartingUow => AdncDbContext.Database.CurrentTransaction is not null;
 
@@ -33,7 +43,7 @@ public abstract class UnitOfWork(AdncDbContext context, ILogger<UnitOfWork>? log
                 RestoreSavepoints();
                 throw;
             }
-            logger?.LogDebug("Begin Transaction, transactionId:{transactionId}, IsolationLevel:{IsolationLevel}, Distributed:{Distributed}", DbTransaction.TransactionId, isolationLevel, distributed);
+            Logger?.LogDebug("Begin Transaction, transactionId:{transactionId}, IsolationLevel:{IsolationLevel}, Distributed:{Distributed}", DbTransaction.TransactionId, isolationLevel, distributed);
         }
     }
 
@@ -43,31 +53,29 @@ public abstract class UnitOfWork(AdncDbContext context, ILogger<UnitOfWork>? log
         {
             throw new InvalidDataException($"{nameof(DbTransaction)} is null");
         }
-        else
+        EnsureSaveChangesSucceeded();
+        try
         {
-            try
-            {
-                DbTransaction.Commit();
-            }
-            catch (Exception exception)
-            {
-                if (!IsStartingUow)
-                {
-                    try
-                    {
-                        DisposeTransaction();
-                    }
-                    catch (Exception cleanupException)
-                    {
-                        throw new AggregateException(exception, cleanupException);
-                    }
-                }
-                throw;
-            }
-            var transactionId = DbTransaction.TransactionId;
-            DisposeTransaction();
-            logger?.LogDebug("Commit Transaction, transactionId:{transactionId}", transactionId);
+            DbTransaction.Commit();
         }
+        catch (Exception exception)
+        {
+            if (!IsStartingUow)
+            {
+                try
+                {
+                    DisposeTransaction();
+                }
+                catch (Exception cleanupException)
+                {
+                    throw new AggregateException(exception, cleanupException);
+                }
+            }
+            throw;
+        }
+        var transactionId = DbTransaction.TransactionId;
+        DisposeTransaction();
+        Logger?.LogDebug("Commit Transaction, transactionId:{transactionId}", transactionId);
     }
 
     public async Task CommitAsync(CancellationToken cancellationToken = default)
@@ -76,31 +84,29 @@ public abstract class UnitOfWork(AdncDbContext context, ILogger<UnitOfWork>? log
         {
             throw new InvalidDataException($"{nameof(DbTransaction)} is null");
         }
-        else
+        EnsureSaveChangesSucceeded();
+        try
         {
-            try
-            {
-                await DbTransaction.CommitAsync(cancellationToken);
-            }
-            catch (Exception exception)
-            {
-                if (!IsStartingUow)
-                {
-                    try
-                    {
-                        await DisposeTransactionAsync();
-                    }
-                    catch (Exception cleanupException)
-                    {
-                        throw new AggregateException(exception, cleanupException);
-                    }
-                }
-                throw;
-            }
-            var transactionId = DbTransaction.TransactionId;
-            await DisposeTransactionAsync();
-            logger?.LogDebug("CommitAsync Transaction, transactionId:{transactionId}", transactionId);
+            await DbTransaction.CommitAsync(cancellationToken);
         }
+        catch (Exception exception)
+        {
+            if (!IsStartingUow)
+            {
+                try
+                {
+                    await DisposeTransactionAsync();
+                }
+                catch (Exception cleanupException)
+                {
+                    throw new AggregateException(exception, cleanupException);
+                }
+            }
+            throw;
+        }
+        var transactionId = DbTransaction.TransactionId;
+        await DisposeTransactionAsync();
+        Logger?.LogDebug("CommitAsync Transaction, transactionId:{transactionId}", transactionId);
     }
 
     public void Rollback()
@@ -114,7 +120,7 @@ public abstract class UnitOfWork(AdncDbContext context, ILogger<UnitOfWork>? log
             try
             {
                 DbTransaction.Rollback();
-                logger?.LogDebug("Rollback Transaction, transactionId:{transactionId}", DbTransaction.TransactionId);
+                Logger?.LogDebug("Rollback Transaction, transactionId:{transactionId}", DbTransaction.TransactionId);
             }
             catch (Exception exception)
             {
@@ -143,7 +149,7 @@ public abstract class UnitOfWork(AdncDbContext context, ILogger<UnitOfWork>? log
             try
             {
                 await DbTransaction.RollbackAsync(cancellationToken);
-                logger?.LogDebug("RollbackAsync Transaction, transactionId:{transactionId}", DbTransaction.TransactionId);
+                Logger?.LogDebug("RollbackAsync Transaction, transactionId:{transactionId}", DbTransaction.TransactionId);
             }
             catch (Exception exception)
             {
@@ -174,6 +180,7 @@ public abstract class UnitOfWork(AdncDbContext context, ILogger<UnitOfWork>? log
         if (disposing)
         {
             _disposed = true;
+            AdncDbContext.SaveChangesFailed -= OnSaveChangesFailed;
             DisposeTransaction();
         }
     }
@@ -215,6 +222,23 @@ public abstract class UnitOfWork(AdncDbContext context, ILogger<UnitOfWork>? log
         {
             AdncDbContext.Database.AutoSavepointsEnabled = previous;
             _previousAutoSavepointsEnabled = null;
+            _saveChangesFailed = false;
+        }
+    }
+
+    private void OnSaveChangesFailed(object? sender, SaveChangesFailedEventArgs eventArgs)
+    {
+        if (DbTransaction is not null)
+        {
+            _saveChangesFailed = true;
+        }
+    }
+
+    private void EnsureSaveChangesSucceeded()
+    {
+        if (_saveChangesFailed)
+        {
+            throw new InvalidOperationException("The unit of work cannot commit because SaveChanges failed. Roll back the unit of work before continuing.");
         }
     }
 }
