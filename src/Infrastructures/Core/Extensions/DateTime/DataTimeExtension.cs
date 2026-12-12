@@ -50,6 +50,11 @@ public static class DataTimeExtension
     /// <returns>The week number</returns>
     public static int WeekOfYear(this in DateTime date, DayOfWeek week)
     {
+        if (week == DayOfWeek.Monday)
+        {
+            return ISOWeek.GetWeekOfYear(date);
+        }
+
         var gc = new GregorianCalendar();
         return gc.GetWeekOfYear(date, CalendarWeekRule.FirstFourDayWeek, week);
     }
@@ -130,7 +135,7 @@ public static class DataTimeExtension
     /// <param name="value"></param>
     /// <returns></returns>
     public static long GetTotalNanoseconds(this in DateTime value) =>
-        (new DateTimeOffset(value).Ticks - DateTimeOffset.UnixEpoch.Ticks) * 100;
+        checked((new DateTimeOffset(value).Ticks - DateTimeOffset.UnixEpoch.Ticks) * 100);
 
     /// <summary>
     /// Gets the number of minutes that have passed since 1970-01-01 00:00:00 (Unix epoch).

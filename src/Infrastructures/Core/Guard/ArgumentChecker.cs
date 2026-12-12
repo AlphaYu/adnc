@@ -91,7 +91,7 @@ public class ArgumentChecker
     {
         if (limitLength != sourceLength)
         {
-            throw new ArgumentException(argumentName, string.Format("The length of arugment {0} must be equal to {1}.", argumentName, limitLength));
+            throw new ArgumentException($"The length of argument {argumentName} must be equal to {limitLength}.", argumentName);
         }
     }
 

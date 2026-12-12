@@ -29,7 +29,29 @@ public static class IEnumerableExtensions
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(action);
-        await Task.WhenAll(source.Select(action));
+
+        var tasks = new List<Task>();
+        try
+        {
+            foreach (var item in source)
+            {
+                tasks.Add(action(item) ?? throw new ArgumentException("The callback returned a null task.", nameof(action)));
+            }
+        }
+        catch
+        {
+            try
+            {
+                await Task.WhenAll(tasks);
+            }
+            catch
+            {
+                // Observe started task failures while preserving the original exception.
+            }
+            throw;
+        }
+
+        await Task.WhenAll(tasks);
     }
 
     /// <summary>
@@ -42,8 +64,7 @@ public static class IEnumerableExtensions
     /// <returns></returns>
     public static IEnumerable<TSource> DistinctBy<TSource, TKey>(this IEnumerable<TSource> source, Func<TSource, TKey> keySelector)
     {
-        var hash = new HashSet<TKey>();
-        return source.Where(p => hash.Add(keySelector(p)));
+        return Enumerable.DistinctBy(source, keySelector);
     }
 
     /// <summary>

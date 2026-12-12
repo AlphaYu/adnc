@@ -13,6 +13,128 @@ namespace Adnc.Infra.Core.Tests;
 public sealed class CoreBehaviorTests
 {
     [Fact]
+    public void DistinctBy_supports_repeated_and_partial_enumeration()
+    {
+        var result = IEnumerableExtensions.DistinctBy(new[] { 1, 1, 2 }, value => value);
+
+        Assert.Equal(new[] { 1 }, result.Take(1));
+        Assert.Equal(new[] { 1, 2 }, result);
+        Assert.Equal(new[] { 1, 2 }, result);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ForEachAsync_waits_for_started_tasks_when_enumeration_or_callback_fails(
+        bool failInEnumerator, bool startedTaskFails)
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var expectedMessage = failInEnumerator ? "enumeration failed" : "callback failed";
+
+        IEnumerable<int> Source()
+        {
+            yield return 1;
+            if (failInEnumerator)
+            {
+                throw new InvalidOperationException(expectedMessage);
+            }
+            yield return 2;
+        }
+
+        Task Callback(int value) => value == 1
+            ? gate.Task
+            : throw new InvalidOperationException(expectedMessage);
+
+        var operation = Source().ForEachAsync(Callback);
+        try
+        {
+            Assert.False(operation.IsCompleted);
+
+            if (startedTaskFails)
+            {
+                gate.SetException(new InvalidOperationException("started task failed"));
+            }
+            else
+            {
+                gate.SetResult();
+            }
+
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => operation);
+            Assert.Equal(expectedMessage, exception.Message);
+        }
+        finally
+        {
+            gate.TrySetResult();
+            _ = gate.Task.Exception;
+        }
+    }
+
+    [Fact]
+    public async Task ForEachAsync_waits_for_started_tasks_if_callback_returns_null()
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var operation = new[] { 1, 2 }.ForEachAsync(value => value == 1 ? gate.Task : null!);
+
+        try
+        {
+            Assert.False(operation.IsCompleted);
+            gate.SetResult();
+            await Assert.ThrowsAsync<ArgumentException>(() => operation);
+        }
+        finally
+        {
+            gate.TrySetResult();
+        }
+    }
+
+    [Theory]
+    [InlineData(2024, 12, 30, 1)]
+    [InlineData(2018, 12, 31, 1)]
+    [InlineData(2021, 1, 1, 53)]
+    public void Monday_week_number_uses_iso_rules(int year, int month, int day, int expected)
+    {
+        var date = new DateTime(year, month, day);
+
+        Assert.Equal(expected, date.WeekOfYear(DayOfWeek.Monday));
+        Assert.Equal(date.WeekOfYear(), date.WeekOfYear(DayOfWeek.Monday));
+    }
+
+    [Fact]
+    public void Non_monday_week_number_retains_its_existing_calendar_rule()
+    {
+        var date = new DateTime(2024, 12, 30);
+
+        Assert.Equal(53, date.WeekOfYear(DayOfWeek.Sunday));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Nanosecond_timestamp_throws_when_outside_long_range(bool beforeEpoch)
+    {
+        var boundaryTicks = beforeEpoch ? long.MinValue / 100 : long.MaxValue / 100;
+        var boundary = DateTime.UnixEpoch.AddTicks(boundaryTicks);
+        var outOfRange = DateTime.UnixEpoch.AddTicks(boundaryTicks + (beforeEpoch ? -1 : 1));
+
+        Assert.Equal(boundaryTicks * 100, boundary.GetTotalNanoseconds());
+        Assert.Throws<OverflowException>(() => outOfRange.GetTotalNanoseconds());
+    }
+
+    [Fact]
+    public void Length_guard_reports_parameter_name_and_message()
+    {
+        Checker.Argument.ThrowIfNotEqualLength(2, 2, "value");
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            Checker.Argument.ThrowIfNotEqualLength(1, 2, "value"));
+
+        Assert.Equal("value", exception.ParamName);
+        Assert.Contains("must be equal to 2", exception.Message);
+    }
+
+    [Fact]
     public void Default_json_options_preserve_custom_date_format_for_nullable_and_non_nullable_values()
     {
         using var culture = new InvariantCultureScope();
