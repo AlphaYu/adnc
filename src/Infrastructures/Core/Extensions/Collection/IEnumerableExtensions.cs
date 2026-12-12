@@ -22,11 +22,11 @@ public static class IEnumerableExtensions
     /// <summary>
     /// Traverses an enumerable and awaits all asynchronous callbacks.
     /// </summary>
-    public static Task ForEachAsync<T>(this IEnumerable<T> source, Func<T, Task> action)
+    public static async Task ForEachAsync<T>(this IEnumerable<T> source, Func<T, Task> action)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(action);
-        return Task.WhenAll(source.Select(action));
+        await Task.WhenAll(source.Select(action));
     }
 
     /// <summary>

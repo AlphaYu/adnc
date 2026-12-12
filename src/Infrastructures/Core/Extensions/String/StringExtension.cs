@@ -63,6 +63,9 @@ public static class StringExtension
     /// <returns>The repeated string.</returns>
     public static string Repeat([NotNull] this string value, int repeatCount)
     {
+        ArgumentNullException.ThrowIfNull(value);
+        ArgumentOutOfRangeException.ThrowIfNegative(repeatCount);
+
         if (value.Length == 1)
         {
             return new string(value[0], repeatCount);
@@ -138,9 +141,10 @@ public static class StringExtension
     /// <returns></returns>
     public static byte[] ToBytes(this string hex)
     {
+        ArgumentNullException.ThrowIfNull(hex);
         if (hex.Length == 0)
         {
-            return [0];
+            return [];
         }
         if (hex.Length % 2 == 1)
         {

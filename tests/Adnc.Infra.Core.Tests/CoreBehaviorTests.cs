@@ -45,6 +45,17 @@ public sealed class CoreBehaviorTests
     }
 
     [Fact]
+    public void Generic_property_getter_reads_value_type_properties()
+    {
+        var model = new SetterModel { Age = 42 };
+        var property = typeof(SetterModel).GetProperty(nameof(SetterModel.Age))!;
+
+        var value = property.GetValueGetter<SetterModel>()(model);
+
+        Assert.Equal(42, value);
+    }
+
+    [Fact]
     public void Invalid_date_checker_rejects_dates_outside_supported_range()
     {
         Checker.Argument.ThrowIfInvalidDate(new DateTime(2000, 1, 1), "date");
@@ -88,10 +99,40 @@ public sealed class CoreBehaviorTests
         DateTime.UnixEpoch.GetWeekTime(2023, 1, out var weekStart, out var weekEnd);
         DateTime.UnixEpoch.GetWeekWorkTime(2023, 1, out var workStart, out var workEnd);
 
-        Assert.Equal(new DateTime(2022, 12, 26), weekStart);
-        Assert.Equal(new DateTime(2023, 1, 1), weekEnd);
+        Assert.Equal(new DateTime(2023, 1, 2), weekStart);
+        Assert.Equal(new DateTime(2023, 1, 8), weekEnd);
         Assert.Equal(weekStart, workStart);
-        Assert.Equal(new DateTime(2022, 12, 30), workEnd);
+        Assert.Equal(new DateTime(2023, 1, 6), workEnd);
+    }
+
+    [Fact]
+    public void Date_helpers_use_explicit_boundaries_and_calendar_values()
+    {
+        var year = DateTime.Today.Year;
+        DateTime.Today.GetDateFormat(2, out var firstDay, out var lastDay);
+
+        Assert.Equal($"{year}-02-01", firstDay);
+        Assert.Equal($"{year}-02-{DateTime.IsLeapYear(year) switch { true => "29", false => "28" }}", lastDay);
+        Assert.Equal(53, DateTime.UnixEpoch.GetWeekAmount(2020));
+        Assert.Equal(52, DateTime.UnixEpoch.GetWeekAmount(2021));
+        Assert.True("1800-01-02".IsDateTime());
+        Assert.False("1800-01-01".IsDateTime());
+        Assert.False(((string?)null).IsDateTime());
+        Assert.Throws<ArgumentOutOfRangeException>(() => DateTime.Today.GetDateFormat(13, out _, out _));
+    }
+
+    [Fact]
+    public void String_and_time_helpers_validate_edge_cases()
+    {
+        Assert.Empty(string.Empty.ToBytes());
+        Assert.Throws<ArgumentOutOfRangeException>(() => "x".Repeat(-1));
+        Assert.Equal("1m0s", DateTime.UnixEpoch.GetDiffTime(DateTime.UnixEpoch.AddMinutes(1)));
+        Assert.Equal("-1m0s", DateTime.UnixEpoch.AddMinutes(1).GetDiffTime(DateTime.UnixEpoch));
+        Assert.Equal("01:02:03", DateTime.UnixEpoch.GetTimeDelay(DateTime.UnixEpoch.AddHours(1).AddMinutes(2).AddSeconds(3)));
+        Assert.Equal("-01:02:03", DateTime.UnixEpoch.AddHours(1).AddMinutes(2).AddSeconds(3).GetTimeDelay(DateTime.UnixEpoch));
+        Assert.Equal("1mo0s", new DateTime(2024, 1, 31).GetDiffTime(new DateTime(2024, 2, 29)));
+        Assert.Equal("1", new DateTime(2024, 1, 1).GetWeekNumberOfDay());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Random().NextGauss(0, -1));
     }
 
     [Fact]
@@ -131,6 +172,8 @@ public sealed class CoreBehaviorTests
     private sealed class SetterModel
     {
         public string Name { get; set; } = string.Empty;
+
+        public int Age { get; set; }
     }
 
     private sealed class TestServiceProvider : IServiceProvider

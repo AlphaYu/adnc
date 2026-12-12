@@ -54,7 +54,7 @@ public static class TypeExtension
 
             var instance = Expression.Parameter(typeof(T), "i");
             var property = Expression.Property(instance, prop);
-            var convert = Expression.TypeAs(property, typeof(object));
+            var convert = Expression.Convert(property, typeof(object));
             return (Func<T, object>)Expression.Lambda(convert, instance).Compile();
         });
     }

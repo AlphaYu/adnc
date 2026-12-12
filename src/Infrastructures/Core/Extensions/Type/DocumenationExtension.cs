@@ -184,18 +184,22 @@ public static class DocumenationExtension
     /// <returns>The XML document</returns>
     private static XmlDocument XmlFromAssemblyNonCached(Assembly assembly)
     {
-        var assemblyFilename = $"file:///{assembly.Location}";
-        StreamReader streamReader;
+        if (string.IsNullOrWhiteSpace(assembly.Location))
+        {
+            throw new FileNotFoundException("Assembly location is not available.");
+        }
+
+        var xmlPath = Path.ChangeExtension(assembly.Location, ".xml");
         try
         {
-            streamReader = new StreamReader(Path.ChangeExtension(assemblyFilename.Substring(8), ".xml"));
+            using var streamReader = new StreamReader(xmlPath);
+            var xmlDocument = new XmlDocument();
+            xmlDocument.Load(streamReader);
+            return xmlDocument;
         }
         catch (FileNotFoundException exception)
         {
             throw new FileNotFoundException("XML documentation not present (make sure it is turned on in project properties when building)", exception);
         }
-        var xmlDocument = new XmlDocument();
-        xmlDocument.Load(streamReader);
-        return xmlDocument;
     }
 }
