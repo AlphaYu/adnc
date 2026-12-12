@@ -28,18 +28,19 @@ public class EfBasicRepository<TEntity>(AdncDbContext dbContext) : AbstractEfRep
 
     public virtual async Task<TEntity?> GetAsync(long keyValue, IEnumerable<Expression<Func<TEntity, dynamic>>>? navigationPropertyPaths = null, bool writeDb = false, CancellationToken cancellationToken = default)
     {
-        if (navigationPropertyPaths is null)
+        var navigationPaths = navigationPropertyPaths?.ToList();
+        if (navigationPaths is null)
         {
             return await GetAsync(keyValue, navigationPropertyPath: null, writeDb, cancellationToken);
         }
 
-        if (navigationPropertyPaths.Count() == 1)
+        if (navigationPaths.Count == 1)
         {
-            return await GetAsync(keyValue, navigationPropertyPaths.First(), writeDb, cancellationToken);
+            return await GetAsync(keyValue, navigationPaths[0], writeDb, cancellationToken);
         }
 
         var query = GetDbSet(writeDb, false).Where(t => t.Id == keyValue);
-        foreach (var navigationPath in navigationPropertyPaths)
+        foreach (var navigationPath in navigationPaths)
         {
             query = query.Include(navigationPath);
         }

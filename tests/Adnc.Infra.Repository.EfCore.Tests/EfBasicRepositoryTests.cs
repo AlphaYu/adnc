@@ -258,4 +258,41 @@ public class EfBasicRepositoryTests
         Assert.NotNull(entity!.Category);
         Assert.Equal("cat-b", entity.Category!.Name);
     }
+
+    [Fact]
+    public async Task GetAsync_enumerates_navigation_paths_only_once()
+    {
+        using var scope = RepositorySqliteTestSupport.CreateScope();
+        RepositorySqliteTestSupport.SeedRepoEntities(scope.Context);
+        scope.Context.ChangeTracker.Clear();
+        var sut = RepositorySqliteTestSupport.CreateEfBasicRepository(scope.Context);
+        var paths = new SingleUseEnumerable<Expression<Func<RepoEntity, dynamic>>>(
+        [
+            x => x.Category!,
+            x => x.Category!
+        ]);
+
+        var entity = await sut.GetAsync(2, paths);
+
+        Assert.NotNull(entity);
+        Assert.Equal("cat-b", entity!.Category!.Name);
+    }
+
+    private sealed class SingleUseEnumerable<T>(IReadOnlyCollection<T> items) : IEnumerable<T>
+    {
+        private bool _enumerated;
+
+        public IEnumerator<T> GetEnumerator()
+        {
+            if (_enumerated)
+            {
+                throw new InvalidOperationException("The enumerable was enumerated more than once.");
+            }
+
+            _enumerated = true;
+            return items.GetEnumerator();
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
 }
