@@ -314,6 +314,13 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
 
             logger?.LogError(ex, "Cache removal failed.");
         }
+        finally
+        {
+            LocalVariables.Instance.Queue.Enqueue(new LocalVariables.Model(cacheKeys, expireDt)
+            {
+                NotBeforeUtc = DateTime.UtcNow.AddSeconds(1)
+            });
+        }
     }
 
     private async Task CompleteEvictionAsync(List<string> cacheKeys, DateTime expireDt, CachingEvictAttribute attribute)
@@ -331,6 +338,13 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
             }
 
             logger?.LogError(ex, "Cache removal failed.");
+        }
+        finally
+        {
+            LocalVariables.Instance.Queue.Enqueue(new LocalVariables.Model(cacheKeys, expireDt)
+            {
+                NotBeforeUtc = DateTime.UtcNow.AddSeconds(1)
+            });
         }
     }
 }

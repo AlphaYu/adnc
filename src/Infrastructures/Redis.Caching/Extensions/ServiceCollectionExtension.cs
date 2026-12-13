@@ -58,6 +58,7 @@ public static class ServiceCollectionExtension
                 .Configure<CacheOptions>(cachingSection);
         services.TryAddSingleton<ICacheProvider, DefaultCachingProvider>();
         services.TryAddSingleton<ICachingKeyGenerator, DefaultCachingKeyGenerator>();
+        services.AddHostedService<CacheEvictionHostedService>();
 
         services.TryAdd(new ServiceDescriptor(typeof(CachingInterceptor), typeof(CachingInterceptor), lifetime));
         services.TryAdd(new ServiceDescriptor(typeof(CachingAsyncInterceptor), typeof(CachingAsyncInterceptor), lifetime));

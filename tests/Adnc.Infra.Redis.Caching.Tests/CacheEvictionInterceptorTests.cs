@@ -61,12 +61,15 @@ public sealed class CacheEvictionInterceptorTests
     public async Task Successful_business_operation_prepares_then_removes_cache(string kind)
     {
         var (service, provider) = CreateService();
+        var started = DateTime.UtcNow;
 
         Assert.Equal("done", await Invoke(service, kind, strict: false));
         Assert.Equal(1, service.Calls);
         Assert.Equal(["expire", "business", "remove"], provider.Events);
         Assert.Equal(kind == "sync" ? 1 : 0, provider.SyncExpirations);
         Assert.Equal(kind == "sync" ? 0 : 1, provider.AsyncExpirations);
+        var delayed = Assert.Single(LocalVariables.Instance.Queue, item => item.CacheKeys.Contains(provider.Key));
+        Assert.True(delayed.NotBeforeUtc >= started.AddSeconds(1));
     }
 
     [Theory]
@@ -100,6 +103,7 @@ public sealed class CacheEvictionInterceptorTests
         Assert.Equal("business error", error.Message);
         Assert.Equal(1, service.Calls);
         Assert.Equal(["expire", "business"], provider.Events);
+        Assert.DoesNotContain(LocalVariables.Instance.Queue, item => item.CacheKeys.Contains(provider.Key));
     }
 
     [Theory]
