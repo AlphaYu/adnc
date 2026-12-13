@@ -1,6 +1,5 @@
 using Adnc.Demo.Remote.Event;
 using Adnc.Demo.Whse.Application.Contracts.Dtos.Warehouse;
-using Adnc.Infra.EventBus.Tracker;
 
 namespace Adnc.Demo.Whse.Application.Services;
 
@@ -93,17 +92,10 @@ public class WarehouseService(WarehouseManager warehouseManager, IEfBasicReposit
     /// Reserve inventory
     /// </summary>
     /// <param name="eventDto"></param>
-    /// <param name="tracker"></param>
     /// <returns></returns>
-    public async Task BlockQtyAsync(OrderCreatedEvent eventDto, IMessageTracker tracker)
+    public async Task BlockQtyAsync(OrderCreatedEvent eventDto)
     {
         eventDto.TrimStringFields();
-        var acquired = await tracker.TryAcquireAsync(eventDto);
-        if (!acquired)
-        {
-            return;
-        }
-
         var blockQtyProductsInfo = eventDto.Products.ToDictionary(x => x.ProductId, x => x.Qty);
         var warehouses = await warehouseRepo.GetQueryable(noTracking: false).Where(x => blockQtyProductsInfo.Keys.Contains(x.ProductId)).ToListAsync();
         // var products = await productRepo.GetQueryable().Where(x => blockQtyProductsInfo.Keys.Contains(x.Id)).ToListAsync();

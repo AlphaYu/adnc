@@ -1,11 +1,16 @@
 using Adnc.Demo.Remote.Event;
 using Adnc.Infra.EventBus.Tracker;
+using Adnc.Shared.Application.Subscribers;
 
 namespace Adnc.Demo.Cust.Api.Application.Subscribers;
 
-public sealed partial class OrderPaidEventSubscriber(IMessageTracker<EventTracker> tracker, IUnitOfWork unitOfWork, ILogger<OrderPaidEventSubscriber> logger) : ICapSubscribe
+public sealed partial class OrderPaidEventSubscriber(
+    IMessageTracker<EventTracker> tracker,
+    IUnitOfWork unitOfWork,
+    ILogger<OrderPaidEventSubscriber> logger)
+    : AbstractEventSubscriber<OrderPaidEvent, EventTracker>(tracker, unitOfWork), ICapSubscribe
 {
-    private const string TrackerName = "cust.order-paid.v1";
+    protected override string TrackerName => "cust.order-paid.v1";
 
     /// <summary>
     /// Subscribe to payment events
@@ -13,40 +18,19 @@ public sealed partial class OrderPaidEventSubscriber(IMessageTracker<EventTracke
     /// <param name="eventDto"></param>
     /// <returns></returns>
     [CapSubscribe(nameof(OrderPaidEvent))]
-    public async Task HandleOrderPaidEvent(OrderPaidEvent eventDto)
+    public override Task HandleAsync(OrderPaidEvent eventDto)
     {
         eventDto.TrimStringFields();
-        eventDto.EventTarget = TrackerName;
+        return ExecuteInTransactionAsync(eventDto);
+    }
 
-        var eventId = eventDto.Id;
-        var started = false;
-        try
-        {
-            unitOfWork.BeginTransaction();
-            started = true;
-
-            var acquired = await tracker.TryAcquireAsync(eventDto);
-            if (!acquired)
-            {
-                started = false;
-                await unitOfWork.RollbackAsync();
-                return;
-            }
-
-            logger.LogInformation("------Start processing [{eventId}]------", eventId);
-            //TODO
-            //
-            //
-            logger.LogInformation("------Completed processing [{eventId}]------", eventId);
-
-            await unitOfWork.CommitAsync();
-        }
-        catch (Exception ex)
-        {
-            var failure = started && unitOfWork.IsStartingUow
-                ? await unitOfWork.RollbackAfterFailureAsync(ex)
-                : ex;
-            throw new InvalidOperationException($"{TrackerName}-{eventId}", failure);
-        }
+    protected override Task HandleCoreAsync(OrderPaidEvent eventDto)
+    {
+        logger.LogInformation("------Start processing [{eventId}]------", eventDto.Id);
+        //TODO
+        //
+        //
+        logger.LogInformation("------Completed processing [{eventId}]------", eventDto.Id);
+        return Task.CompletedTask;
     }
 }

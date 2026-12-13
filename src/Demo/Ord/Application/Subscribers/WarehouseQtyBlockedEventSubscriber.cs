@@ -1,12 +1,17 @@
 using Adnc.Demo.Ord.Domain.Entities;
 using Adnc.Demo.Remote.Event;
 using Adnc.Infra.EventBus.Tracker;
+using Adnc.Shared.Application.Subscribers;
 
 namespace Adnc.Demo.Ord.Application.EventSubscribers;
 
-public sealed class WarehouseQtyBlockedEventSubscriber(IOrderService orderSrv, IMessageTracker<EventTracker> tracker) : ICapSubscribe
+public sealed class WarehouseQtyBlockedEventSubscriber(
+    IOrderService orderSrv,
+    IMessageTracker<EventTracker> tracker,
+    IUnitOfWork unitOfWork)
+    : AbstractEventSubscriber<WarehouseQtyBlockedEvent, EventTracker>(tracker, unitOfWork), ICapSubscribe
 {
-    private const string TrackerName = "ord.warehouse-qty-blocked.v1";
+    protected override string TrackerName => "ord.warehouse-qty-blocked.v1";
 
     /// <summary>
     /// Subscribe to inventory reservation events
@@ -14,9 +19,12 @@ public sealed class WarehouseQtyBlockedEventSubscriber(IOrderService orderSrv, I
     /// <param name="eventDto"></param>
     /// <returns></returns>
     [CapSubscribe(nameof(WarehouseQtyBlockedEvent))]
-    public async Task ProcessWarehouseQtyBlockedEvent(WarehouseQtyBlockedEvent eventDto)
+    public override Task HandleAsync(WarehouseQtyBlockedEvent eventDto)
     {
-        eventDto.EventTarget = TrackerName;
-        await orderSrv.MarkCreatedStatusAsync(eventDto, tracker);
+        eventDto.TrimStringFields();
+        return ExecuteInTransactionAsync(eventDto);
     }
+
+    protected override Task HandleCoreAsync(WarehouseQtyBlockedEvent eventDto)
+        => orderSrv.MarkCreatedStatusAsync(eventDto);
 }

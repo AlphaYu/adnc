@@ -1,6 +1,5 @@
 using Adnc.Demo.Remote.Event;
 using Adnc.Demo.Whse.Application.Contracts.Dtos.Warehouse;
-using Adnc.Infra.EventBus.Tracker;
 
 namespace Adnc.Demo.Whse.Application.Contracts.Interfaces;
 
@@ -31,11 +30,9 @@ public interface IWarehouseService : IAppService
     /// Reserve product inventory
     /// </summary>
     /// <param name="eventDto"></param>
-    ///  <param name="tracker"></param>
     /// <returns></returns>
-    [UnitOfWork]
     [OperateLog(LogName = "Reserve inventory")]
-    Task BlockQtyAsync(OrderCreatedEvent eventDto, IMessageTracker tracker);
+    Task BlockQtyAsync(OrderCreatedEvent eventDto);
 
     /// <summary>
     /// Get a paginated list

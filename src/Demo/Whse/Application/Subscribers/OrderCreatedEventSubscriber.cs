@@ -1,12 +1,17 @@
 using Adnc.Demo.Remote.Event;
 using Adnc.Demo.Whse.Domain.Entities;
 using Adnc.Infra.EventBus.Tracker;
+using Adnc.Shared.Application.Subscribers;
 
 namespace Adnc.Demo.Whse.Application.Subscribers;
 
-public sealed class OrderCreatedEventSubscriber(IWarehouseService wareHouserSrv, IMessageTracker<EventTracker> tracker) : ICapSubscribe
+public sealed class OrderCreatedEventSubscriber(
+    IWarehouseService wareHouserSrv,
+    IMessageTracker<EventTracker> tracker,
+    IUnitOfWork unitOfWork)
+    : AbstractEventSubscriber<OrderCreatedEvent, EventTracker>(tracker, unitOfWork), ICapSubscribe
 {
-    private const string TrackerName = "whse.order-created.v1";
+    protected override string TrackerName => "whse.order-created.v1";
 
     /// <summary>
     /// Subscribe to order creation events
@@ -14,9 +19,12 @@ public sealed class OrderCreatedEventSubscriber(IWarehouseService wareHouserSrv,
     /// <param name="eventDto"></param>
     /// <returns></returns>
     [CapSubscribe(nameof(OrderCreatedEvent))]
-    public async Task ProcessOrderCreatedEvent(OrderCreatedEvent eventDto)
+    public override Task HandleAsync(OrderCreatedEvent eventDto)
     {
-        eventDto.EventTarget = TrackerName;
-        await wareHouserSrv.BlockQtyAsync(eventDto, tracker);
+        eventDto.TrimStringFields();
+        return ExecuteInTransactionAsync(eventDto);
     }
+
+    protected override Task HandleCoreAsync(OrderCreatedEvent eventDto)
+        => wareHouserSrv.BlockQtyAsync(eventDto);
 }
