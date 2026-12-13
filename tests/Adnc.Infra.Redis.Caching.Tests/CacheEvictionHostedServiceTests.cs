@@ -81,6 +81,29 @@ public sealed class CacheEvictionHostedServiceTests
         }
     }
 
+    [Fact]
+    public async Task Permanently_failed_queue_entry_is_abandoned_after_retry_limit()
+    {
+        var cache = DispatchProxy.Create<ICacheProvider, CacheProviderStub>();
+        var provider = (CacheProviderStub)cache;
+        provider.FailuresRemaining = int.MaxValue;
+        provider.MaxRetryCount = 2;
+        LocalVariables.Instance.Queue.Enqueue(new LocalVariables.Model([provider.Key], DateTime.Now.AddSeconds(-1)));
+
+        using var worker = new CacheEvictionHostedService(NullLogger<CacheEvictionHostedService>.Instance, cache);
+        await worker.StartAsync(CancellationToken.None);
+        try
+        {
+            await provider.Exhausted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(2, provider.Attempts);
+            Assert.DoesNotContain(LocalVariables.Instance.Queue, item => item.CacheKeys.Contains(provider.Key));
+        }
+        finally
+        {
+            await worker.StopAsync(CancellationToken.None);
+        }
+    }
+
     [Theory]
     [InlineData("sync")]
     [InlineData("task")]
@@ -134,15 +157,17 @@ public sealed class CacheEvictionHostedServiceTests
         public string Key { get; } = Guid.NewGuid().ToString();
         public int Attempts { get; private set; }
         public int FailuresRemaining { get; set; }
+        public int MaxRetryCount { get; set; } = 3;
         public bool HasValue { get; set; }
         public bool TrackBackgroundRemoval { get; set; } = true;
         public TaskCompletionSource<DateTime> Removed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Exhausted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
         {
             if (targetMethod?.Name == "get_CacheOptions")
             {
-                return Options.Create(new CacheOptions { LockMs = 50, PollyTimeoutSeconds = 10 });
+                return Options.Create(new CacheOptions { LockMs = 50, PollyTimeoutSeconds = 10, MaxEvictionRetryCount = MaxRetryCount });
             }
 
             if (targetMethod?.Name == nameof(ICacheProvider.KeyExpire))
@@ -178,6 +203,11 @@ public sealed class CacheEvictionHostedServiceTests
                 Attempts++;
                 if (FailuresRemaining-- > 0)
                 {
+                    if (Attempts >= MaxRetryCount)
+                    {
+                        Exhausted.TrySetResult();
+                    }
+
                     return Task.FromException(new InvalidOperationException("removal error"));
                 }
 

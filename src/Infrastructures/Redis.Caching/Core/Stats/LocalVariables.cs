@@ -22,5 +22,6 @@ public sealed class LocalVariables
         public List<string> CacheKeys { get; init; } = cacheKeys.ToList();
         public DateTime ExpireDt { get; init; } = expireDt;
         public DateTime NotBeforeUtc { get; set; }
+        public int RetryCount { get; set; }
     }
 }

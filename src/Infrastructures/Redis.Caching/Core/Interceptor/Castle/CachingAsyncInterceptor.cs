@@ -84,7 +84,7 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
                     return;
                 }
             }
-            catch (Exception ex) when (attribute.IsHighAvailability)
+            catch (Exception ex) when (attribute.IsHighAvailability && IsTransientCacheException(ex))
             {
                 logger?.LogError(ex, "Cache provider get error.");
             }
@@ -96,7 +96,7 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
                 {
                     cacheProvider.Set(cacheKey, invocation.ReturnValue, TimeSpan.FromSeconds(ableAttribute.Expiration));
                 }
-                catch (Exception ex) when (attribute.IsHighAvailability)
+                catch (Exception ex) when (attribute.IsHighAvailability && IsTransientCacheException(ex))
                 {
                     logger?.LogError(ex, "Cache provider set error.");
                 }
@@ -162,7 +162,7 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
                     return cacheValue.Value;
                 }
             }
-            catch (Exception ex) when (attribute.IsHighAvailability && ex is not OperationCanceledException)
+            catch (Exception ex) when (attribute.IsHighAvailability && ex is not OperationCanceledException && IsTransientCacheException(ex))
             {
                 logger?.LogError(ex, "Cache provider get error.");
             }
@@ -176,7 +176,7 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
                 {
                     await cacheProvider.SetAsync(cacheKey, dbValue, TimeSpan.FromSeconds(ableAttribute.Expiration));
                 }
-                catch (Exception ex) when (attribute.IsHighAvailability && ex is not OperationCanceledException)
+                catch (Exception ex) when (attribute.IsHighAvailability && ex is not OperationCanceledException && IsTransientCacheException(ex))
                 {
                     logger?.LogError(ex, "Cache provider set error.");
                 }
@@ -252,7 +252,7 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
         {
             cacheProvider.KeyExpire(cacheKeys, keyExpireSeconds);
         }
-        catch (Exception ex) when (attribute.IsHighAvailability)
+        catch (Exception ex) when (attribute.IsHighAvailability && IsTransientCacheException(ex))
         {
             logger?.LogError(ex, "Cache expiration before eviction failed.");
         }
@@ -267,7 +267,7 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
         {
             await cacheProvider.KeyExpireAsync(cacheKeys, keyExpireSeconds);
         }
-        catch (Exception ex) when (attribute.IsHighAvailability)
+        catch (Exception ex) when (attribute.IsHighAvailability && IsTransientCacheException(ex))
         {
             logger?.LogError(ex, "Cache expiration before eviction failed.");
         }
@@ -285,12 +285,12 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
         }
         catch (Exception ex)
         {
-            LocalVariables.Instance.Queue.Enqueue(new LocalVariables.Model(cacheKeys, expireDt));
-            if (!attribute.IsHighAvailability)
+            if (!IsTransientCacheException(ex) || !attribute.IsHighAvailability)
             {
                 throw;
             }
 
+            LocalVariables.Instance.Queue.Enqueue(new LocalVariables.Model(cacheKeys, expireDt));
             logger?.LogError(ex, "Cache removal failed.");
         }
 
@@ -313,12 +313,12 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
         }
         catch (Exception ex)
         {
-            LocalVariables.Instance.Queue.Enqueue(new LocalVariables.Model(cacheKeys, expireDt));
-            if (!attribute.IsHighAvailability)
+            if (!IsTransientCacheException(ex) || !attribute.IsHighAvailability)
             {
                 throw;
             }
 
+            LocalVariables.Instance.Queue.Enqueue(new LocalVariables.Model(cacheKeys, expireDt));
             logger?.LogError(ex, "Cache removal failed.");
         }
 
@@ -329,5 +329,18 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
                 NotBeforeUtc = DateTime.UtcNow.AddSeconds(1)
             });
         }
+    }
+
+    private static bool IsTransientCacheException(Exception exception)
+    {
+        while (exception is AggregateException { InnerExceptions.Count: 1 } aggregate)
+        {
+            exception = aggregate.InnerExceptions[0];
+        }
+
+        return exception is TimeoutException
+            or RedisConnectionException
+            or RedisTimeoutException
+            or RedisServerException;
     }
 }

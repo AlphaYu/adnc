@@ -129,7 +129,7 @@ public sealed class CacheEvictionInterceptorTests
         var (service, provider) = CreateService();
         provider.FailExpiration = true;
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => Invoke(service, kind, strict: true));
+        var error = await Assert.ThrowsAsync<TimeoutException>(() => Invoke(service, kind, strict: true));
         Assert.Equal("expiration error", error.Message);
         Assert.Equal(0, service.Calls);
         Assert.Equal(["expire"], provider.Events);
@@ -172,11 +172,11 @@ public sealed class CacheEvictionInterceptorTests
         var (service, provider) = CreateService();
         provider.FailRemoval = true;
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => Invoke(service, kind, strict: true));
+        var error = await Assert.ThrowsAsync<TimeoutException>(() => Invoke(service, kind, strict: true));
         Assert.Equal("removal error", error.Message);
         Assert.Equal(1, service.Calls);
         Assert.Equal(["expire", "business", "remove"], provider.Events);
-        Assert.Contains(LocalVariables.Instance.Queue, item => item.CacheKeys.Contains(provider.Key));
+        Assert.DoesNotContain(LocalVariables.Instance.Queue, item => item.CacheKeys.Contains(provider.Key));
     }
 
     [Theory]
@@ -261,23 +261,23 @@ public sealed class CacheEvictionInterceptorTests
                     SyncExpirations++;
                     if (FailExpiration)
                     {
-                        throw new InvalidOperationException("expiration error");
+                        throw new TimeoutException("expiration error");
                     }
                     return null;
                 case nameof(ICacheProvider.KeyExpireAsync):
                     Events.Add("expire");
                     AsyncExpirations++;
-                    return FailExpiration ? System.Threading.Tasks.Task.FromException(new InvalidOperationException("expiration error")) : ExpirationGate?.Task ?? System.Threading.Tasks.Task.CompletedTask;
+                    return FailExpiration ? System.Threading.Tasks.Task.FromException(new TimeoutException("expiration error")) : ExpirationGate?.Task ?? System.Threading.Tasks.Task.CompletedTask;
                 case nameof(ICacheProvider.RemoveAll):
                     Events.Add("remove");
                     if (FailRemoval)
                     {
-                        throw new InvalidOperationException("removal error");
+                        throw new TimeoutException("removal error");
                     }
                     return null;
                 case nameof(ICacheProvider.RemoveAllAsync):
                     Events.Add("remove");
-                    return FailRemoval ? System.Threading.Tasks.Task.FromException(new InvalidOperationException("removal error")) : System.Threading.Tasks.Task.CompletedTask;
+                    return FailRemoval ? System.Threading.Tasks.Task.FromException(new TimeoutException("removal error")) : System.Threading.Tasks.Task.CompletedTask;
                 default:
                     throw new NotSupportedException(targetMethod?.Name);
             }

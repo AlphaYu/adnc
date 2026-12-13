@@ -5,6 +5,7 @@ public sealed class CacheEvictionHostedService(ILogger<CacheEvictionHostedServic
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var retryDelayMs = Math.Max(1000, cacheProvider.CacheOptions.Value.LockMs);
+        var maxRetryCount = Math.Max(1, cacheProvider.CacheOptions.Value.MaxEvictionRetryCount);
         const int pollDelayMs = 100;
         var queue = LocalVariables.Instance.Queue;
 
@@ -35,9 +36,17 @@ public sealed class CacheEvictionHostedService(ILogger<CacheEvictionHostedServic
                 }
                 catch (Exception ex)
                 {
-                    model.NotBeforeUtc = DateTime.UtcNow.AddMilliseconds(retryDelayMs);
-                    queue.Enqueue(model);
-                    logger.LogError(ex, "Cache removal retry failed for {CacheKeys}.", string.Join(",", model.CacheKeys));
+                    model.RetryCount++;
+                    if (model.RetryCount < maxRetryCount)
+                    {
+                        model.NotBeforeUtc = DateTime.UtcNow.AddMilliseconds(retryDelayMs);
+                        queue.Enqueue(model);
+                        logger.LogWarning(ex, "Cache removal retry {RetryCount}/{MaxRetryCount} failed for {CacheKeys}.", model.RetryCount, maxRetryCount, string.Join(",", model.CacheKeys));
+                    }
+                    else
+                    {
+                        logger.LogError(ex, "Cache removal abandoned after {MaxRetryCount} attempts for {CacheKeys}.", maxRetryCount, string.Join(",", model.CacheKeys));
+                    }
                 }
             }
 

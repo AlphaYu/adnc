@@ -107,13 +107,13 @@ public sealed class CacheAbleAsyncInterceptorTests
     {
         var (service, provider) = CreateService();
         provider.FailRead = true;
-        var readError = await Assert.ThrowsAsync<InvalidOperationException>(() => service.GetStrict());
+        var readError = await Assert.ThrowsAsync<TimeoutException>(() => service.GetStrict());
         Assert.Equal("read error", readError.Message);
         Assert.Equal(0, service.Calls);
 
         provider.FailRead = false;
         provider.FailWrite = true;
-        var writeError = await Assert.ThrowsAsync<InvalidOperationException>(() => service.GetStrict());
+        var writeError = await Assert.ThrowsAsync<TimeoutException>(() => service.GetStrict());
         Assert.Equal("write error", writeError.Message);
         Assert.Equal(1, service.Calls);
     }
@@ -183,7 +183,7 @@ public sealed class CacheAbleAsyncInterceptorTests
                     }
                     if (FailRead)
                     {
-                        return Task.FromException<CacheValue<string?>>(new InvalidOperationException("read error"));
+                        return Task.FromException<CacheValue<string?>>(new TimeoutException("read error"));
                     }
                     return ReadGate?.Task ?? Task.FromResult(new CacheValue<string?>(Cached, Hit));
                 case nameof(ICacheProvider.SetAsync):
@@ -193,7 +193,7 @@ public sealed class CacheAbleAsyncInterceptorTests
                     {
                         return Task.FromCanceled(new CancellationToken(true));
                     }
-                    return FailWrite ? Task.FromException(new InvalidOperationException("write error")) : WriteGate?.Task ?? Task.CompletedTask;
+                    return FailWrite ? Task.FromException(new TimeoutException("write error")) : WriteGate?.Task ?? Task.CompletedTask;
                 default:
                     throw new NotSupportedException(targetMethod?.Name);
             }

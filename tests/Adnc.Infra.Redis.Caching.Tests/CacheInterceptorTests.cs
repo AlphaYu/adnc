@@ -74,14 +74,14 @@ public sealed class CacheInterceptorTests(CacheFixture fixture) : CacheTestBase(
     }
 
     [Fact]
-    public async Task High_availability_falls_back_to_business_method_on_cache_error()
+    public async Task High_availability_does_not_hide_cache_data_errors()
     {
         var key = Key("interceptor-cache-error");
         await Database.StringSetAsync(key, "{invalid", TimeSpan.FromMinutes(1));
         var service = CreateService(key);
 
-        Assert.Equal("fallback", await service.GetHighAvailabilityAsync());
-        Assert.Equal(1, service.Calls);
+        await Assert.ThrowsAsync<System.Text.Json.JsonException>(() => service.GetHighAvailabilityAsync());
+        Assert.Equal(0, service.Calls);
     }
 
     [Fact]

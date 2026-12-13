@@ -89,12 +89,12 @@ public sealed class CacheAbleSyncInterceptorTests
     {
         var (service, provider) = CreateService();
         provider.FailRead = true;
-        Assert.Equal("read error", Assert.Throws<InvalidOperationException>(() => service.GetStrict()).Message);
+        Assert.Equal("read error", Assert.Throws<TimeoutException>(() => service.GetStrict()).Message);
         Assert.Equal(0, service.Calls);
 
         provider.FailRead = false;
         provider.FailWrite = true;
-        Assert.Equal("write error", Assert.Throws<InvalidOperationException>(() => service.GetStrict()).Message);
+        Assert.Equal("write error", Assert.Throws<TimeoutException>(() => service.GetStrict()).Message);
         Assert.Equal(1, service.Calls);
     }
 
@@ -132,14 +132,14 @@ public sealed class CacheAbleSyncInterceptorTests
                     RequestedType = (Type?)args?[1];
                     if (FailRead)
                     {
-                        throw new InvalidOperationException("read error");
+                        throw new TimeoutException("read error");
                     }
                     return new CacheValue<object?>(Cached, Hit);
                 case nameof(ICacheProvider.Set):
                     Writes++;
                     if (FailWrite)
                     {
-                        throw new InvalidOperationException("write error");
+                        throw new TimeoutException("write error");
                     }
                     return null;
                 default:

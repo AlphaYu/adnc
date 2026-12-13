@@ -41,6 +41,11 @@ public sealed class CacheOptions
     public int LockWaitTimeoutMs { get; set; } = 30000;
 
     /// <summary>
+    /// Maximum attempts for background cache eviction.
+    /// </summary>
+    public int MaxEvictionRetryCount { get; set; } = 3;
+
+    /// <summary>
     ///Penetration setting
     /// </summary>
     public PenetrationOptions PenetrationSetting { get; set; } = default!;
