@@ -6,7 +6,7 @@ public sealed class WorkerNodeHostedService(ILogger<WorkerNodeHostedService> log
 
     public override async Task StartAsync(CancellationToken cancellationToken)
     {
-        await workerNode.InitWorkerNodesAsync();
+        await workerNode.InitWorkerNodesAsync(cancellationToken);
         var workerId = await workerNode.GetWorkerIdAsync();
 
         IdGenerater.SetWorkerId((ushort)workerId);
@@ -22,7 +22,7 @@ public sealed class WorkerNodeHostedService(ILogger<WorkerNodeHostedService> log
         logger.LogInformation("stopping service {nodeName}", nodeName);
 
         var subtractionMilliseconds = 0 - (_millisecondsDelay * 1.5);
-        var score = DateTime.Now.AddMilliseconds(subtractionMilliseconds).GetTotalMilliseconds();
+        var score = DateTimeOffset.UtcNow.AddMilliseconds(subtractionMilliseconds).ToUnixTimeMilliseconds();
         await workerNode.RefreshWorkerIdScoreAsync(IdGenerater.CurrentWorkerId, score);
 
         logger.LogInformation("stopped service {nodeName}:{score}", nodeName, score);
@@ -30,30 +30,29 @@ public sealed class WorkerNodeHostedService(ILogger<WorkerNodeHostedService> log
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _ = Task.Factory.StartNew(async () =>
+        while (!stoppingToken.IsCancellationRequested)
         {
-            while (!stoppingToken.IsCancellationRequested)
+            try
             {
-                try
-                {
-                    await Task.Delay(_millisecondsDelay, stoppingToken);
+                await Task.Delay(_millisecondsDelay, stoppingToken);
 
-                    if (stoppingToken.IsCancellationRequested)
-                    {
-                        break;
-                    }
-
-                    await workerNode.RefreshWorkerIdScoreAsync(IdGenerater.CurrentWorkerId);
-                }
-                catch (Exception ex)
+                if (stoppingToken.IsCancellationRequested)
                 {
-                    var message = $"{nameof(ExecuteAsync)}:{workerNode.GetWorkerNodeName()}-{IdGenerater.CurrentWorkerId}";
-                    logger.LogError(ex, "{message}", message);
-                    await Task.Delay(_millisecondsDelay / 3, stoppingToken);
+                    break;
                 }
+
+                await workerNode.RefreshWorkerIdScoreAsync(IdGenerater.CurrentWorkerId);
             }
-        }, stoppingToken, TaskCreationOptions.LongRunning, TaskScheduler.Default);
-
-        await Task.CompletedTask;
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                var message = $"{nameof(ExecuteAsync)}:{workerNode.GetWorkerNodeName()}-{IdGenerater.CurrentWorkerId}";
+                logger.LogError(ex, "{message}", message);
+                await Task.Delay(_millisecondsDelay / 3, stoppingToken);
+            }
+        }
     }
 }

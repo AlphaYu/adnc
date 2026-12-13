@@ -10,7 +10,7 @@ public static class IdGenerater
 
     public static byte WorkerIdBitLength => 6;
     public static byte SeqBitLength => 6;
-    public static short MaxWorkerId => (short)(Math.Pow(2.0, WorkerIdBitLength) - 1);
+    public static short MaxWorkerId => (short)((1 << WorkerIdBitLength) - 1);
     public static short CurrentWorkerId { get; private set; } = -1;
 
     /// <summary>
@@ -24,9 +24,9 @@ public static class IdGenerater
             throw new InvalidOperationException("allow only once");
         }
 
-        if (workerId > MaxWorkerId || workerId < 0)
+        if (workerId > MaxWorkerId)
         {
-            throw new ArgumentException($"worker Id can't be greater than {MaxWorkerId} or less than 0");
+            throw new ArgumentOutOfRangeException(nameof(workerId), workerId, $"Worker ID can't be greater than {MaxWorkerId}.");
         }
 
         lock (_locker)
@@ -79,6 +79,7 @@ public static class IdGenerater
 
     public static string GetNextIdString(string prefix)
     {
-        return prefix.Trim().ToUpper() + GetNextId().ToString();
+        ArgumentNullException.ThrowIfNull(prefix);
+        return prefix.Trim().ToUpperInvariant() + GetNextId().ToString();
     }
 }
