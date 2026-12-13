@@ -62,7 +62,9 @@ public class UowAsyncInterceptor(IUnitOfWork unitOfWork) : IAsyncInterceptor
     /// <param name="attribute"></param>
     private void InternalInterceptSynchronous(IInvocation invocation, UnitOfWorkAttribute attribute)
     {
+        var transactionStarted = false;
         unitOfWork.BeginTransaction(distributed: attribute.Distributed);
+        transactionStarted = true;
         try
         {
             invocation.Proceed();
@@ -70,7 +72,7 @@ public class UowAsyncInterceptor(IUnitOfWork unitOfWork) : IAsyncInterceptor
         }
         catch (Exception ex)
         {
-            var failure = unitOfWork.IsStartingUow ? unitOfWork.RollbackAfterFailure(ex) : ex;
+            var failure = transactionStarted ? unitOfWork.RollbackAfterFailure(ex) : ex;
             if (!ReferenceEquals(failure, ex))
             {
                 throw failure;
@@ -87,7 +89,9 @@ public class UowAsyncInterceptor(IUnitOfWork unitOfWork) : IAsyncInterceptor
     /// <returns></returns>
     private async Task InternalInterceptAsynchronous(IInvocation invocation, UnitOfWorkAttribute attribute)
     {
+        var transactionStarted = false;
         unitOfWork.BeginTransaction(distributed: attribute.Distributed);
+        transactionStarted = true;
         try
         {
             invocation.Proceed();
@@ -97,7 +101,7 @@ public class UowAsyncInterceptor(IUnitOfWork unitOfWork) : IAsyncInterceptor
         }
         catch (Exception ex)
         {
-            var failure = unitOfWork.IsStartingUow ? await unitOfWork.RollbackAfterFailureAsync(ex) : ex;
+            var failure = transactionStarted ? await unitOfWork.RollbackAfterFailureAsync(ex) : ex;
             if (!ReferenceEquals(failure, ex))
             {
                 throw failure;
@@ -116,7 +120,9 @@ public class UowAsyncInterceptor(IUnitOfWork unitOfWork) : IAsyncInterceptor
     private async Task<TResult> InternalInterceptAsynchronous<TResult>(IInvocation invocation, UnitOfWorkAttribute attribute)
     {
         TResult result;
+        var transactionStarted = false;
         unitOfWork.BeginTransaction(distributed: attribute.Distributed);
+        transactionStarted = true;
         try
         {
             invocation.Proceed();
@@ -126,7 +132,7 @@ public class UowAsyncInterceptor(IUnitOfWork unitOfWork) : IAsyncInterceptor
         }
         catch (Exception ex)
         {
-            var failure = unitOfWork.IsStartingUow ? await unitOfWork.RollbackAfterFailureAsync(ex) : ex;
+            var failure = transactionStarted ? await unitOfWork.RollbackAfterFailureAsync(ex) : ex;
             if (!ReferenceEquals(failure, ex))
             {
                 throw failure;

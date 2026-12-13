@@ -28,6 +28,21 @@ public class UnitOfWorkTests
     }
 
     [Fact]
+    public void BeginTransaction_keeps_auto_savepoints_for_local_transactions()
+    {
+        using var dbContext = CreateDbContext();
+        using var transaction = new TestDbContextTransaction();
+        using var sut = new TrackingUnitOfWork(dbContext, transaction);
+
+        dbContext.Database.AutoSavepointsEnabled = true;
+
+        sut.BeginTransaction();
+
+        Assert.True(dbContext.Database.AutoSavepointsEnabled);
+        Assert.False(sut.LastDistributed);
+    }
+
+    [Fact]
     public async Task BeginTransaction_with_existing_current_transaction_throws_invalid_data_exception()
     {
         using var scope = CreateSqliteScope();
@@ -168,14 +183,14 @@ public class UnitOfWorkTests
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(false, false)]
-    public async Task Transaction_completion_disposes_and_restores_savepoints(bool initialSavepoints, bool commit)
+    public async Task Local_transaction_completion_preserves_savepoint_setting(bool initialSavepoints, bool commit)
     {
         using var scope = CreateSqliteScope();
         using var sut = new SqliteUnitOfWork(scope.Context);
         scope.Context.Database.AutoSavepointsEnabled = initialSavepoints;
 
         sut.BeginTransaction();
-        Assert.False(scope.Context.Database.AutoSavepointsEnabled);
+        Assert.Equal(initialSavepoints, scope.Context.Database.AutoSavepointsEnabled);
         if (commit)
         {
             await sut.CommitAsync();
@@ -246,7 +261,7 @@ public class UnitOfWorkTests
     }
 
     [Fact]
-    public void SaveChanges_failure_marks_unit_of_work_as_uncommittable()
+    public void Local_save_changes_failure_can_be_recovered_within_the_transaction()
     {
         using var scope = RepositorySqliteTestSupport.CreateScope();
         scope.Context.RepoEntities.Add(new RepoEntity { Id = 1, Name = "existing" });
@@ -258,17 +273,16 @@ public class UnitOfWorkTests
         scope.Context.RepoEntities.Add(new RepoEntity { Id = 1, Name = "duplicate" });
         Assert.Throws<DbUpdateException>(() => scope.Context.SaveChanges());
 
-        scope.Context.RepoEntities.Add(new RepoEntity { Id = 2, Name = "must-not-commit" });
-        var error = Assert.Throws<InvalidOperationException>(() => sut.Commit());
-
-        Assert.Contains("SaveChanges failed", error.Message);
-        sut.Rollback();
         scope.Context.ChangeTracker.Clear();
-        Assert.False(scope.Context.RepoEntities.Any(x => x.Id == 2));
+        scope.Context.RepoEntities.Add(new RepoEntity { Id = 2, Name = "must-not-commit" });
+        scope.Context.SaveChanges();
+        sut.Commit();
+        scope.Context.ChangeTracker.Clear();
+        Assert.True(scope.Context.RepoEntities.Any(x => x.Id == 2));
     }
 
     [Fact]
-    public async Task SaveChanges_failure_marks_unit_of_work_as_uncommittable_async()
+    public async Task Local_save_changes_failure_can_be_recovered_within_the_transaction_async()
     {
         using var scope = RepositorySqliteTestSupport.CreateScope();
         scope.Context.RepoEntities.Add(new RepoEntity { Id = 1, Name = "existing" });
@@ -280,13 +294,12 @@ public class UnitOfWorkTests
         scope.Context.RepoEntities.Add(new RepoEntity { Id = 1, Name = "duplicate" });
         await Assert.ThrowsAsync<DbUpdateException>(() => scope.Context.SaveChangesAsync());
 
-        scope.Context.RepoEntities.Add(new RepoEntity { Id = 2, Name = "must-not-commit" });
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => sut.CommitAsync());
-
-        Assert.Contains("SaveChanges failed", error.Message);
-        await sut.RollbackAsync();
         scope.Context.ChangeTracker.Clear();
-        Assert.False(await scope.Context.RepoEntities.AnyAsync(x => x.Id == 2));
+        scope.Context.RepoEntities.Add(new RepoEntity { Id = 2, Name = "must-not-commit" });
+        await scope.Context.SaveChangesAsync();
+        await sut.CommitAsync();
+        scope.Context.ChangeTracker.Clear();
+        Assert.True(await scope.Context.RepoEntities.AnyAsync(x => x.Id == 2));
     }
 
     private static TestDbContext CreateDbContext()

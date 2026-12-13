@@ -32,8 +32,12 @@ public abstract class UnitOfWork : IUnitOfWork
         }
         else
         {
-            _previousAutoSavepointsEnabled = AdncDbContext.Database.AutoSavepointsEnabled;
-            AdncDbContext.Database.AutoSavepointsEnabled = false;
+            if (distributed)
+            {
+                _previousAutoSavepointsEnabled = AdncDbContext.Database.AutoSavepointsEnabled;
+                AdncDbContext.Database.AutoSavepointsEnabled = false;
+            }
+
             try
             {
                 DbTransaction = GetDbContextTransaction(isolationLevel, distributed);
@@ -222,13 +226,15 @@ public abstract class UnitOfWork : IUnitOfWork
         {
             AdncDbContext.Database.AutoSavepointsEnabled = previous;
             _previousAutoSavepointsEnabled = null;
-            _saveChangesFailed = false;
         }
+
+        _saveChangesFailed = false;
     }
 
     private void OnSaveChangesFailed(object? sender, SaveChangesFailedEventArgs eventArgs)
     {
-        if (DbTransaction is not null)
+        if (DbTransaction is not null
+            && (!AdncDbContext.Database.AutoSavepointsEnabled || !DbTransaction.SupportsSavepoints))
         {
             _saveChangesFailed = true;
         }

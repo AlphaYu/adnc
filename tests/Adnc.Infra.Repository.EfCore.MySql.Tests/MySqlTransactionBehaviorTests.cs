@@ -67,10 +67,11 @@ public sealed class MySqlTransactionBehaviorTests(MySqlTestDatabaseFixture datab
     }
 
     [MySqlIntegrationFact]
-    public async Task Database_error_can_be_rolled_back_without_persisting_earlier_writes()
+    public async Task Database_error_can_be_recovered_within_a_local_transaction()
     {
         await database.ClearRecordsAsync();
         var id = Random.Shared.NextInt64(1, long.MaxValue);
+        var recoveredId = Random.Shared.NextInt64(1, long.MaxValue);
         await using (var context = database.CreateDbContext())
         {
             using var unitOfWork = new MySqlUnitOfWork(context, NullLogger<MySqlUnitOfWork>.Instance);
@@ -81,13 +82,15 @@ public sealed class MySqlTransactionBehaviorTests(MySqlTestDatabaseFixture datab
 
             context.Add(new MySqlIntegrationEntity { Id = id, Name = "duplicate" });
             await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
-            var commitError = await Assert.ThrowsAsync<InvalidOperationException>(() => unitOfWork.CommitAsync());
-            Assert.Contains("SaveChanges failed", commitError.Message);
-            await unitOfWork.RollbackAsync();
+            context.ChangeTracker.Clear();
+            context.Add(new MySqlIntegrationEntity { Id = recoveredId, Name = "recovered" });
+            await context.SaveChangesAsync();
+            await unitOfWork.CommitAsync();
         }
 
         await using var verify = database.CreateDbContext();
-        Assert.False(await verify.Set<MySqlIntegrationEntity>().AnyAsync(x => x.Id == id));
+        Assert.True(await verify.Set<MySqlIntegrationEntity>().AnyAsync(x => x.Id == id));
+        Assert.True(await verify.Set<MySqlIntegrationEntity>().AnyAsync(x => x.Id == recoveredId));
     }
 
     [MySqlIntegrationFact]
