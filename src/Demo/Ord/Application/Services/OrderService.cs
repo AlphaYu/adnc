@@ -163,6 +163,7 @@ public class OrderService(IEfBasicRepository<Order> orderRepo, OrderManager orde
         }
 
         var entities = orderRepo
+                                .GetQueryable()
                                 .Where(whereCondition)
                                 .OrderByDescending(x => x.Id)
                                 .Skip(input.SkipRows())

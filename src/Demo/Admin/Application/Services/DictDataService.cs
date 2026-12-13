@@ -90,6 +90,7 @@ public class DictDataService(IEfRepository<DictData> dictDataRepo) : AbstractApp
         }
 
         var entities = await dictDataRepo
+                                        .GetQueryable()
                                         .Where(whereExpr)
                                         .OrderBy(x => x.Ordinal)
                                         .Skip(input.SkipRows())

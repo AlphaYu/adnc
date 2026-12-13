@@ -95,6 +95,7 @@ public class SysConfigService(IEfRepository<SysConfig> sysConfigRepo/*, BloomFil
         }
 
         var entities = await sysConfigRepo
+                                        .GetQueryable()
                                         .Where(whereExpr)
                                         .OrderByDescending(x => x.Id)
                                         .Skip(input.SkipRows())

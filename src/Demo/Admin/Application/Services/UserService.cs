@@ -135,6 +135,7 @@ public class UserService(IEfRepository<User> userRepo, IEfRepository<Role> roleR
         }
 
         var userEntities = await userRepo
+                                        .GetQueryable()
                                         .Where(whereExpression)
                                         .OrderByDescending(x => x.Id)
                                         .Skip(input.SkipRows())

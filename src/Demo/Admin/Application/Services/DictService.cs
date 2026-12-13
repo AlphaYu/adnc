@@ -112,6 +112,7 @@ public class DictService(IEfRepository<Dict> dictRepo, IEfRepository<DictData> d
         }
 
         var entities = await dictRepo
+                                        .GetQueryable()
                                         .Where(whereExpr)
                                         .OrderByDescending(x => x.Id)
                                         .Skip(input.SkipRows())

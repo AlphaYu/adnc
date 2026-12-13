@@ -84,6 +84,7 @@ public class CustomerAppService(IEfRepository<Customer> customerRepo, IEfReposit
         }
 
         var customerDtos = await customerRepo
+                                            .GetQueryable()
                                             .Where(whereCondition)
                                             .Select(x => new CustomerDto
                                             {
@@ -131,6 +132,7 @@ public class CustomerAppService(IEfRepository<Customer> customerRepo, IEfReposit
         }
 
         var tranlogs = await transactionLogRepo
+                                            .GetQueryable()
                                             .Where(whereExpr)
                                             .OrderByDescending(x => x.Id)
                                             .Skip(input.SkipRows())

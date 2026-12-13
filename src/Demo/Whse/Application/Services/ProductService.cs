@@ -125,6 +125,7 @@ public class ProductService(IEfBasicRepository<Product> productRepo, /*IEfBasicR
         }
 
         var entities = await productRepo
+                            .GetQueryable()
                             .Where(whereCondition)
                             .OrderByDescending(x => x.Id)
                             .Skip(input.SkipRows())

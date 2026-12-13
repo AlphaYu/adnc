@@ -93,6 +93,7 @@ public class RoleService(IEfRepository<Role> roleRepo, IEfRepository<RoleUserRel
         }
 
         var entities = await roleRepo
+                            .GetQueryable()
                             .Where(whereExpression)
                             .OrderByDescending(x => x.Id)
                             .Skip(input.SkipRows())
