@@ -12,7 +12,7 @@ public class InterceptorSelector : IInterceptorSelector
     {
         var hasUnitOfWork = method.IsDefined(typeof(UnitOfWorkAttribute), true);
         var hasOperateLog = method.IsDefined(typeof(OperateLogAttribute), true);
-        var hasCaching = method.IsDefined(typeof(CachingAbleAttribute), true) || method.IsDefined(typeof(CachingEvictAttribute), true) || method.IsDefined(typeof(CachingParamAttribute), true) || method.IsDefined(typeof(CachingInterceptorAttribute), true);
+        var hasCaching = method.IsDefined(typeof(CachingAbleAttribute), true) || method.IsDefined(typeof(CachingEvictAttribute), true) || method.IsDefined(typeof(CachingParamAttribute), true);
 
         var newInterceptors = interceptors.Where(i => (i is UowInterceptor && hasUnitOfWork)
                                                                                     || (i is OperateLogInterceptor && hasOperateLog)
