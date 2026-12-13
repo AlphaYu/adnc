@@ -15,6 +15,7 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\..\src\Infrastructures\Consul\Adnc.Infra.Consul.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>

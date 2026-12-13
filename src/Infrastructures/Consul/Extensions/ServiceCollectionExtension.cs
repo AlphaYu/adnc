@@ -1,5 +1,6 @@
 using Adnc.Infra.Consul.Configuration;
 using Adnc.Infra.Consul.Discover.Handler;
+using Adnc.Infra.Consul.Registrar;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -29,6 +30,8 @@ public static class ServiceCollectionExtension
 
         services.Configure<ConsulOptions>(consulSection);
         services.AddHostedService<ConsulConfigurationReloadHostedService>();
+        services.TryAddSingleton<RegistrationProvider>();
+        services.AddHostedService(sp => sp.GetRequiredService<RegistrationProvider>());
         services.AddSingleton(sp =>
         {
             var configOptions = sp.GetRequiredService<IOptions<ConsulOptions>>();

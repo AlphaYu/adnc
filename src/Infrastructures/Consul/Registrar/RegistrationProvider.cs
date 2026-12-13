@@ -1,9 +1,19 @@
+using System.Collections.Concurrent;
+using System.Threading.Channels;
 using Adnc.Infra.Consul.Configuration;
 
 namespace Adnc.Infra.Consul.Registrar;
 
 public sealed class RegistrationProvider(IOptions<ConsulOptions> consulOption, ConsulClient consulClient, IHostApplicationLifetime hostApplicationLifetime, ILogger<RegistrationProvider> logger)
+    : BackgroundService, IHostedLifecycleService
 {
+    private static readonly TimeSpan InitialRetryDelay = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan MaximumRetryDelay = TimeSpan.FromSeconds(60);
+    private readonly Channel<AgentServiceRegistration> _registrations = Channel.CreateUnbounded<AgentServiceRegistration>();
+    private readonly ConcurrentBag<AgentServiceRegistration> _attemptedRegistrations = [];
+    private readonly object _stopLock = new();
+    private Task? _stopTask;
+
     public void Register(Uri serviceUri, string? serviceId = null)
     {
         ArgumentNullException.ThrowIfNull(serviceUri);
@@ -22,11 +32,102 @@ public sealed class RegistrationProvider(IOptions<ConsulOptions> consulOption, C
         var address = instance.Address;
         var port = instance.Port;
         logger.LogInformation("register to consul ({protocol}://{address}:{port})", protocol, address, port);
-        hostApplicationLifetime.ApplicationStarted.Register(() =>
-            consulClient.Agent.ServiceRegister(instance).GetAwaiter().GetResult());
-        hostApplicationLifetime.ApplicationStopping.Register(() =>
-            consulClient.Agent.ServiceDeregister(instance.ID).GetAwaiter().GetResult());
+        if (!_registrations.Writer.TryWrite(instance))
+        {
+            throw new InvalidOperationException("Consul registration has already stopped.");
+        }
     }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var startedRegistration = hostApplicationLifetime.ApplicationStarted.Register(() => started.TrySetResult());
+        var tasks = new List<Task>();
+        try
+        {
+            await started.Task.WaitAsync(stoppingToken);
+            await foreach (var instance in _registrations.Reader.ReadAllAsync(stoppingToken))
+            {
+                tasks.Add(RegisterAsync(instance, stoppingToken));
+            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            await Task.WhenAll(tasks);
+        }
+    }
+
+    private async Task RegisterAsync(AgentServiceRegistration instance, CancellationToken stoppingToken)
+    {
+        var retryDelay = InitialRetryDelay;
+        _attemptedRegistrations.Add(instance);
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                await consulClient.Agent.ServiceRegister(instance, stoppingToken);
+                logger.LogInformation("Registered service {serviceId} with Consul.", instance.ID);
+                return;
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "Consul registration failed for {serviceId}. Retrying in {retryDelay}.", instance.ID, retryDelay);
+            }
+
+            try
+            {
+                await Task.Delay(retryDelay, stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            retryDelay = TimeSpan.FromSeconds(Math.Min(retryDelay.TotalSeconds * 2, MaximumRetryDelay.TotalSeconds));
+        }
+    }
+
+    public override Task StopAsync(CancellationToken cancellationToken)
+    {
+        lock (_stopLock)
+        {
+            return _stopTask ??= StopRegistrationAsync(cancellationToken);
+        }
+    }
+
+    private async Task StopRegistrationAsync(CancellationToken cancellationToken)
+    {
+        _registrations.Writer.TryComplete();
+        await base.StopAsync(cancellationToken);
+        if (ExecuteTask is { IsCompleted: false })
+        {
+            logger.LogWarning("Consul registration did not stop before the shutdown timeout; deregistration was skipped.");
+            return;
+        }
+
+        foreach (var instance in _attemptedRegistrations)
+        {
+            try
+            {
+                await consulClient.Agent.ServiceDeregister(instance.ID, cancellationToken);
+            }
+            catch (Exception exception)
+            {
+                logger.LogWarning(exception, "Consul deregistration failed for {serviceId}.", instance.ID);
+            }
+        }
+    }
+
+    Task IHostedLifecycleService.StartingAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    Task IHostedLifecycleService.StartedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    Task IHostedLifecycleService.StoppingAsync(CancellationToken cancellationToken) => StopAsync(cancellationToken);
+    Task IHostedLifecycleService.StoppedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     /// <summary>
     /// get all ip address
