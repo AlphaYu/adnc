@@ -119,6 +119,42 @@ public sealed class CapMySqlIntegrationTests : IAsyncLifetime
     }
 
     [MySqlFact]
+    public async Task Database_error_prevents_commit_until_transaction_is_rolled_back()
+    {
+        var services = _services ?? throw new InvalidOperationException("The CAP test services were not initialized.");
+        var capPublisher = services.GetRequiredService<ICapPublisher>();
+        var publisher = services.GetRequiredService<IEventPublisher>();
+        using var scope = services.CreateScope();
+        var context = (BusinessContext)scope.ServiceProvider.GetRequiredService<AdncDbContext>();
+        var unit = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+        var id = Random.Shared.NextInt64(1, long.MaxValue);
+
+        unit.BeginTransaction(distributed: true);
+        context.Add(new BusinessEntity { Id = id, Name = "save-failure" });
+        await context.SaveChangesAsync();
+        await publisher.PublishAsync(new TestEvent(id, "save-failure"));
+
+        context.ChangeTracker.Clear();
+        context.Add(new BusinessEntity { Id = id, Name = "duplicate" });
+        await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
+
+        var commitException = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => unit.CommitAsync());
+        Assert.Contains("SaveChanges failed", commitException.Message, StringComparison.Ordinal);
+        Assert.True(unit.IsStartingUow);
+        Assert.NotNull(context.Database.CurrentTransaction);
+        Assert.NotNull(capPublisher.Transaction?.DbTransaction);
+
+        await unit.RollbackAsync();
+
+        Assert.False(unit.IsStartingUow);
+        Assert.Null(context.Database.CurrentTransaction);
+        Assert.Null(capPublisher.Transaction?.DbTransaction);
+        Assert.Equal(0, await CountAsync(BusinessTable));
+        Assert.Equal(0, await CountAsync(PublishedTable));
+    }
+
+    [MySqlFact]
     public async Task Same_scope_can_rollback_then_commit_and_publish_without_an_active_transaction()
     {
         var services = _services ?? throw new InvalidOperationException("The CAP test services were not initialized.");
