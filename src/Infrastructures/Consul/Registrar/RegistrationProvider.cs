@@ -17,12 +17,15 @@ public sealed class RegistrationProvider(IOptions<ConsulOptions> consulOption, C
         ArgumentNullException.ThrowIfNull(instance);
 
         CheckConfig();
-        var protocol = instance.Meta["Protocol"];
+        string? protocol = null;
+        instance.Meta?.TryGetValue("Protocol", out protocol);
         var address = instance.Address;
         var port = instance.Port;
         logger.LogInformation("register to consul ({protocol}://{address}:{port})", protocol, address, port);
-        hostApplicationLifetime.ApplicationStarted.Register(async () => await consulClient.Agent.ServiceRegister(instance));
-        hostApplicationLifetime.ApplicationStopping.Register(async () => await consulClient.Agent.ServiceDeregister(instance.ID));
+        hostApplicationLifetime.ApplicationStarted.Register(() =>
+            consulClient.Agent.ServiceRegister(instance).GetAwaiter().GetResult());
+        hostApplicationLifetime.ApplicationStopping.Register(() =>
+            consulClient.Agent.ServiceDeregister(instance.ID).GetAwaiter().GetResult());
     }
 
     /// <summary>
@@ -99,11 +102,6 @@ public sealed class RegistrationProvider(IOptions<ConsulOptions> consulOption, C
 
     private void CheckConfig()
     {
-        if (consulOption == null)
-        {
-            throw new ArgumentException(nameof(consulOption));
-        }
-
         if (string.IsNullOrEmpty(consulOption.Value.ConsulUrl))
         {
             throw new ArgumentException(nameof(consulOption.Value.ConsulUrl));

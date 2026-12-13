@@ -15,7 +15,6 @@ public abstract partial class AbstractAppRegistrar
     {
         ArgumentNullException.ThrowIfNull(services, $"{nameof(IServiceCollection)} is null.");
         ArgumentNullException.ThrowIfNull(serviceInfo, $"{nameof(IServiceInfo)} is null.");
-        ArgumentNullException.ThrowIfNull(serviceLifetime, $"{nameof(ServiceLifetime)} is null.");
         ArgumentNullException.ThrowIfNull(configuration, $"{nameof(IConfiguration)} is null.");
 
         Services = services;

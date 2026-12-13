@@ -14,7 +14,7 @@ public class ConsulDiscoverDelegatingHandler(ConsulClient consulClient, ILogger<
                                                         .WithLogger(logger)
                                                         .Build()
                                                         ;
-        var baseUri = await discoverProvider.GetSingleHealthServiceAsync();
+        var baseUri = await discoverProvider.GetSingleHealthServiceAsync(cancellationToken);
         if (baseUri.IsNullOrWhiteSpace())
         {
             throw new ArgumentNullException($"{currentUri.Host} does not contain helath service address!");
@@ -29,11 +29,6 @@ public class ConsulDiscoverDelegatingHandler(ConsulClient consulClient, ILogger<
         try
         {
             return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            logger?.LogDebug(ex, "Exception during SendAsync()");
-            throw;
         }
         finally
         {

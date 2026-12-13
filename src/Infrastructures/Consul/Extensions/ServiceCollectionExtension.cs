@@ -28,6 +28,7 @@ public static class ServiceCollectionExtension
         }
 
         services.Configure<ConsulOptions>(consulSection);
+        services.AddHostedService<ConsulConfigurationReloadHostedService>();
         services.AddSingleton(sp =>
         {
             var configOptions = sp.GetRequiredService<IOptions<ConsulOptions>>();
