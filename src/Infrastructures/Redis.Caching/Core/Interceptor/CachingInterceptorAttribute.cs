@@ -4,7 +4,7 @@ namespace Adnc.Infra.Redis.Caching.Core.Interceptor;
 /// Adnc.Infra.Redis interceptor attribute.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method, Inherited = true)]
-public class CachingInterceptorAttribute : Attribute
+public abstract class CachingInterceptorAttribute : Attribute
 {
     /*
     /// <summary>
@@ -32,7 +32,7 @@ public class CachingInterceptorAttribute : Attribute
     ///  Prevent cache provider errors from affecting business
     /// </summary>
     /// <value>The cache key prefix.</value>
-    public bool IsHighAvailability { get; set; } = true;
+    public bool IsHighAvailability { get; set; }
 
     /// <summary>
     /// The cache keys
