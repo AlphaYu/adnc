@@ -179,6 +179,21 @@ public sealed class CacheEvictionInterceptorTests
         Assert.Contains(LocalVariables.Instance.Queue, item => item.CacheKeys.Contains(provider.Key));
     }
 
+    [Theory]
+    [InlineData("sync")]
+    [InlineData("task")]
+    [InlineData("result")]
+    public async Task Slow_business_is_not_interrupted_by_cache_eviction(string kind)
+    {
+        var (service, provider) = CreateService();
+        service.BusinessDelayMs = 1300;
+
+        Assert.Equal("done", await Invoke(service, kind, strict: true));
+
+        Assert.Equal(1, service.Calls);
+        Assert.Equal(["expire", "business", "remove"], provider.Events);
+    }
+
     private static (EvictionService Service, CacheProviderStub Provider) CreateService()
     {
         var cache = DispatchProxy.Create<ICacheProvider, CacheProviderStub>();
@@ -240,7 +255,7 @@ public sealed class CacheEvictionInterceptorTests
             switch (targetMethod?.Name)
             {
                 case "get_CacheOptions":
-                    return Options.Create(new CacheOptions { PollyTimeoutSeconds = 10 });
+                    return Options.Create(new CacheOptions { PollyTimeoutSeconds = 1 });
                 case nameof(ICacheProvider.KeyExpire):
                     Events.Add("expire");
                     SyncExpirations++;
@@ -274,35 +289,36 @@ public sealed class CacheEvictionInterceptorTests
         public List<string> Events { get; set; } = [];
         public int Calls { get; private set; }
         public bool FailBusiness { get; set; }
+        public int BusinessDelayMs { get; set; }
 
-        [CachingEvict(CacheKeyPrefix = "test")]
+        [CachingEvict(CacheKeyPrefix = "test", IsHighAvailability = true)]
         public virtual string Sync() => Execute();
 
-        [CachingEvict(CacheKeyPrefix = "test")]
+        [CachingEvict(CacheKeyPrefix = "test", IsHighAvailability = true)]
         public virtual async Task Task()
         {
             await System.Threading.Tasks.Task.Yield();
             Execute();
         }
 
-        [CachingEvict(CacheKeyPrefix = "test")]
+        [CachingEvict(CacheKeyPrefix = "test", IsHighAvailability = true)]
         public virtual async Task<string> Result()
         {
             await System.Threading.Tasks.Task.Yield();
             return Execute();
         }
 
-        [CachingEvict(CacheKeyPrefix = "test", IsHighAvailability = false)]
+        [CachingEvict(CacheKeyPrefix = "test")]
         public virtual string SyncStrict() => Execute();
 
-        [CachingEvict(CacheKeyPrefix = "test", IsHighAvailability = false)]
+        [CachingEvict(CacheKeyPrefix = "test")]
         public virtual async Task TaskStrict()
         {
             await System.Threading.Tasks.Task.Yield();
             Execute();
         }
 
-        [CachingEvict(CacheKeyPrefix = "test", IsHighAvailability = false)]
+        [CachingEvict(CacheKeyPrefix = "test")]
         public virtual async Task<string> ResultStrict()
         {
             await System.Threading.Tasks.Task.Yield();
@@ -323,6 +339,11 @@ public sealed class CacheEvictionInterceptorTests
 
         private string Execute()
         {
+            if (BusinessDelayMs > 0)
+            {
+                Thread.Sleep(BusinessDelayMs);
+            }
+
             Events.Add("business");
             Calls++;
             if (FailBusiness)

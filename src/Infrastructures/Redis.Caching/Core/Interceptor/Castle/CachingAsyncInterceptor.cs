@@ -108,15 +108,7 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
         {
             var cacheKeys = GetEvictionKeys(invocation, evictAttribute);
             var expireDt = PrepareEviction(cacheKeys, evictAttribute);
-
-            using var cancelTokenSource = new CancellationTokenSource();
-            var timeoutPolicy = Policy.Timeout(cacheProvider.CacheOptions.Value.PollyTimeoutSeconds, Polly.Timeout.TimeoutStrategy.Optimistic);
-            timeoutPolicy.Execute((cancellToken) =>
-            {
-                invocation.Proceed();
-                cancellToken.ThrowIfCancellationRequested();
-            }, cancelTokenSource.Token);
-
+            invocation.Proceed();
             CompleteEviction(cacheKeys, expireDt, evictAttribute);
         }
     }
@@ -136,16 +128,9 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
             var proceed = invocation.CaptureProceedInfo();
             var cacheKeys = GetEvictionKeys(invocation, evictAttribute);
             var expireDt = await PrepareEvictionAsync(cacheKeys, evictAttribute);
-            using var cancelTokenSource = new CancellationTokenSource();
-            var timeoutPolicy = Policy.TimeoutAsync(cacheProvider.CacheOptions.Value.PollyTimeoutSeconds, Polly.Timeout.TimeoutStrategy.Optimistic);
-            await timeoutPolicy.ExecuteAsync(async (cancellToken) =>
-            {
-                proceed.Invoke();
-                var task = (Task)invocation.ReturnValue;
-                await task;
-                cancellToken.ThrowIfCancellationRequested();
-            }, cancelTokenSource.Token);
-
+            proceed.Invoke();
+            var task = (Task)invocation.ReturnValue;
+            await task;
             await CompleteEvictionAsync(cacheKeys, expireDt, evictAttribute);
         }
     }
@@ -205,17 +190,9 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
             var proceed = invocation.CaptureProceedInfo();
             var cacheKeys = GetEvictionKeys(invocation, evictAttribute);
             var expireDt = await PrepareEvictionAsync(cacheKeys, evictAttribute);
-            using var cancelTokenSource = new CancellationTokenSource();
-            var timeoutPolicy = Policy.TimeoutAsync<TResult>(cacheProvider.CacheOptions.Value.PollyTimeoutSeconds, Polly.Timeout.TimeoutStrategy.Optimistic);
-            result = await timeoutPolicy.ExecuteAsync(async (cancellToken) =>
-            {
-                proceed.Invoke();
-                var task = (Task<TResult>)invocation.ReturnValue;
-                var value = await task;
-                cancellToken.ThrowIfCancellationRequested();
-                return value;
-            }, cancelTokenSource.Token);
-
+            proceed.Invoke();
+            var task = (Task<TResult>)invocation.ReturnValue;
+            result = await task;
             await CompleteEvictionAsync(cacheKeys, expireDt, evictAttribute);
 
             return result;
@@ -300,9 +277,11 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
 
     private void CompleteEviction(List<string> cacheKeys, DateTime expireDt, CachingEvictAttribute attribute)
     {
+        var removed = false;
         try
         {
             cacheProvider.RemoveAll(cacheKeys);
+            removed = true;
         }
         catch (Exception ex)
         {
@@ -314,7 +293,8 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
 
             logger?.LogError(ex, "Cache removal failed.");
         }
-        finally
+
+        if (removed)
         {
             LocalVariables.Instance.Queue.Enqueue(new LocalVariables.Model(cacheKeys, expireDt)
             {
@@ -325,9 +305,11 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
 
     private async Task CompleteEvictionAsync(List<string> cacheKeys, DateTime expireDt, CachingEvictAttribute attribute)
     {
+        var removed = false;
         try
         {
             await cacheProvider.RemoveAllAsync(cacheKeys);
+            removed = true;
         }
         catch (Exception ex)
         {
@@ -339,7 +321,8 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
 
             logger?.LogError(ex, "Cache removal failed.");
         }
-        finally
+
+        if (removed)
         {
             LocalVariables.Instance.Queue.Enqueue(new LocalVariables.Model(cacheKeys, expireDt)
             {

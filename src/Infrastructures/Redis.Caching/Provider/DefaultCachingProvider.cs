@@ -102,9 +102,10 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
         Checker.Argument.ThrowIfLEZero(expiration, nameof(expiration));
 
-        if (!_cacheOptions.Value.PenetrationSetting.Disable && _redisOptions.Value.EnableBloomFilter)
+        var bloomFilterName = GetPenetrationBloomFilterName();
+        if (bloomFilterName is not null)
         {
-            var exists = _redisDb.BfExistsAsync(_cacheOptions.Value.PenetrationSetting.BloomFilterSetting.Name, cacheKey).GetAwaiter().GetResult();
+            var exists = (bool)_redisDb.Execute("BF.EXISTS", bloomFilterName, cacheKey);
             if (!exists)
             {
                 if (_cacheOptions.Value.EnableLogging)
@@ -137,34 +138,42 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
             _logger?.LogInformation("Cache Missed : cachekey = {cacheKey}", cacheKey);
         }
 
-        var (success, lockValue) = _redisDb.Lock(cacheKey, _cacheOptions.Value.LockMs / 1000);
-        if (!success)
+        var lockWaitTimeoutMs = Math.Max(1, _cacheOptions.Value.LockWaitTimeoutMs);
+        var lockWaitStarted = Environment.TickCount64;
+        while (true)
         {
-            Thread.Sleep(_cacheOptions.Value.SleepMs);
-            return Get(cacheKey, dataRetriever, expiration);
-        }
+            var (success, lockValue) = _redisDb.Lock(cacheKey, Math.Max(1, _cacheOptions.Value.LockMs / 1000));
+            if (success)
+            {
+                try
+                {
+                    var item = dataRetriever();
+                    if (item != null)
+                    {
+                        Set(cacheKey, item, expiration);
+                        return new CacheValue<T>(item, true);
+                    }
 
-        try
-        {
-            var item = dataRetriever();
-            if (item != null)
-            {
-                Set(cacheKey, item, expiration);
-                return new CacheValue<T>(item, true);
+                    return CacheValue<T>.NoValue;
+                }
+                finally
+                {
+                    _redisDb.SafedUnLock(cacheKey, lockValue);
+                }
             }
-            else
+
+            var cachedValue = BaseGet<T>(cacheKey);
+            if (cachedValue.HasValue)
             {
-                return CacheValue<T>.NoValue;
+                return cachedValue;
             }
-        }
-        catch (Exception ex)
-        {
-            throw new RedisException(ex.Message, ex);
-        }
-        finally
-        {
-            //remove mutex key
-            _redisDb.SafedUnLock(cacheKey, lockValue);
+
+            if (Environment.TickCount64 - lockWaitStarted >= lockWaitTimeoutMs)
+            {
+                throw new TimeoutException($"Timed out waiting for cache lock '{cacheKey}'.");
+            }
+
+            Thread.Sleep(_cacheOptions.Value.SleepMs);
         }
     }
 
@@ -178,9 +187,10 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
-        if (!_cacheOptions.Value.PenetrationSetting.Disable && _redisOptions.Value.EnableBloomFilter)
+        var bloomFilterName = GetPenetrationBloomFilterName();
+        if (bloomFilterName is not null)
         {
-            var exists = _redisDb.BfExistsAsync(_cacheOptions.Value.PenetrationSetting.BloomFilterSetting.Name, cacheKey).GetAwaiter().GetResult();
+            var exists = (bool)_redisDb.Execute("BF.EXISTS", bloomFilterName, cacheKey);
             if (!exists)
             {
                 if (_cacheOptions.Value.EnableLogging)
@@ -223,9 +233,10 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
         ArgumentNullException.ThrowIfNull(type, nameof(type));
 
-        if (!_cacheOptions.Value.PenetrationSetting.Disable && _redisOptions.Value.EnableBloomFilter)
+        var bloomFilterName = GetPenetrationBloomFilterName();
+        if (bloomFilterName is not null)
         {
-            var exists = (bool)_redisDb.Execute("BF.EXISTS", _cacheOptions.Value.PenetrationSetting.BloomFilterSetting.Name, cacheKey);
+            var exists = (bool)_redisDb.Execute("BF.EXISTS", bloomFilterName, cacheKey);
             if (!exists)
             {
                 if (_cacheOptions.Value.EnableLogging)
@@ -411,14 +422,10 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
         Checker.Argument.ThrowIfLEZero(expiration, nameof(expiration));
         Checker.Argument.ThrowIfNullOrCountLEZero(values, nameof(values));
 
-        var batch = _redisDb.CreateBatch();
-
         foreach (var item in values)
         {
-            batch.StringSetAsync(item.Key, _serializer.Serialize(item.Value), expiration);
+            _redisDb.StringSet(item.Key, _serializer.Serialize(item.Value), expiration);
         }
-
-        batch.Execute();
     }
 
     /// <summary>
@@ -584,6 +591,29 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
         Checker.Argument.ThrowIfNullOrCountLEZero(cacheKeys, nameof(cacheKeys));
 
         _redisDb.KeyExpire(cacheKeys, seconds);
+    }
+
+    private string? GetPenetrationBloomFilterName()
+    {
+        if (!_redisOptions.Value.EnableBloomFilter)
+        {
+            return null;
+        }
+
+        var setting = _cacheOptions.Value.PenetrationSetting
+            ?? throw new InvalidOperationException("PenetrationSetting must be configured when the Redis Bloom filter is enabled.");
+        if (setting.Disable)
+        {
+            return null;
+        }
+
+        var name = setting.BloomFilterSetting?.Name;
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new InvalidOperationException("PenetrationSetting.BloomFilterSetting.Name must be configured when cache penetration protection is enabled.");
+        }
+
+        return name;
     }
 
     private static byte[] GetBytes(RedisValue value) =>

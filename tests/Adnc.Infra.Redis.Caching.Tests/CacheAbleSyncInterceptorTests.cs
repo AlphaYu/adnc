@@ -153,10 +153,10 @@ public sealed class CacheAbleSyncInterceptorTests
         public int Calls { get; private set; }
         public bool FailBusiness { get; set; }
 
-        [CachingAble]
+        [CachingAble(IsHighAvailability = true)]
         public virtual string Get() => Execute();
 
-        [CachingAble(IsHighAvailability = false)]
+        [CachingAble]
         public virtual string GetStrict() => Execute();
 
         [CachingAble]

@@ -18,9 +18,10 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
-        if (!_cacheOptions.Value.PenetrationSetting.Disable && _redisOptions.Value.EnableBloomFilter)
+        var bloomFilterName = GetPenetrationBloomFilterName();
+        if (bloomFilterName is not null)
         {
-            var exists = await _redisDb.BfExistsAsync(_cacheOptions.Value.PenetrationSetting.BloomFilterSetting.Name, cacheKey);
+            var exists = await _redisDb.BfExistsAsync(bloomFilterName, cacheKey);
             if (!exists)
             {
                 if (_cacheOptions.Value.EnableLogging)
@@ -71,9 +72,10 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
         Checker.Argument.ThrowIfLEZero(expiration, nameof(expiration));
 
-        if (!_cacheOptions.Value.PenetrationSetting.Disable && _redisOptions.Value.EnableBloomFilter)
+        var bloomFilterName = GetPenetrationBloomFilterName();
+        if (bloomFilterName is not null)
         {
-            var exists = await _redisDb.BfExistsAsync(_cacheOptions.Value.PenetrationSetting.BloomFilterSetting.Name, cacheKey);
+            var exists = await _redisDb.BfExistsAsync(bloomFilterName, cacheKey);
             if (!exists)
             {
                 if (_cacheOptions.Value.EnableLogging)
@@ -106,35 +108,42 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
             _logger?.LogInformation("Cache Missed : cachekey = {cacheKey}", cacheKey);
         }
 
-        var (success, lockValue) = await _redisDb.LockAsync(cacheKey, _cacheOptions.Value.LockMs / 1000);
-
-        if (!success)
+        var lockWaitTimeoutMs = Math.Max(1, _cacheOptions.Value.LockWaitTimeoutMs);
+        var lockWaitStarted = Environment.TickCount64;
+        while (true)
         {
+            var (success, lockValue) = await _redisDb.LockAsync(cacheKey, Math.Max(1, _cacheOptions.Value.LockMs / 1000));
+            if (success)
+            {
+                try
+                {
+                    var item = await dataRetriever();
+                    if (item != null)
+                    {
+                        await SetAsync(cacheKey, item, expiration);
+                        return new CacheValue<T>(item, true);
+                    }
+
+                    return CacheValue<T>.NoValue;
+                }
+                finally
+                {
+                    await _redisDb.SafedUnLockAsync(cacheKey, lockValue);
+                }
+            }
+
+            var cachedValue = await BaseGetAsync<T>(cacheKey);
+            if (cachedValue.HasValue)
+            {
+                return cachedValue;
+            }
+
+            if (Environment.TickCount64 - lockWaitStarted >= lockWaitTimeoutMs)
+            {
+                throw new TimeoutException($"Timed out waiting for cache lock '{cacheKey}'.");
+            }
+
             await Task.Delay(_cacheOptions.Value.SleepMs);
-            return await GetAsync(cacheKey, dataRetriever, expiration);
-        }
-
-        try
-        {
-            var item = await dataRetriever();
-            if (item != null)
-            {
-                await SetAsync(cacheKey, item, expiration);
-                return new CacheValue<T>(item, true);
-            }
-            else
-            {
-                return CacheValue<T>.NoValue;
-            }
-        }
-        catch (Exception)
-        {
-            throw;
-        }
-        finally
-        {
-            //remove mutex key
-            await _redisDb.SafedUnLockAsync(cacheKey, lockValue);
         }
     }
 
@@ -148,9 +157,10 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
-        if (!_cacheOptions.Value.PenetrationSetting.Disable && _redisOptions.Value.EnableBloomFilter)
+        var bloomFilterName = GetPenetrationBloomFilterName();
+        if (bloomFilterName is not null)
         {
-            var exists = await _redisDb.BfExistsAsync(_cacheOptions.Value.PenetrationSetting.BloomFilterSetting.Name, cacheKey);
+            var exists = await _redisDb.BfExistsAsync(bloomFilterName, cacheKey);
             if (!exists)
             {
                 if (_cacheOptions.Value.EnableLogging)

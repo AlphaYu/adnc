@@ -207,10 +207,10 @@ public sealed class CacheAbleAsyncInterceptorTests
         public bool FailBusiness { get; set; }
         public bool CancelBusiness { get; set; }
 
-        [CachingAble]
+        [CachingAble(IsHighAvailability = true)]
         public virtual Task<string?> Get() => Execute();
 
-        [CachingAble(IsHighAvailability = false)]
+        [CachingAble]
         public virtual Task<string?> GetStrict() => Execute();
 
         private async Task<string?> Execute()

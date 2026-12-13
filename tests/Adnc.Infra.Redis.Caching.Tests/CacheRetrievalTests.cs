@@ -1,5 +1,3 @@
-using StackExchange.Redis;
-
 namespace Adnc.Infra.Redis.Caching.Tests;
 
 public sealed class CacheRetrievalTests(CacheFixture fixture) : CacheTestBase(fixture), IClassFixture<CacheFixture>
@@ -76,9 +74,9 @@ public sealed class CacheRetrievalTests(CacheFixture fixture) : CacheTestBase(fi
         }
         else
         {
-            var error = Assert.Throws<RedisException>(() =>
+            var error = Assert.Throws<InvalidOperationException>(() =>
                 Cache.Get<string>(key, () => throw new InvalidOperationException("retrieval failed"), Expiration));
-            Assert.IsType<InvalidOperationException>(error.InnerException);
+            Assert.Equal("retrieval failed", error.Message);
             Assert.Equal("recovered", Cache.Get(key, () => "recovered", Expiration).Value);
         }
     }

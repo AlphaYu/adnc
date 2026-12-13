@@ -177,14 +177,14 @@ public sealed class CacheInterceptorTests(CacheFixture fixture) : CacheTestBase(
             return Task.FromResult("plain-async");
         }
 
-        [CachingAble]
+        [CachingAble(IsHighAvailability = true)]
         public virtual Task<string> ThrowAsync()
         {
             Calls++;
             return Task.FromException<string>(new InvalidOperationException("business failure"));
         }
 
-        [CachingAble]
+        [CachingAble(IsHighAvailability = true)]
         public virtual Task<string> GetHighAvailabilityAsync()
         {
             Calls++;

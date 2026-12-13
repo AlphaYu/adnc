@@ -14,7 +14,7 @@ public sealed class NullBloomFilter(Lazy<IRedisProvider> redisProvider, Lazy<IDi
 
     public override async Task<bool> ExistsAsync(string value) => await Task.FromResult(true);
 
-    public override async Task<bool[]> ExistsAsync(IEnumerable<string> values) => await Task.FromResult(new bool[values.Count()]);
+    public override Task<bool[]> ExistsAsync(IEnumerable<string> values) => Task.FromResult(values.Select(_ => true).ToArray());
 
     public override Task InitAsync() => Task.CompletedTask;
 }
