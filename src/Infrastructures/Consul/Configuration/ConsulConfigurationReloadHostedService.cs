@@ -16,21 +16,19 @@ public sealed class ConsulConfigurationReloadHostedService(
 
         var providers = configurationRoot.Providers
             .OfType<DefaultConsulConfigurationProvider>()
-            .Where(provider => provider.ReloadOnChanges)
-            .ToArray();
+            .Where(provider => provider.ReloadOnChanges);
 
-        if (providers.Length == 0)
-        {
-            return;
-        }
+        await Task.WhenAll(providers.Select(provider => WatchAsync(provider, stoppingToken)));
+    }
 
+    private async Task WatchAsync(DefaultConsulConfigurationProvider provider, CancellationToken stoppingToken)
+    {
         var retryDelay = InitialRetryDelay;
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                await Task.WhenAll(
-                    providers.Select(provider => provider.ReloadIfChangedAsync(stoppingToken)));
+                await provider.ReloadIfChangedAsync(stoppingToken);
                 retryDelay = InitialRetryDelay;
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -39,8 +37,15 @@ public sealed class ConsulConfigurationReloadHostedService(
             }
             catch (Exception exception)
             {
-                logger.LogError(exception, "Consul configuration reload failed. Retrying in {retryDelay}.", retryDelay);
-                await Task.Delay(retryDelay, stoppingToken);
+                logger.LogError(exception, "Consul configuration reload failed for {keyPath}. Retrying in {retryDelay}.", provider.KeyPath, retryDelay);
+                try
+                {
+                    await Task.Delay(retryDelay, stoppingToken);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    return;
+                }
                 retryDelay = TimeSpan.FromSeconds(Math.Min(
                     retryDelay.TotalSeconds * 2,
                     MaximumRetryDelay.TotalSeconds));

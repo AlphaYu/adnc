@@ -5,6 +5,7 @@ public sealed class DefaultConsulConfigurationProvider(ConsulClient consulClient
     private ulong _currentIndex;
 
     internal bool ReloadOnChanges => reloadOnChanges;
+    internal string KeyPath => consulKeyPath;
 
     public override void Load()
     {
@@ -13,16 +14,18 @@ public sealed class DefaultConsulConfigurationProvider(ConsulClient consulClient
 
     private void LoadData(QueryResult<KVPair> queryResult)
     {
-        _currentIndex = queryResult.LastIndex;
         if (queryResult.Response == null
             || queryResult.Response.Value == null
             || queryResult.Response.Value.Length == 0)
         {
             Data = new Dictionary<string, string?>();
-            return;
         }
-        Stream stream = new MemoryStream(queryResult.Response.Value);
-        Data = JsonConfigurationFileParser.Parse(stream);
+        else
+        {
+            using Stream stream = new MemoryStream(queryResult.Response.Value);
+            Data = JsonConfigurationFileParser.Parse(stream);
+        }
+        _currentIndex = queryResult.LastIndex;
     }
 
     private async Task<QueryResult<KVPair>> GetData()
