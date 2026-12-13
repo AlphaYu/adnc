@@ -2,11 +2,11 @@ namespace Adnc.Infra.Redis.Caching.Core.Interceptor;
 
 public static class ParameterCacheKeys
 {
-    public static string GenerateCacheKey(object parameter)
+    public static string? GenerateCacheKey(object? parameter)
     {
         if (parameter == null)
         {
-            return string.Empty;
+            return "empty:null";
         }
 
         if (parameter is ICachable cachable)
@@ -16,7 +16,7 @@ public static class ParameterCacheKeys
 
         if (parameter is string key)
         {
-            return key;
+            return key.Length == 0 ? "empty:empty" : key;
         }
 
         if (parameter is DateTime dateTime)

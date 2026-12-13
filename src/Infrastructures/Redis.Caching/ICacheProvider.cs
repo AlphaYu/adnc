@@ -47,6 +47,14 @@ public interface ICacheProvider
     CacheValue<T> Get<T>(string cacheKey);
 
     /// <summary>
+    /// Gets a cached value of the specified runtime type, including its hit status.
+    /// </summary>
+    /// <param name="cacheKey">Cache key.</param>
+    /// <param name="type">Value type.</param>
+    /// <returns>The cached value and whether the key was found.</returns>
+    CacheValue<object?> Get(string cacheKey, Type type);
+
+    /// <summary>
     /// Get the specified cacheKey async.
     /// </summary>
     /// <returns>The async.</returns>
@@ -169,13 +177,19 @@ public interface ICacheProvider
     /// <returns>The async.</returns>
     /// <param name="cacheKey">Cache key.</param>
     /// <param name="type">Object Type.</param>
-    Task<object> GetAsync(string cacheKey, Type type);
+    Task<object?> GetAsync(string cacheKey, Type type);
 
     /// <summary>
-    /// Set the keys  TTL
+    /// Sets the expiration of the specified keys.
     /// </summary>
     /// <param name="cacheKeys">Cache keys.</param>
-    /// <param name="seconds">Expiration .</param>
-    /// <returns></returns>
+    /// <param name="seconds">Expiration in seconds.</param>
+    void KeyExpire(IEnumerable<string> cacheKeys, int seconds);
+
+    /// <summary>
+    /// Sets the expiration of the specified keys asynchronously.
+    /// </summary>
+    /// <param name="cacheKeys">Cache keys.</param>
+    /// <param name="seconds">Expiration in seconds.</param>
     Task KeyExpireAsync(IEnumerable<string> cacheKeys, int seconds);
 }

@@ -14,7 +14,7 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
     /// <returns>The async.</returns>
     /// <param name="cacheKey">Cache key.</param>
     /// <param name="type">Object Type.</param>
-    protected override async Task<object> BaseGetAsync(string cacheKey, Type type)
+    protected override async Task<object?> BaseGetAsync(string cacheKey, Type type)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
@@ -42,7 +42,7 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
                 _logger?.LogInformation("Cache Hit : cachekey = {cacheKey}", cacheKey);
             }
 
-            var value = _serializer.Deserialize(result, type);
+            var value = _serializer.Deserialize(GetBytes(result), type);
             return value;
         }
         else
@@ -95,7 +95,7 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
                 _logger?.LogInformation("Cache Hit : cachekey = {cacheKey}", cacheKey);
             }
 
-            var value = _serializer.Deserialize<T>(result);
+            var value = _serializer.Deserialize<T>(GetBytes(result));
             return new CacheValue<T>(value, true);
         }
 
@@ -172,7 +172,7 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
                 _logger?.LogInformation("Cache Hit : cachekey = {cacheKey}", cacheKey);
             }
 
-            var value = _serializer.Deserialize<T>(result);
+            var value = _serializer.Deserialize<T>(GetBytes(result));
             return new CacheValue<T>(value, true);
         }
         else
@@ -321,7 +321,7 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
             var cachedValue = values[i];
             if (!cachedValue.IsNull)
             {
-                result.Add(keyArray[i], new CacheValue<T>(_serializer.Deserialize<T>(cachedValue), true));
+                result.Add(keyArray[i], new CacheValue<T>(_serializer.Deserialize<T>(GetBytes(cachedValue)), true));
             }
             else
             {
@@ -351,14 +351,15 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
         var result = new Dictionary<string, CacheValue<T>>();
         for (var i = 0; i < redisKeys.Length; i++)
         {
+            var key = (string?)redisKeys[i] ?? throw new InvalidOperationException("Redis returned a null key.");
             var cachedValue = values[i];
             if (!cachedValue.IsNull)
             {
-                result.Add(redisKeys[i], new CacheValue<T>(_serializer.Deserialize<T>(cachedValue), true));
+                result.Add(key, new CacheValue<T>(_serializer.Deserialize<T>(GetBytes(cachedValue)), true));
             }
             else
             {
-                result.Add(redisKeys[i], CacheValue<T>.NoValue);
+                result.Add(key, CacheValue<T>.NoValue);
             }
         }
 

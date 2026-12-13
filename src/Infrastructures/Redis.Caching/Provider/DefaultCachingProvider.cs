@@ -126,7 +126,7 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
                 _logger?.LogInformation("Cache Hit : cachekey = {cacheKey}", cacheKey);
             }
 
-            var value = _serializer.Deserialize<T>(result);
+            var value = _serializer.Deserialize<T>(GetBytes(result));
             return new CacheValue<T>(value, true);
         }
 
@@ -202,7 +202,7 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
                 _logger?.LogInformation("Cache Hit : cachekey = {cacheKey}", cacheKey);
             }
 
-            var value = _serializer.Deserialize<T>(result);
+            var value = _serializer.Deserialize<T>(GetBytes(result));
             return new CacheValue<T>(value, true);
         }
         else
@@ -216,6 +216,48 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
 
             return CacheValue<T>.NoValue;
         }
+    }
+
+    protected override CacheValue<object?> BaseGet(string cacheKey, Type type)
+    {
+        ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
+        ArgumentNullException.ThrowIfNull(type, nameof(type));
+
+        if (!_cacheOptions.Value.PenetrationSetting.Disable && _redisOptions.Value.EnableBloomFilter)
+        {
+            var exists = (bool)_redisDb.Execute("BF.EXISTS", _cacheOptions.Value.PenetrationSetting.BloomFilterSetting.Name, cacheKey);
+            if (!exists)
+            {
+                if (_cacheOptions.Value.EnableLogging)
+                {
+                    _logger?.LogInformation("Cache Penetrated : cachekey = {cacheKey}", cacheKey);
+                }
+
+                return CacheValue<object?>.NoValue;
+            }
+        }
+
+        var result = _redisDb.StringGet(cacheKey);
+        if (!result.IsNull)
+        {
+            _cacheStats.OnHit();
+
+            if (_cacheOptions.Value.EnableLogging)
+            {
+                _logger?.LogInformation("Cache Hit : cachekey = {cacheKey}", cacheKey);
+            }
+
+            return new CacheValue<object?>(_serializer.Deserialize(GetBytes(result), type), true);
+        }
+
+        _cacheStats.OnMiss();
+
+        if (_cacheOptions.Value.EnableLogging)
+        {
+            _logger?.LogInformation("Cache Missed : cachekey = {cacheKey}", cacheKey);
+        }
+
+        return CacheValue<object?>.NoValue;
     }
 
     /// <summary>
@@ -339,16 +381,15 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
     /// <exception cref="ArgumentException"></exception>
     private static string HandlePrefix(string prefix)
     {
-        // Forbid
-        if (prefix.Equals("*"))
-        {
-            throw new ArgumentException("the prefix should not equal to *");
-        }
-
         // Don't start with *
 #pragma warning disable SYSLIB1045 // “GeneratedRegexAttribute”。
         prefix = new System.Text.RegularExpressions.Regex("^\\*+").Replace(prefix, "");
 #pragma warning restore SYSLIB1045 // “GeneratedRegexAttribute”。
+
+        if (prefix.Length == 0)
+        {
+            throw new ArgumentException("The prefix must contain a character other than '*'.", nameof(prefix));
+        }
 
         // End with *
         if (!prefix.EndsWith("*", StringComparison.OrdinalIgnoreCase))
@@ -399,7 +440,7 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
             var cachedValue = values[i];
             if (!cachedValue.IsNull)
             {
-                result.Add(keyArray[i], new CacheValue<T>(_serializer.Deserialize<T>(cachedValue), true));
+                result.Add(keyArray[i], new CacheValue<T>(_serializer.Deserialize<T>(GetBytes(cachedValue)), true));
             }
             else
             {
@@ -429,14 +470,15 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
         var result = new Dictionary<string, CacheValue<T>>();
         for (var i = 0; i < redisKeys.Length; i++)
         {
+            var key = (string?)redisKeys[i] ?? throw new InvalidOperationException("Redis returned a null key.");
             var cachedValue = values[i];
             if (!cachedValue.IsNull)
             {
-                result.Add(redisKeys[i], new CacheValue<T>(_serializer.Deserialize<T>(cachedValue), true));
+                result.Add(key, new CacheValue<T>(_serializer.Deserialize<T>(GetBytes(cachedValue)), true));
             }
             else
             {
-                result.Add(redisKeys[i], CacheValue<T>.NoValue);
+                result.Add(key, CacheValue<T>.NoValue);
             }
         }
 
@@ -536,4 +578,14 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
         var timeSpan = _redisDb.KeyTimeToLive(cacheKey);
         return timeSpan is not null && timeSpan.HasValue ? timeSpan.Value : TimeSpan.Zero;
     }
+
+    protected override void BaseKeyExpire(IEnumerable<string> cacheKeys, int seconds)
+    {
+        Checker.Argument.ThrowIfNullOrCountLEZero(cacheKeys, nameof(cacheKeys));
+
+        _redisDb.KeyExpire(cacheKeys, seconds);
+    }
+
+    private static byte[] GetBytes(RedisValue value) =>
+        (byte[]?)value ?? throw new InvalidOperationException("Redis returned a null value.");
 }

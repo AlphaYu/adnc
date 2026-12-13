@@ -64,6 +64,12 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
         var methodInfo = invocation.Method ?? invocation.MethodInvocationTarget;
         if (attribute is CachingAbleAttribute ableAttribute)
         {
+            if (methodInfo.ReturnType == typeof(void))
+            {
+                invocation.Proceed();
+                return;
+            }
+
             var cacheKey = string.IsNullOrEmpty(attribute.CacheKey)
              ? keyGenerator.GetCacheKey(methodInfo, invocation.Arguments, attribute.CacheKeyPrefix)
              : attribute.CacheKey
@@ -71,29 +77,28 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
 
             try
             {
-                var cacheValue = cacheProvider.GetAsync(cacheKey, methodInfo.ReturnType).GetAwaiter().GetResult();
-                if (cacheKey != null)
+                var cacheValue = cacheProvider.Get(cacheKey, methodInfo.ReturnType);
+                if (cacheValue.HasValue)
                 {
-                    invocation.ReturnValue = cacheValue;
-                }
-                else
-                {
-                    invocation.Proceed();
-                    if (!string.IsNullOrWhiteSpace(cacheKey) && invocation.ReturnValue != null)
-                    {
-                        cacheProvider.Set(cacheKey, invocation.ReturnValue, TimeSpan.FromSeconds(ableAttribute.Expiration));
-                    }
+                    invocation.ReturnValue = cacheValue.Value;
+                    return;
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (attribute.IsHighAvailability)
             {
-                if (!attribute.IsHighAvailability)
+                logger?.LogError(ex, "Cache provider get error.");
+            }
+
+            invocation.Proceed();
+            if (!string.IsNullOrWhiteSpace(cacheKey) && invocation.ReturnValue != null)
+            {
+                try
                 {
-                    throw;
+                    cacheProvider.Set(cacheKey, invocation.ReturnValue, TimeSpan.FromSeconds(ableAttribute.Expiration));
                 }
-                else
+                catch (Exception ex) when (attribute.IsHighAvailability)
                 {
-                    logger?.LogError(new EventId(), ex, $"Cache provider get error.");
+                    logger?.LogError(ex, "Cache provider set error.");
                 }
             }
             return;
@@ -101,33 +106,18 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
 
         if (attribute is CachingEvictAttribute evictAttribute)
         {
-            var (cacheKeys, expireDt) = ProcessEvictBefore(invocation, evictAttribute);
+            var cacheKeys = GetEvictionKeys(invocation, evictAttribute);
+            var expireDt = PrepareEviction(cacheKeys, evictAttribute);
 
-            var cancelTokenSource = new CancellationTokenSource();
+            using var cancelTokenSource = new CancellationTokenSource();
             var timeoutPolicy = Policy.Timeout(cacheProvider.CacheOptions.Value.PollyTimeoutSeconds, Polly.Timeout.TimeoutStrategy.Optimistic);
-            try
+            timeoutPolicy.Execute((cancellToken) =>
             {
-                timeoutPolicy.Execute((cancellToken) =>
-                {
-                    invocation.Proceed();
-                    cancellToken.ThrowIfCancellationRequested();
-                }, cancelTokenSource.Token);
+                invocation.Proceed();
+                cancellToken.ThrowIfCancellationRequested();
+            }, cancelTokenSource.Token);
 
-                cacheProvider.RemoveAll(cacheKeys);
-            }
-            catch (Exception ex)
-            {
-                LocalVariables.Instance.Queue.Enqueue(new LocalVariables.Model(cacheKeys, expireDt));
-
-                if (!attribute.IsHighAvailability)
-                {
-                    throw;
-                }
-                else
-                {
-                    logger?.LogError(new EventId(), ex, $"Cache provider remove error.");
-                }
-            }
+            CompleteEviction(cacheKeys, expireDt, evictAttribute);
         }
     }
 
@@ -143,34 +133,20 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
 
         if (attribute is CachingEvictAttribute evictAttribute)
         {
-            var (cacheKeys, expireDt) = ProcessEvictBefore(invocation, evictAttribute);
-            var cancelTokenSource = new CancellationTokenSource();
+            var proceed = invocation.CaptureProceedInfo();
+            var cacheKeys = GetEvictionKeys(invocation, evictAttribute);
+            var expireDt = await PrepareEvictionAsync(cacheKeys, evictAttribute);
+            using var cancelTokenSource = new CancellationTokenSource();
             var timeoutPolicy = Policy.TimeoutAsync(cacheProvider.CacheOptions.Value.PollyTimeoutSeconds, Polly.Timeout.TimeoutStrategy.Optimistic);
-            try
+            await timeoutPolicy.ExecuteAsync(async (cancellToken) =>
             {
-                await timeoutPolicy.ExecuteAsync(async (cancellToken) =>
-                {
-                    invocation.Proceed();
-                    var task = (Task)invocation.ReturnValue;
-                    await task;
-                    cancellToken.ThrowIfCancellationRequested();
-                }, cancelTokenSource.Token);
+                proceed.Invoke();
+                var task = (Task)invocation.ReturnValue;
+                await task;
+                cancellToken.ThrowIfCancellationRequested();
+            }, cancelTokenSource.Token);
 
-                cacheProvider.RemoveAll(cacheKeys);
-            }
-            catch (Exception ex)
-            {
-                LocalVariables.Instance.Queue.Enqueue(new LocalVariables.Model(cacheKeys, expireDt));
-
-                if (!attribute.IsHighAvailability)
-                {
-                    throw;
-                }
-                else
-                {
-                    logger?.LogError(new EventId(), ex, $"Cache provider remove error.");
-                }
-            }
+            await CompleteEvictionAsync(cacheKeys, expireDt, evictAttribute);
         }
     }
 
@@ -188,75 +164,59 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
 
         if (attribute is CachingAbleAttribute ableAttribute)
         {
+            var proceed = invocation.CaptureProceedInfo();
             var cacheKey = string.IsNullOrEmpty(attribute.CacheKey)
                  ? keyGenerator.GetCacheKey(methodInfo, invocation.Arguments, attribute.CacheKeyPrefix)
                  : attribute.CacheKey
                  ;
             try
             {
-                var cacheValue = cacheProvider.Get<TResult>(cacheKey);
+                var cacheValue = await cacheProvider.GetAsync<TResult>(cacheKey);
                 if (cacheValue.HasValue)
                 {
-                    result = cacheValue.Value;
-                }
-                else
-                {
-                    invocation.Proceed();
-                    var task = (Task<TResult>)invocation.ReturnValue;
-                    var dbValue = await task;
-
-                    if (!string.IsNullOrWhiteSpace(cacheKey) && dbValue != null)
-                    {
-                        cacheProvider.Set(cacheKey, dbValue, TimeSpan.FromSeconds(ableAttribute.Expiration));
-                        result = dbValue;
-                    }
+                    return cacheValue.Value;
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (attribute.IsHighAvailability && ex is not OperationCanceledException)
             {
-                if (!attribute.IsHighAvailability)
+                logger?.LogError(ex, "Cache provider get error.");
+            }
+
+            proceed.Invoke();
+            var task = (Task<TResult>)invocation.ReturnValue;
+            var dbValue = await task;
+            if (!string.IsNullOrWhiteSpace(cacheKey) && dbValue != null)
+            {
+                try
                 {
-                    throw;
+                    await cacheProvider.SetAsync(cacheKey, dbValue, TimeSpan.FromSeconds(ableAttribute.Expiration));
                 }
-                else
+                catch (Exception ex) when (attribute.IsHighAvailability && ex is not OperationCanceledException)
                 {
-                    logger?.LogError(new EventId(), ex, $"Cache provider get error.");
+                    logger?.LogError(ex, "Cache provider set error.");
                 }
             }
-            return result;
+
+            return dbValue;
         }
 
         if (attribute is CachingEvictAttribute evictAttribute)
         {
-            var (cacheKeys, expireDt) = ProcessEvictBefore(invocation, evictAttribute);
-            var cancelTokenSource = new CancellationTokenSource();
+            var proceed = invocation.CaptureProceedInfo();
+            var cacheKeys = GetEvictionKeys(invocation, evictAttribute);
+            var expireDt = await PrepareEvictionAsync(cacheKeys, evictAttribute);
+            using var cancelTokenSource = new CancellationTokenSource();
             var timeoutPolicy = Policy.TimeoutAsync<TResult>(cacheProvider.CacheOptions.Value.PollyTimeoutSeconds, Polly.Timeout.TimeoutStrategy.Optimistic);
-            try
+            result = await timeoutPolicy.ExecuteAsync(async (cancellToken) =>
             {
-                result = await timeoutPolicy.ExecuteAsync(async (cancellToken) =>
-                {
-                    invocation.Proceed();
-                    var task = (Task<TResult>)invocation.ReturnValue;
-                    result = await task;
-                    cancellToken.ThrowIfCancellationRequested();
-                    return result;
-                }, cancelTokenSource.Token);
+                proceed.Invoke();
+                var task = (Task<TResult>)invocation.ReturnValue;
+                var value = await task;
+                cancellToken.ThrowIfCancellationRequested();
+                return value;
+            }, cancelTokenSource.Token);
 
-                cacheProvider.RemoveAll(cacheKeys);
-            }
-            catch (Exception ex)
-            {
-                LocalVariables.Instance.Queue.Enqueue(new LocalVariables.Model(cacheKeys, expireDt));
-
-                if (!attribute.IsHighAvailability)
-                {
-                    throw;
-                }
-                else
-                {
-                    logger?.LogError(new EventId(), ex, $"Cache provider remove error.");
-                }
-            }
+            await CompleteEvictionAsync(cacheKeys, expireDt, evictAttribute);
 
             return result;
         }
@@ -275,11 +235,16 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
     private static CachingInterceptorAttribute? GetAttribute(IInvocation invocation)
     {
         var methodInfo = invocation.Method ?? invocation.MethodInvocationTarget;
+        if (methodInfo.IsDefined(typeof(CachingAbleAttribute), true) && methodInfo.IsDefined(typeof(CachingEvictAttribute), true))
+        {
+            throw new InvalidOperationException($"Method '{methodInfo.DeclaringType?.FullName}.{methodInfo.Name}' cannot use both {nameof(CachingAbleAttribute)} and {nameof(CachingEvictAttribute)}.");
+        }
+
         var attribute = methodInfo.GetCustomAttribute<CachingInterceptorAttribute>();
         return attribute;
     }
 
-    private (List<string> cacheKeys, DateTime expireDt) ProcessEvictBefore(IInvocation invocation, CachingEvictAttribute attribute)
+    private List<string> GetEvictionKeys(IInvocation invocation, CachingEvictAttribute attribute)
     {
         var serviceMethod = invocation.Method ?? invocation.MethodInvocationTarget;
         var needRemovedKeys = new HashSet<string>();
@@ -300,9 +265,72 @@ public sealed class CachingAsyncInterceptor(ICacheProvider cacheProvider, ICachi
             needRemovedKeys.UnionWith(cacheKeys);
         }
 
-        var keyExpireSeconds = cacheProvider.CacheOptions.Value.PollyTimeoutSeconds + 1;
-        cacheProvider.KeyExpireAsync(needRemovedKeys, keyExpireSeconds).GetAwaiter().GetResult();
+        return needRemovedKeys.ToList();
+    }
 
-        return (needRemovedKeys.ToList(), DateTime.Now.AddSeconds(keyExpireSeconds));
+    private DateTime PrepareEviction(List<string> cacheKeys, CachingEvictAttribute attribute)
+    {
+        var keyExpireSeconds = cacheProvider.CacheOptions.Value.PollyTimeoutSeconds + 1;
+        try
+        {
+            cacheProvider.KeyExpire(cacheKeys, keyExpireSeconds);
+        }
+        catch (Exception ex) when (attribute.IsHighAvailability)
+        {
+            logger?.LogError(ex, "Cache expiration before eviction failed.");
+        }
+
+        return DateTime.Now.AddSeconds(keyExpireSeconds);
+    }
+
+    private async Task<DateTime> PrepareEvictionAsync(List<string> cacheKeys, CachingEvictAttribute attribute)
+    {
+        var keyExpireSeconds = cacheProvider.CacheOptions.Value.PollyTimeoutSeconds + 1;
+        try
+        {
+            await cacheProvider.KeyExpireAsync(cacheKeys, keyExpireSeconds);
+        }
+        catch (Exception ex) when (attribute.IsHighAvailability)
+        {
+            logger?.LogError(ex, "Cache expiration before eviction failed.");
+        }
+
+        return DateTime.Now.AddSeconds(keyExpireSeconds);
+    }
+
+    private void CompleteEviction(List<string> cacheKeys, DateTime expireDt, CachingEvictAttribute attribute)
+    {
+        try
+        {
+            cacheProvider.RemoveAll(cacheKeys);
+        }
+        catch (Exception ex)
+        {
+            LocalVariables.Instance.Queue.Enqueue(new LocalVariables.Model(cacheKeys, expireDt));
+            if (!attribute.IsHighAvailability)
+            {
+                throw;
+            }
+
+            logger?.LogError(ex, "Cache removal failed.");
+        }
+    }
+
+    private async Task CompleteEvictionAsync(List<string> cacheKeys, DateTime expireDt, CachingEvictAttribute attribute)
+    {
+        try
+        {
+            await cacheProvider.RemoveAllAsync(cacheKeys);
+        }
+        catch (Exception ex)
+        {
+            LocalVariables.Instance.Queue.Enqueue(new LocalVariables.Model(cacheKeys, expireDt));
+            if (!attribute.IsHighAvailability)
+            {
+                throw;
+            }
+
+            logger?.LogError(ex, "Cache removal failed.");
+        }
     }
 }

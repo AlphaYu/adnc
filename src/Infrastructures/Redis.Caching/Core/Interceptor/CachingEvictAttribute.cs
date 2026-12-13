@@ -1,30 +1,20 @@
 namespace Adnc.Infra.Redis.Caching.Core.Interceptor;
 
 /// <summary>
-/// Adnc.Infra.Redis evict attribute.
+/// Removes the specified cache keys after the method completes successfully.
 /// </summary>
+/// <remarks>
+/// Before the method runs, the interceptor sets a short expiration on the target keys.
+/// The inherited cache key prefix generates exact keys from the method arguments;
+/// it does not remove every key with that prefix.
+/// A method cannot use this attribute together with <see cref="CachingAbleAttribute"/>.
+/// The interceptor throws <see cref="InvalidOperationException"/> if both are present.
+/// </remarks>
 [AttributeUsage(AttributeTargets.Method, Inherited = true)]
 public class CachingEvictAttribute : CachingInterceptorAttribute
 {
-    /*
     /// <summary>
-    /// Gets or sets a value indicating whether evict all cached values by cachekey prefix
-    /// </summary>
-    /// <remarks>
-    /// This need to use with CacheKeyPrefix.
-    /// </remarks>
-    /// <value><c>true</c> if is all; otherwise, <c>false</c>.</value>
-    //public bool IsAll { get; set; } = false;
-
-    /// <summary>
-    /// Gets or sets a value indicating whether is before.
-    /// </summary>
-    /// <value><c>true</c> if is before; otherwise, <c>false</c>.</value>
-    //public bool IsBefore { get; set; } = false;
-    */
-
-    /// <summary>
-    /// The cache keys
+    /// Gets or sets additional exact cache keys to remove.
     /// </summary>
     public string[] CacheKeys { get; set; } = [];
 }

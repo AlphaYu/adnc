@@ -12,7 +12,7 @@ public interface ICachingKeyGenerator
     /// <param name="methodInfo">Method info.</param>
     /// <param name="args">Arguments.</param>
     /// <param name="prefix">Prefix.</param>
-    string GetCacheKey(MethodInfo methodInfo, object[] args, string prefix);
+    string GetCacheKey(MethodInfo methodInfo, object?[]? args, string prefix);
 
     /// <summary>
     /// Gets the cache key.
@@ -21,7 +21,7 @@ public interface ICachingKeyGenerator
     /// <param name="methodInfo">Method info.</param>
     /// <param name="args">Arguments.</param>
     /// <param name="prefix">Prefix.</param>
-    string[] GetCacheKeys(MethodInfo methodInfo, object[] args, string prefix);
+    string[] GetCacheKeys(MethodInfo methodInfo, object?[]? args, string prefix);
 
     /// <summary>
     /// Gets the cache key prefix.

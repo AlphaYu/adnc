@@ -17,9 +17,9 @@ public class DefaultCachingKeyGenerator : ICachingKeyGenerator
     //    return GenerateCacheKey(methodInfo, prefix, methodArguments);
     //}
 
-    public string GetCacheKey(MethodInfo methodInfo, object[] args, string prefix)
+    public string GetCacheKey(MethodInfo methodInfo, object?[]? args, string prefix)
     {
-        IEnumerable<string> methodArguments = ["0"];
+        IEnumerable<string?> methodArguments = ["0"];
         if (args?.Length > 0)
         {
             var cacheParams = methodInfo.GetParameters().Where(x => x.GetCustomAttribute<CachingParamAttribute>() != null)
@@ -27,7 +27,7 @@ public class DefaultCachingKeyGenerator : ICachingKeyGenerator
 
             if (cacheParams?.Any() == true)
             {
-                methodArguments = args.Where(x => cacheParams.Contains(Array.IndexOf(args, x)))
+                methodArguments = args.Where((_, index) => cacheParams.Contains(index))
                                                           .Select(ParameterCacheKeys.GenerateCacheKey);
             }
             else
@@ -38,14 +38,14 @@ public class DefaultCachingKeyGenerator : ICachingKeyGenerator
         return GenerateCacheKey(methodInfo, prefix, methodArguments);
     }
 
-    public string[] GetCacheKeys(MethodInfo methodInfo, object[] args, string prefix)
+    public string[] GetCacheKeys(MethodInfo methodInfo, object?[]? args, string prefix)
     {
         var cacheKeys = new List<string>();
-        if (args?.Length > 0 && args[0].GetType().IsArray)
+        if (args?.Length > 0 && args[0] is Array array)
         {
-            foreach (var arg0 in (Array)args[0])
+            foreach (var arg0 in array)
             {
-                var cloneArgs = (object[])args.Clone();
+                var cloneArgs = (object?[])args.Clone();
                 cloneArgs[0] = arg0;
                 cacheKeys.Add(GetCacheKey(methodInfo, cloneArgs, prefix));
             }
@@ -71,7 +71,7 @@ public class DefaultCachingKeyGenerator : ICachingKeyGenerator
         return $"{typeName}{LinkChar}{methodName}{LinkChar}";
     }
 
-    private string GenerateCacheKey(MethodInfo methodInfo, string prefix, IEnumerable<string> parameters)
+    private string GenerateCacheKey(MethodInfo methodInfo, string prefix, IEnumerable<string?> parameters)
     {
         var cacheKeyPrefix = GetCacheKeyPrefix(methodInfo, prefix);
 

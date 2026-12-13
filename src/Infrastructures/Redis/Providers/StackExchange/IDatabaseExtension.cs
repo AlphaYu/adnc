@@ -7,16 +7,26 @@ public static class DatabaseExtension
 {
     #region Expire keys
 
+    private const string KeyExpireScript = @"for i, inkey in ipairs(KEYS) do
+                                       redis.call('EXPIRE',inkey,ARGV[1])
+                                    end ";
+
+    public static void KeyExpire(this IDatabase redisDb, IEnumerable<string> cacheKeys, int seconds)
+    {
+        Checker.Argument.ThrowIfNullOrCountLEZero(cacheKeys, nameof(cacheKeys));
+
+        var keys = Array.ConvertAll(cacheKeys.ToArray(), item => (RedisKey)item);
+        var values = new RedisValue[] { seconds };
+        redisDb.ScriptEvaluate(KeyExpireScript, keys, values);
+    }
+
     public static async Task KeyExpireAsync(this IDatabase redisDb, IEnumerable<string> cacheKeys, int seconds)
     {
         Checker.Argument.ThrowIfNullOrCountLEZero(cacheKeys, nameof(cacheKeys));
 
-        var script = @"for i, inkey in ipairs(KEYS) do
-                                       redis.call('EXPIRE',inkey,ARGV[1])
-                                    end ";
         var keys = Array.ConvertAll(cacheKeys.ToArray(), item => (RedisKey)item);
         var values = new RedisValue[] { seconds };
-        var result = await redisDb.ScriptEvaluateAsync(script, keys, values);
+        await redisDb.ScriptEvaluateAsync(KeyExpireScript, keys, values);
     }
 
     #endregion Expire keys
