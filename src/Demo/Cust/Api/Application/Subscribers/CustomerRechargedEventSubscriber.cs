@@ -20,10 +20,7 @@ public sealed partial class CustomerRechargedEventSubscriber(
     /// <returns></returns>
     [CapSubscribe(nameof(CustomerRechargedEvent))]
     public override Task HandleAsync(CustomerRechargedEvent eventDto)
-    {
-        eventDto.TrimStringFields();
-        return ExecuteInTransactionAsync(eventDto);
-    }
+        => ExecuteInTransactionAsync(eventDto);
 
     protected override async Task HandleCoreAsync(CustomerRechargedEvent eventDto)
     {

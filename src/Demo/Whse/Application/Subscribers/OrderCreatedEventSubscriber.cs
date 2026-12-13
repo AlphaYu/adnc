@@ -1,4 +1,5 @@
 using Adnc.Demo.Remote.Event;
+using Adnc.Demo.Whse.Application.Services;
 using Adnc.Demo.Whse.Domain.Entities;
 using Adnc.Infra.EventBus.Tracker;
 using Adnc.Shared.Application.Subscribers;
@@ -6,7 +7,7 @@ using Adnc.Shared.Application.Subscribers;
 namespace Adnc.Demo.Whse.Application.Subscribers;
 
 public sealed class OrderCreatedEventSubscriber(
-    IWarehouseService wareHouserSrv,
+    WarehouseService wareHouserSrv,
     IMessageTracker<EventTracker> tracker,
     IUnitOfWork unitOfWork)
     : AbstractEventSubscriber<OrderCreatedEvent, EventTracker>(tracker, unitOfWork), ICapSubscribe
@@ -20,10 +21,7 @@ public sealed class OrderCreatedEventSubscriber(
     /// <returns></returns>
     [CapSubscribe(nameof(OrderCreatedEvent))]
     public override Task HandleAsync(OrderCreatedEvent eventDto)
-    {
-        eventDto.TrimStringFields();
-        return ExecuteInTransactionAsync(eventDto);
-    }
+        => ExecuteInTransactionAsync(eventDto);
 
     protected override Task HandleCoreAsync(OrderCreatedEvent eventDto)
         => wareHouserSrv.BlockQtyAsync(eventDto);

@@ -19,10 +19,7 @@ public sealed partial class OrderPaidEventSubscriber(
     /// <returns></returns>
     [CapSubscribe(nameof(OrderPaidEvent))]
     public override Task HandleAsync(OrderPaidEvent eventDto)
-    {
-        eventDto.TrimStringFields();
-        return ExecuteInTransactionAsync(eventDto);
-    }
+        => ExecuteInTransactionAsync(eventDto);
 
     protected override Task HandleCoreAsync(OrderPaidEvent eventDto)
     {

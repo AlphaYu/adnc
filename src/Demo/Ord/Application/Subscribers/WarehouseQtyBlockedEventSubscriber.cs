@@ -1,3 +1,4 @@
+using Adnc.Demo.Ord.Application.Services;
 using Adnc.Demo.Ord.Domain.Entities;
 using Adnc.Demo.Remote.Event;
 using Adnc.Infra.EventBus.Tracker;
@@ -6,7 +7,7 @@ using Adnc.Shared.Application.Subscribers;
 namespace Adnc.Demo.Ord.Application.EventSubscribers;
 
 public sealed class WarehouseQtyBlockedEventSubscriber(
-    IOrderService orderSrv,
+    OrderService orderSrv,
     IMessageTracker<EventTracker> tracker,
     IUnitOfWork unitOfWork)
     : AbstractEventSubscriber<WarehouseQtyBlockedEvent, EventTracker>(tracker, unitOfWork), ICapSubscribe
@@ -20,10 +21,7 @@ public sealed class WarehouseQtyBlockedEventSubscriber(
     /// <returns></returns>
     [CapSubscribe(nameof(WarehouseQtyBlockedEvent))]
     public override Task HandleAsync(WarehouseQtyBlockedEvent eventDto)
-    {
-        eventDto.TrimStringFields();
-        return ExecuteInTransactionAsync(eventDto);
-    }
+        => ExecuteInTransactionAsync(eventDto);
 
     protected override Task HandleCoreAsync(WarehouseQtyBlockedEvent eventDto)
         => orderSrv.MarkCreatedStatusAsync(eventDto);
