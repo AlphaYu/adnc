@@ -12,7 +12,7 @@ internal sealed class CustomerBalanceDebitFailedEventSubscriber(
 
     [CapSubscribe(nameof(CustomerBalanceDebitFailedEvent), Group = GroupConsts.Default)]
     public override Task HandleAsync(CustomerBalanceDebitFailedEvent eventDto)
-        => ExecuteInTransactionAsync(eventDto);
+        => ExecuteInTransactionAsync(eventDto, distributed: true);
 
     protected override async Task HandleCoreAsync(CustomerBalanceDebitFailedEvent dto)
     {

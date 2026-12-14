@@ -12,7 +12,7 @@ internal sealed class OrderSubmittedEventSubscriber(
 
     [CapSubscribe(nameof(OrderSubmittedEvent), Group = GroupConsts.Default)]
     public override Task HandleAsync(OrderSubmittedEvent eventDto)
-        => ExecuteInTransactionAsync(eventDto);
+        => ExecuteInTransactionAsync(eventDto, distributed: true);
 
     protected override async Task HandleCoreAsync(OrderSubmittedEvent dto)
     {

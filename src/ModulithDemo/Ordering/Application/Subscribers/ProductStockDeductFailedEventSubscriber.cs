@@ -12,7 +12,7 @@ internal sealed class ProductStockDeductFailedEventSubscriber(
 
     [CapSubscribe(nameof(ProductStockDeductFailedEvent), Group = GroupConsts.Default)]
     public override Task HandleAsync(ProductStockDeductFailedEvent eventDto)
-        => ExecuteInTransactionAsync(eventDto);
+        => ExecuteInTransactionAsync(eventDto, distributed: true);
 
     protected override async Task HandleCoreAsync(ProductStockDeductFailedEvent dto)
     {

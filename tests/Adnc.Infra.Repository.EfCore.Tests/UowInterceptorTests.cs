@@ -14,7 +14,7 @@ public sealed class UowInterceptorTests
     [InlineData(2)]
     public async Task Begin_failure_preserves_exception_and_does_not_rollback_external_transaction(int method)
     {
-        var unit = new FailingUnitOfWork { FailBegin = true, IsStartingUow = true };
+        var unit = new FailingUnitOfWork { FailBegin = true, HasActiveTransaction = true };
         var service = CreateProxy(unit);
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => InvokeAsync(service, method));
         Assert.Equal("begin failed", error.Message);
@@ -92,7 +92,7 @@ public sealed class UowInterceptorTests
 
     private sealed class FailingUnitOfWork : IUnitOfWork
     {
-        public bool IsStartingUow { get; set; }
+        public bool HasActiveTransaction { get; set; }
         public bool FailBegin { get; init; }
         public bool FailRollback { get; init; }
         public bool FailCommit { get; init; }
@@ -101,13 +101,13 @@ public sealed class UowInterceptorTests
         public void BeginTransaction(IsolationLevel isolationLevel = IsolationLevel.ReadCommitted, bool distributed = false)
         {
             if (FailBegin) throw new InvalidOperationException("begin failed");
-            IsStartingUow = true;
+            HasActiveTransaction = true;
         }
         public void Rollback()
         {
             RollbackCount++;
             if (FailRollback) throw new InvalidOperationException("rollback failed");
-            IsStartingUow = false;
+            HasActiveTransaction = false;
         }
         public Task RollbackAsync(CancellationToken cancellationToken = default)
         {
@@ -117,7 +117,7 @@ public sealed class UowInterceptorTests
         public void Commit()
         {
             if (FailCommit) throw new InvalidOperationException("commit failed");
-            IsStartingUow = false;
+            HasActiveTransaction = false;
         }
         public Task CommitAsync(CancellationToken cancellationToken = default)
         {

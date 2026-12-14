@@ -139,12 +139,14 @@ public sealed class ConcreteSubscriberIdempotencyTests
         var customer = new CustomerEntity { Id = 7101, Account = "alice", Balance = 120m };
         var customerRepo = new TrackingEfRepository<CustomerEntity>(customer);
         var transactionLogRepo = new TrackingEfRepository<TransactionLog>(new TransactionLog());
+        var refundOperationRepo = new TrackingEfRepository<RefundOperation>(new RefundOperation());
         var publisher = new RecordingEventPublisher();
         var subscriber = new CustomerBalanceRefundRequestedEventSubscriber(
             tracker,
             unitOfWork,
             customerRepo,
             transactionLogRepo,
+            refundOperationRepo,
             publisher,
             NullLogger<CustomerBalanceRefundRequestedEventSubscriber>.Instance);
 
@@ -174,12 +176,14 @@ public sealed class ConcreteSubscriberIdempotencyTests
         var customer = new CustomerEntity { Id = 7102, Account = "alice", Balance = 120m };
         var customerRepo = new TrackingEfRepository<CustomerEntity>(customer);
         var transactionLogRepo = new TrackingEfRepository<TransactionLog>(new TransactionLog());
+        var refundOperationRepo = new TrackingEfRepository<RefundOperation>(new RefundOperation(), [1]);
         var publisher = new RecordingEventPublisher();
         var subscriber = new CustomerBalanceRefundRequestedEventSubscriber(
             tracker,
             unitOfWork,
             customerRepo,
             transactionLogRepo,
+            refundOperationRepo,
             publisher,
             NullLogger<CustomerBalanceRefundRequestedEventSubscriber>.Instance);
 
@@ -213,17 +217,61 @@ public sealed class ConcreteSubscriberIdempotencyTests
     }
 
     [Fact]
+    public async Task CustomerBalanceRefundRequested_subscriber_applies_refund_once_for_different_event_ids_of_the_same_order()
+    {
+        var tracker = new FixedMessageTracker<Adnc.Modulith.Customer.Repository.Entities.EventTracker>(true);
+        var unitOfWork = new FakeUnitOfWork();
+        var customer = new CustomerEntity { Id = 7103, Account = "alice", Balance = 120m };
+        var customerRepo = new TrackingEfRepository<CustomerEntity>(customer);
+        var transactionLogRepo = new TrackingEfRepository<TransactionLog>(new TransactionLog());
+        var refundOperationRepo = new TrackingEfRepository<RefundOperation>(new RefundOperation(), [1, 0]);
+        var publisher = new RecordingEventPublisher();
+        var subscriber = new CustomerBalanceRefundRequestedEventSubscriber(
+            tracker,
+            unitOfWork,
+            customerRepo,
+            transactionLogRepo,
+            refundOperationRepo,
+            publisher,
+            NullLogger<CustomerBalanceRefundRequestedEventSubscriber>.Instance);
+
+        await subscriber.HandleAsync(new CustomerBalanceRefundRequestedEvent
+        {
+            Id = 8103,
+            OrderId = 9103,
+            CustomerId = customer.Id,
+            Amount = 35m
+        });
+        await subscriber.HandleAsync(new CustomerBalanceRefundRequestedEvent
+        {
+            Id = 8104,
+            OrderId = 9103,
+            CustomerId = customer.Id,
+            Amount = 35m
+        });
+
+        Assert.Equal(155m, customer.Balance);
+        Assert.Equal(1, customerRepo.UpdateCount);
+        Assert.Equal(1, transactionLogRepo.InsertCount);
+        Assert.Equal(2, refundOperationRepo.SqlCommandCount);
+        Assert.Single(publisher.PublishedEvents);
+        Assert.Equal(2, unitOfWork.CommitAsyncCount);
+    }
+
+    [Fact]
     public async Task ProductStockRestoreRequested_subscriber_ignores_duplicate_message_before_touching_stock()
     {
         var tracker = new FixedMessageTracker<Adnc.Modulith.Catalog.Repository.Entities.EventTracker>(false);
         var unitOfWork = new FakeUnitOfWork();
         var product = new Product { Id = 7201, Stock = 10, Price = 12.5m, Name = "p1" };
         var productRepo = new TrackingEfRepository<Product>(product);
+        var stockRestoreOperationRepo = new TrackingEfRepository<StockRestoreOperation>(new StockRestoreOperation());
         var publisher = new RecordingEventPublisher();
         var subscriber = new ProductStockRestoreRequestedEventSubscriber(
             tracker,
             unitOfWork,
             productRepo,
+            stockRestoreOperationRepo,
             publisher,
             NullLogger<ProductStockRestoreRequestedEventSubscriber>.Instance);
 
@@ -251,11 +299,13 @@ public sealed class ConcreteSubscriberIdempotencyTests
         var unitOfWork = new FakeUnitOfWork();
         var product = new Product { Id = 7202, Stock = 10, Price = 12.5m, Name = "p1" };
         var productRepo = new TrackingEfRepository<Product>(product);
+        var stockRestoreOperationRepo = new TrackingEfRepository<StockRestoreOperation>(new StockRestoreOperation(), [1]);
         var publisher = new RecordingEventPublisher();
         var subscriber = new ProductStockRestoreRequestedEventSubscriber(
             tracker,
             unitOfWork,
             productRepo,
+            stockRestoreOperationRepo,
             publisher,
             NullLogger<ProductStockRestoreRequestedEventSubscriber>.Instance);
 
@@ -278,6 +328,45 @@ public sealed class ConcreteSubscriberIdempotencyTests
         Assert.Equal(1, unitOfWork.BeginCount);
         Assert.Equal(0, unitOfWork.RollbackAsyncCount);
         Assert.Equal(1, unitOfWork.CommitAsyncCount);
+    }
+
+    [Fact]
+    public async Task ProductStockRestoreRequested_subscriber_applies_restore_once_for_different_event_ids_of_the_same_order()
+    {
+        var tracker = new FixedMessageTracker<Adnc.Modulith.Catalog.Repository.Entities.EventTracker>(true);
+        var unitOfWork = new FakeUnitOfWork();
+        var product = new Product { Id = 7203, Stock = 10, Price = 12.5m, Name = "p1" };
+        var productRepo = new TrackingEfRepository<Product>(product);
+        var stockRestoreOperationRepo = new TrackingEfRepository<StockRestoreOperation>(new StockRestoreOperation(), [1, 0]);
+        var publisher = new RecordingEventPublisher();
+        var subscriber = new ProductStockRestoreRequestedEventSubscriber(
+            tracker,
+            unitOfWork,
+            productRepo,
+            stockRestoreOperationRepo,
+            publisher,
+            NullLogger<ProductStockRestoreRequestedEventSubscriber>.Instance);
+
+        await subscriber.HandleAsync(new ProductStockRestoreRequestedEvent
+        {
+            Id = 8203,
+            OrderId = 9203,
+            ProductId = product.Id,
+            Quantity = 3
+        });
+        await subscriber.HandleAsync(new ProductStockRestoreRequestedEvent
+        {
+            Id = 8204,
+            OrderId = 9203,
+            ProductId = product.Id,
+            Quantity = 3
+        });
+
+        Assert.Equal(13, product.Stock);
+        Assert.Equal(1, productRepo.UpdateCount);
+        Assert.Equal(2, stockRestoreOperationRepo.SqlCommandCount);
+        Assert.Single(publisher.PublishedEvents);
+        Assert.Equal(2, unitOfWork.CommitAsyncCount);
     }
 
     [Fact]
@@ -748,26 +837,45 @@ public sealed class ConcreteSubscriberIdempotencyTests
         }
     }
 
-    private sealed class TrackingEfRepository<TEntity>(TEntity entity) : IEfRepository<TEntity>
+    private sealed class TrackingEfRepository<TEntity> : IEfRepository<TEntity>
         where TEntity : EfEntity
     {
+        private readonly TEntity _entity;
+        private readonly Queue<int> _sqlResults;
+
+        public TrackingEfRepository(TEntity entity, params int[] sqlResults)
+        {
+            _entity = entity;
+            _sqlResults = new Queue<int>(sqlResults);
+        }
+
         public int FetchCount { get; private set; }
         public int UpdateCount { get; private set; }
         public int InsertCount { get; private set; }
+        public int SqlCommandCount { get; private set; }
         public List<TEntity> InsertedEntities { get; } = [];
 
         public IAdoQuerierRepository AdoQuerier => throw new NotSupportedException();
         public IDbTransaction? CurrentDbTransaction => null;
 
-        public Task<int> ExecuteSqlInterpolatedAsync(FormattableString sql, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<int> ExecuteSqlInterpolatedAsync(FormattableString sql, CancellationToken cancellationToken = default)
+        {
+            SqlCommandCount++;
+            if (_sqlResults.Count == 0)
+            {
+                throw new NotSupportedException();
+            }
+
+            return Task.FromResult(_sqlResults.Dequeue());
+        }
         public Task<int> ExecuteSqlRawAsync(string sql, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public IQueryable<TEntity> GetQueryable(bool writeDb = false, bool noTracking = true) => new[] { entity }.AsQueryable();
+        public IQueryable<TEntity> GetQueryable(bool writeDb = false, bool noTracking = true) => new[] { _entity }.AsQueryable();
         public IQueryable<TrdEntity> GetQueryable<TrdEntity>(bool writeDb = false, bool noTracking = true) where TrdEntity : EfEntity => throw new NotSupportedException();
 
         public Task<TEntity?> FetchAsync(Expression<Func<TEntity, bool>> whereExpression, Expression<Func<TEntity, dynamic>>? navigationPropertyPath = null, Expression<Func<TEntity, object>>? orderByExpression = null, bool ascending = false, bool writeDb = false, bool noTracking = true, CancellationToken cancellationToken = default)
         {
             FetchCount++;
-            return Task.FromResult<TEntity?>(entity);
+            return Task.FromResult<TEntity?>(_entity);
         }
 
         public Task<TResult?> FetchAsync<TResult>(Expression<Func<TEntity, TResult>> selector, Expression<Func<TEntity, bool>> whereExpression, Expression<Func<TEntity, object>>? orderByExpression = null, bool ascending = false, bool writeDb = false, bool noTracking = true, CancellationToken cancellationToken = default)

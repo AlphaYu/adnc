@@ -17,7 +17,7 @@ namespace Adnc.Modulith.Migrations.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.13")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
@@ -125,6 +125,32 @@ namespace Adnc.Modulith.Migrations.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Adnc.Modulith.Catalog.Repository.Entities.StockRestoreOperation", b =>
+                {
+                    b.Property<long>("Id")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1)
+                        .HasComment("");
+
+                    b.Property<long>("OrderId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("orderid")
+                        .HasComment("");
+
+                    b.HasKey("Id")
+                        .HasName("pk_mod_catalog_stock_restore_operation");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_mod_catalog_stock_restore_operation_orderid");
+
+                    b.ToTable("mod_catalog_stock_restore_operation", null, t =>
+                        {
+                            t.HasComment("");
+                        });
+                });
+
             modelBuilder.Entity("Adnc.Modulith.Customer.Repository.Entities.Customer", b =>
                 {
                     b.Property<long>("Id")
@@ -225,6 +251,32 @@ namespace Adnc.Modulith.Migrations.Migrations
                         .HasDatabaseName("ix_mod_customer_eventtracker_eventid_trackername");
 
                     b.ToTable("mod_customer_eventtracker", null, t =>
+                        {
+                            t.HasComment("");
+                        });
+                });
+
+            modelBuilder.Entity("Adnc.Modulith.Customer.Repository.Entities.RefundOperation", b =>
+                {
+                    b.Property<long>("Id")
+                        .HasColumnType("bigint")
+                        .HasColumnName("id")
+                        .HasColumnOrder(1)
+                        .HasComment("");
+
+                    b.Property<long>("OrderId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("orderid")
+                        .HasComment("");
+
+                    b.HasKey("Id")
+                        .HasName("pk_mod_customer_refund_operation");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_mod_customer_refund_operation_orderid");
+
+                    b.ToTable("mod_customer_refund_operation", null, t =>
                         {
                             t.HasComment("");
                         });

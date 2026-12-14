@@ -5,6 +5,7 @@ internal sealed class CustomerBalanceRefundRequestedEventSubscriber(
     IUnitOfWork unitOfWork,
     IEfRepository<Repository.Entities.Customer> customerRepo,
     IEfRepository<TransactionLog> transactionLogRepo,
+    IEfRepository<RefundOperation> refundOperationRepo,
     IEventPublisher eventPublisher,
     ILogger<CustomerBalanceRefundRequestedEventSubscriber> logger)
     : AbstractEventSubscriber<CustomerBalanceRefundRequestedEvent, EventTracker>(tracker, unitOfWork), ICapSubscribe
@@ -13,10 +14,17 @@ internal sealed class CustomerBalanceRefundRequestedEventSubscriber(
 
     [CapSubscribe(nameof(CustomerBalanceRefundRequestedEvent), Group = GroupConsts.Default)]
     public override Task HandleAsync(CustomerBalanceRefundRequestedEvent eventDto)
-        => ExecuteInTransactionAsync(eventDto);
+        => ExecuteInTransactionAsync(eventDto, distributed: true);
 
     protected override async Task HandleCoreAsync(CustomerBalanceRefundRequestedEvent dto)
     {
+        var acquired = await refundOperationRepo.ExecuteSqlInterpolatedAsync(
+            $"INSERT IGNORE INTO mod_customer_refund_operation (id, orderid) VALUES ({IdGenerater.GetNextId()}, {dto.OrderId})");
+        if (acquired == 0)
+        {
+            return;
+        }
+
         var customer = await customerRepo.FetchAsync(x => x.Id == dto.CustomerId, noTracking: false);
         if (customer is null)
         {

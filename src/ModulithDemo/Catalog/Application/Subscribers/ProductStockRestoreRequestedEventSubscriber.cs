@@ -4,6 +4,7 @@ internal sealed class ProductStockRestoreRequestedEventSubscriber(
     IMessageTracker<EventTracker> tracker,
     IUnitOfWork unitOfWork,
     IEfRepository<Product> productRepo,
+    IEfRepository<StockRestoreOperation> stockRestoreOperationRepo,
     IEventPublisher eventPublisher,
     ILogger<ProductStockRestoreRequestedEventSubscriber> logger)
     : AbstractEventSubscriber<ProductStockRestoreRequestedEvent, EventTracker>(tracker, unitOfWork), ICapSubscribe
@@ -12,10 +13,17 @@ internal sealed class ProductStockRestoreRequestedEventSubscriber(
 
     [CapSubscribe(nameof(ProductStockRestoreRequestedEvent), Group = GroupConsts.Default)]
     public override Task HandleAsync(ProductStockRestoreRequestedEvent eventDto)
-        => ExecuteInTransactionAsync(eventDto);
+        => ExecuteInTransactionAsync(eventDto, distributed: true);
 
     protected override async Task HandleCoreAsync(ProductStockRestoreRequestedEvent dto)
     {
+        var acquired = await stockRestoreOperationRepo.ExecuteSqlInterpolatedAsync(
+            $"INSERT IGNORE INTO mod_catalog_stock_restore_operation (id, orderid) VALUES ({IdGenerater.GetNextId()}, {dto.OrderId})");
+        if (acquired == 0)
+        {
+            return;
+        }
+
         var product = await productRepo.FetchAsync(x => x.Id == dto.ProductId, noTracking: false);
         if (product is null)
         {

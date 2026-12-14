@@ -37,11 +37,26 @@ public sealed class AbstractEventSubscriberTests
 
         Assert.Equal("fake-tracker", eventDto.EventTarget);
         Assert.Equal(1, unitOfWork.BeginCount);
+        Assert.False(unitOfWork.LastDistributed);
         Assert.Equal(0, unitOfWork.RollbackAsyncCount);
         Assert.Equal(1, unitOfWork.CommitAsyncCount);
         Assert.Equal(1, subscriber.CoreHandleCount);
         Assert.Equal(1, subscriber.BeforeCommitHookCount);
         Assert.Equal(0, subscriber.ExceptionHookCount);
+    }
+
+    [Fact]
+    public async Task HandleAsync_can_use_a_distributed_transaction()
+    {
+        var unitOfWork = new FakeUnitOfWork();
+        var subscriber = new FakeEventSubscriber(new FakeMessageTracker(true), unitOfWork)
+        {
+            Distributed = true
+        };
+
+        await subscriber.HandleAsync(new FakeEvent { Id = 1007 });
+
+        Assert.True(unitOfWork.LastDistributed);
     }
 
     [Fact]
@@ -104,6 +119,8 @@ public sealed class AbstractEventSubscriberTests
     {
         protected override string TrackerName => "fake-tracker";
 
+        public bool Distributed { get; init; }
+
         public bool ThrowOnCoreHandle { get; init; }
 
         public bool ThrowOnDuplicate { get; init; }
@@ -117,7 +134,7 @@ public sealed class AbstractEventSubscriberTests
         public int ExceptionHookCount { get; private set; }
 
         public override Task HandleAsync(FakeEvent eventDto)
-            => ExecuteInTransactionAsync(eventDto);
+            => ExecuteInTransactionAsync(eventDto, Distributed);
 
         protected override Task HandleCoreAsync(FakeEvent eventDto)
         {
@@ -173,6 +190,8 @@ public sealed class AbstractEventSubscriberTests
 
         public int CommitAsyncCount { get; private set; }
 
+        public bool LastDistributed { get; private set; }
+
         public bool ThrowOnBegin { get; init; }
 
         public bool ThrowOnRollback { get; init; }
@@ -184,6 +203,7 @@ public sealed class AbstractEventSubscriberTests
                 throw new InvalidOperationException("begin failed");
             }
             BeginCount++;
+            LastDistributed = distributed;
             HasActiveTransaction = true;
         }
 

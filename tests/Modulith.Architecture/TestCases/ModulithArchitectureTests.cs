@@ -431,7 +431,7 @@ public class ModulithArchitectureTests
     private static readonly string RepositoryRoot = FindRepositoryRoot();
     private static readonly Regex NamespacePattern = new(@"(?<namespace>Adnc\.Modulith\.(Customer|Catalog|Ordering)\.[A-Za-z0-9_.]+)", RegexOptions.Compiled);
     private static readonly Regex ThinHandleAsyncPattern = new(
-        @"public\s+override\s+Task\s+HandleAsync\s*\(\s*[^)]+\s+(?<arg>\w+)\s*\)\s*=>\s*ExecuteInTransactionAsync\s*\(\s*\k<arg>\s*\)\s*;",
+        @"public\s+override\s+Task\s+HandleAsync\s*\(\s*[^)]+\s+(?<arg>\w+)\s*\)\s*=>\s*ExecuteInTransactionAsync\s*\(\s*\k<arg>(?:\s*,\s*distributed:\s*(?:true|false))?\s*\)\s*;",
         RegexOptions.Compiled | RegexOptions.Singleline);
     private static readonly Regex PublicTypePattern = new(@"^\s*public\s+(?:sealed\s+|static\s+|abstract\s+|partial\s+)*(?:class|interface|record|enum)\s+", RegexOptions.Compiled | RegexOptions.Multiline);
     private static readonly string[] AllowedPublicSurfacePatterns =
@@ -467,7 +467,7 @@ public class ModulithArchitectureTests
             ["Ordering"] = Create(
                 "Ordering",
                 ["Adnc.Modulith.Catalog.Application.Contracts", "Adnc.Modulith.Customer.Application.Contracts", "Adnc.Modulith.Ordering.Application.Contracts", "Adnc.Modulith.Ordering.Repository", "Adnc.Shared.Application"],
-                ["Adnc.Infra.EventBus", "Adnc.Shared.Application.Contracts"],
+                ["Adnc.Infra.EventBus", "Adnc.Infra.Repository", "Adnc.Shared.Application.Contracts"],
                 ["Adnc.Infra.Repository", "Adnc.Infra.Repository.EfCore.MySql", "Adnc.Shared.Repository"])
         };
 
