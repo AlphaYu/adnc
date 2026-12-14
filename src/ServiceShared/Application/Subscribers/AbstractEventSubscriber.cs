@@ -15,7 +15,7 @@ public abstract class AbstractEventSubscriber<TEvent, TEventTracker>(
     /// <summary>
     /// CAP subscription entry point implemented by the concrete subscriber.
     /// Derived classes should keep this override as a thin wrapper that applies the subscription
-    /// attribute and delegates to <see cref="ExecuteInTransactionAsync(TEvent)"/>.
+    /// attribute and delegates to <see cref="ExecuteInTransactionAsync(TEvent, bool)"/>.
     /// </summary>
     public abstract Task HandleAsync(TEvent eventDto);
 
@@ -32,14 +32,14 @@ public abstract class AbstractEventSubscriber<TEvent, TEventTracker>(
     /// A successful core-handler return commits the tracker/local changes, an exception rolls them back,
     /// and duplicate messages are rolled back and ignored after idempotency acquisition fails.
     /// </summary>
-    protected async Task ExecuteInTransactionAsync(TEvent eventDto)
+    protected async Task ExecuteInTransactionAsync(TEvent eventDto, bool distributed = false)
     {
         eventDto.EventTarget = TrackerName;
 
         var started = false;
         try
         {
-            unitOfWork.BeginTransaction();
+            unitOfWork.BeginTransaction(distributed: distributed);
             started = true;
 
             var acquired = await tracker.TryAcquireAsync(eventDto);
