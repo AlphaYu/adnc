@@ -5,7 +5,7 @@ services:
       MYSQL_DATABASE: adnc_modulith
       MYSQL_ROOT_PASSWORD: "******"
     ports:
-      - "13308:3306"
+      - "3306:3306"
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p******"]
       interval: 10s
