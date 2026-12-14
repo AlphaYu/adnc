@@ -40,6 +40,7 @@ public abstract partial class AbstractMiddlewareRegistrar(WebApplication app)
         //    .UseDefaultFiles(defaultFilesOptions)
         //    .UseStaticFiles();
         App
+            .UseCorrelationId()
             .UseStaticFiles()
             .UseRealIp(x => x.HeaderKey = "X-Forwarded-For")
             .UseCustomExceptionHandler()

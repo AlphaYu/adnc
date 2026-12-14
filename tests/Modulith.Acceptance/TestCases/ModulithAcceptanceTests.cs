@@ -9,6 +9,20 @@ public sealed class ModulithAcceptanceTests(ModulithHostFixture fixture) : IClas
     private static long _eventIdSeed = DateTime.UtcNow.Ticks;
 
     [ModulithMySqlFact]
+    public async Task Home_page_serves_the_interactive_modulith_demo()
+    {
+        using var response = await fixture.Client.GetAsync("/");
+        Assert.True(response.IsSuccessStatusCode);
+        Assert.Contains("ADNC 模块化单体演示", await response.Content.ReadAsStringAsync());
+        Assert.False(string.IsNullOrWhiteSpace(response.Headers.GetValues("X-Correlation-Id").Single()));
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/");
+        request.Headers.Add("X-Correlation-Id", "modulith-ui-test");
+        using var correlatedResponse = await fixture.Client.SendAsync(request);
+        Assert.Equal("modulith-ui-test", correlatedResponse.Headers.GetValues("X-Correlation-Id").Single());
+    }
+
+    [ModulithMySqlFact]
     public async Task Place_order_happy_path_completes_and_updates_customer_and_product()
     {
         var customerId = await CreateCustomerAsync("happy");

@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ADNC Modulith Demo</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+            color: #172033;
+            background: #f3f5f9;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 32px 18px 56px;
+        }
+
+        header, section {
+            background: #fff;
+            border: 1px solid #e1e6ef;
+            border-radius: 12px;
+            box-shadow: 0 4px 16px #1720330a;
+        }
+
+        header { padding: 24px; margin-bottom: 18px; }
+        h1 { margin: 0 0 8px; font-size: 1.65rem; }
+        h2 { margin: 0 0 18px; font-size: 1.15rem; }
+        p { color: #58657a; line-height: 1.55; }
+        header p { margin: 0; }
+        main { display: grid; gap: 16px; }
+        section { padding: 22px; }
+        .forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+        form { display: grid; align-content: start; gap: 11px; }
+        label { display: grid; gap: 5px; font-size: .9rem; font-weight: 600; }
+        input, select, button {
+            min-height: 40px;
+            border: 1px solid #cbd3df;
+            border-radius: 7px;
+            padding: 8px 10px;
+            font: inherit;
+        }
+        button { border: 0; color: white; background: #2459c4; font-weight: 650; cursor: pointer; }
+        button:hover { background: #1948a6; }
+        button:disabled { cursor: wait; opacity: .6; }
+        .secondary { color: #25334b; background: #e9edf5; }
+        .secondary:hover { background: #dce3ef; }
+        .hint, .message { min-height: 1.4em; margin: 0; font-size: .88rem; }
+        .success { color: #18764a; }
+        .error { color: #b42318; }
+        .order-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+        .order-heading h2 { margin: 0; }
+        .status {
+            display: inline-block;
+            border-radius: 999px;
+            padding: 5px 11px;
+            color: #1948a6;
+            background: #e8efff;
+            font-size: .88rem;
+            font-weight: 700;
+        }
+        .order-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 18px; }
+        .step { border: 1px solid #e1e6ef; border-radius: 8px; padding: 14px; }
+        .step strong { display: block; margin-bottom: 6px; }
+        .step p { margin: 0; overflow-wrap: anywhere; }
+        .footer { margin-top: 16px; font-size: .85rem; }
+        a { color: #2459c4; }
+
+        @media (max-width: 520px) {
+            body { padding: 16px 10px 32px; }
+            header, section { padding: 17px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>ADNC 模块化单体演示</h1>
+        <p>创建客户和商品后提交订单，观察 Customer、Catalog 与 Ordering 通过事件协作完成订单或补偿。</p>
+        <p class="footer">演示补偿：创建库存为 0 的商品并下单 1 件。 <a href="/status">服务状态页</a></p>
+    </header>
+
+    <main>
+        <section>
+            <h2>1. 准备客户与商品</h2>
+            <div class="forms">
+                <form id="customer-form">
+                    <h3>创建客户</h3>
+                    <label>账户
+                        <input id="customer-account" maxlength="32" placeholder="留空则自动生成">
+                    </label>
+                    <label>昵称
+                        <input id="customer-nickname" maxlength="64" value="演示客户" required>
+                    </label>
+                    <button type="submit">创建客户</button>
+                    <p id="customer-message" class="message" role="status" aria-live="polite"></p>
+                </form>
+
+                <form id="recharge-form">
+                    <h3>客户充值</h3>
+                    <label>客户
+                        <select id="customer-select" required>
+                            <option value="">请先创建客户</option>
+                        </select>
+                    </label>
+                    <label>金额
+                        <input id="recharge-amount" type="number" min="0.01" step="0.01" value="100" required>
+                    </label>
+                    <button type="submit">充值</button>
+                    <p id="recharge-message" class="message" role="status" aria-live="polite"></p>
+                </form>
+
+                <form id="product-form">
+                    <h3>创建商品</h3>
+                    <label>商品名称
+                        <input id="product-name" maxlength="64" placeholder="例如：演示商品" required>
+                    </label>
+                    <label>单价
+                        <input id="product-price" type="number" min="0.01" step="0.01" value="20" required>
+                    </label>
+                    <label>库存（0 可演示补偿）
+                        <input id="product-stock" type="number" min="0" step="1" value="5" required>
+                    </label>
+                    <button type="submit">创建商品</button>
+                    <p id="product-message" class="message" role="status" aria-live="polite"></p>
+                </form>
+            </div>
+        </section>
+
+        <section>
+            <h2>2. 提交订单</h2>
+            <form id="order-form" class="forms">
+                <label>客户
+                    <select id="order-customer" required>
+                        <option value="">请先创建客户</option>
+                    </select>
+                </label>
+                <label>商品
+                    <select id="order-product" required>
+                        <option value="">请先创建商品</option>
+                    </select>
+                </label>
+                <label>数量
+                    <input id="order-quantity" type="number" min="1" step="1" value="1" required>
+                </label>
+                <button id="submit-order" type="submit">创建订单并跟踪</button>
+            </form>
+            <p id="order-message" class="message" role="status" aria-live="polite"></p>
+        </section>
+
+        <section>
+            <div class="order-heading">
+                <h2>订单进度</h2>
+                <span id="order-status" class="status">尚未提交</span>
+            </div>
+            <p id="order-summary">提交订单后，这里会显示订单状态和各模块处理结果。</p>
+            <div class="order-grid">
+                <div class="step">
+                    <strong>Customer</strong>
+                    <p id="customer-step">等待订单</p>
+                </div>
+                <div class="step">
+                    <strong>Catalog</strong>
+                    <p id="catalog-step">等待订单</p>
+                </div>
+                <div class="step">
+                    <strong>Ordering / Saga</strong>
+                    <p id="ordering-step">等待订单</p>
+                </div>
+            </div>
+            <button id="refresh-order" class="secondary" type="button" disabled style="margin-top: 14px">刷新订单状态</button>
+        </section>
+    </main>
+
+    <script>
+        const byId = id => document.getElementById(id);
+        const terminalStatuses = new Set(["Completed", "Compensated", "Failed"]);
+        let currentOrderId = null;
+        let polling = false;
+
+        function showMessage(id, text, kind = "") {
+            const element = byId(id);
+            element.textContent = text;
+            element.className = `message ${kind}`;
+        }
+
+        async function request(url, options = {}) {
+            const response = await fetch(url, {
+                ...options,
+                headers: { "Content-Type": "application/json", ...options.headers }
+            });
+            const text = await response.text();
+            let body = null;
+            if (text) {
+                try { body = JSON.parse(text); }
+                catch { body = text; }
+            }
+            if (!response.ok) {
+                const message = typeof body === "object" && body
+                    ? body.detail || body.title || body.message
+                    : body;
+                throw new Error(message || `请求失败（HTTP ${response.status}）`);
+            }
+            return body;
+        }
+
+        function addOption(selectId, id, label) {
+            const select = byId(selectId);
+            if (select.options.length === 1 && !select.options[0].value) {
+                select.replaceChildren();
+            }
+            select.add(new Option(label, id));
+            select.value = id;
+        }
+
+        byId("customer-form").addEventListener("submit", async event => {
+            event.preventDefault();
+            const accountInput = byId("customer-account");
+            const account = accountInput.value.trim() || `demo-${Date.now()}`;
+            try {
+                const result = await request("/api/customer/customers", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        account,
+                        nickname: byId("customer-nickname").value.trim()
+                    })
+                });
+                addOption("customer-select", result.id, `${account} (#${result.id})`);
+                addOption("order-customer", result.id, `${account} (#${result.id})`);
+                showMessage("customer-message", `客户已创建，ID：${result.id}`, "success");
+                accountInput.value = "";
+            } catch (error) {
+                showMessage("customer-message", error.message, "error");
+            }
+        });
+
+        byId("recharge-form").addEventListener("submit", async event => {
+            event.preventDefault();
+            const customerId = byId("customer-select").value;
+            if (!customerId) return;
+            try {
+                await request(`/api/customer/customers/${customerId}/recharge`, {
+                    method: "PUT",
+                    body: JSON.stringify({ amount: Number(byId("recharge-amount").value) })
+                });
+                const customer = await request(`/api/customer/customers/${customerId}`);
+                showMessage("recharge-message", `充值成功，当前余额：${customer.balance}`, "success");
+            } catch (error) {
+                showMessage("recharge-message", error.message, "error");
+            }
+        });
+
+        byId("product-form").addEventListener("submit", async event => {
+            event.preventDefault();
+            try {
+                const name = byId("product-name").value.trim();
+                const result = await request("/api/catalog/products", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        name,
+                        price: Number(byId("product-price").value),
+                        stock: Number(byId("product-stock").value)
+                    })
+                });
+                addOption("order-product", result.id, `${name} (#${result.id})`);
+                showMessage("product-message", `商品已创建，ID：${result.id}`, "success");
+            } catch (error) {
+                showMessage("product-message", error.message, "error");
+            }
+        });
+
+        function renderOrder(order) {
+            const statusNames = {
+                Submitted: "处理中",
+                CustomerConfirmed: "客户已确认，等待商品",
+                CatalogConfirmed: "商品已确认，等待客户",
+                Compensating: "补偿处理中",
+                Completed: "已完成",
+                Compensated: "已补偿",
+                Failed: "失败"
+            };
+            byId("order-status").textContent = statusNames[order.status] || order.status;
+            byId("order-summary").textContent =
+                `订单 #${order.id} · ${order.quantity} 件 · 金额 ${order.totalAmount}`;
+
+            const customerState = order.customerFailed
+                ? `扣款失败：${order.customerFailureReason || "原因未提供"}`
+                : order.customerCompensated
+                    ? "已扣款并完成退款"
+                    : order.customerCompensationRequested
+                        ? "已请求退款，等待确认"
+                        : order.customerConfirmed ? "余额已扣" : "等待处理";
+            const catalogState = order.catalogFailed
+                ? `扣库存失败：${order.catalogFailureReason || "原因未提供"}`
+                : order.catalogCompensated
+                    ? "已扣库存并完成恢复"
+                    : order.catalogCompensationRequested
+                        ? "已请求恢复库存，等待确认"
+                        : order.catalogConfirmed ? "库存已扣" : "等待处理";
+
+            byId("customer-step").textContent = customerState;
+            byId("catalog-step").textContent = catalogState;
+            byId("ordering-step").textContent =
+                `状态：${order.status} · 最近事件：${order.lastEventName || "无"} (#${order.lastEventId || 0})`;
+        }
+
+        async function loadOrder() {
+            if (!currentOrderId) return null;
+            const order = await request(`/api/ordering/orders/${currentOrderId}`);
+            renderOrder(order);
+            return order;
+        }
+
+        async function followOrder() {
+            if (polling) return;
+            polling = true;
+            byId("refresh-order").disabled = true;
+            try {
+                for (let attempt = 0; attempt < 120; attempt++) {
+                    const order = await loadOrder();
+                    if (terminalStatuses.has(order.status)) {
+                        showMessage("order-message", "订单流程已结束。", "success");
+                        return;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                }
+                showMessage("order-message", "仍在处理中，可刷新订单状态继续查看。");
+            } catch (error) {
+                showMessage("order-message", error.message, "error");
+            } finally {
+                polling = false;
+                byId("refresh-order").disabled = !currentOrderId;
+            }
+        }
+
+        byId("order-form").addEventListener("submit", async event => {
+            event.preventDefault();
+            const customerId = byId("order-customer").value;
+            const productId = byId("order-product").value;
+            if (!customerId || !productId) {
+                showMessage("order-message", "请先创建并选择客户和商品。", "error");
+                return;
+            }
+
+            byId("submit-order").disabled = true;
+            try {
+                const result = await request("/api/ordering/orders", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        customerId: Number(customerId),
+                        productId: Number(productId),
+                        quantity: Number(byId("order-quantity").value)
+                    })
+                });
+                currentOrderId = result.id;
+                byId("refresh-order").disabled = false;
+                showMessage("order-message", `订单 #${currentOrderId} 已提交，正在等待事件处理。`, "success");
+                await followOrder();
+            } catch (error) {
+                showMessage("order-message", error.message, "error");
+            } finally {
+                byId("submit-order").disabled = false;
+            }
+        });
+
+        byId("refresh-order").addEventListener("click", async () => {
+            try {
+                const order = await loadOrder();
+                if (order && terminalStatuses.has(order.status)) {
+                    showMessage("order-message", "订单流程已结束。", "success");
+                }
+            } catch (error) {
+                showMessage("order-message", error.message, "error");
+            }
+        });
+    </script>
+</body>
+</html>

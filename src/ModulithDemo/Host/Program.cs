@@ -15,14 +15,15 @@ internal static class Program
             builder.Services.AddAdnc(serviceInfo, builder.Configuration);
 
             var app = builder.Build();
+            app.UseDefaultFiles();
             app.UseAdnc();
 
             app.ChangeThreadPoolSettings();
 
-            app.MapGet("/", async context =>
+            app.MapGet("/status", async context =>
             {
                 var content = serviceInfo.GetDefaultPageContent(app.Services);
-                context.Response.Headers.TryAdd("Content-Type", "text/html");
+                context.Response.ContentType = "text/html";
                 await context.Response.WriteAsync(content);
             });
 
