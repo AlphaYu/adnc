@@ -1,3 +1,5 @@
+using Adnc.Shared.WebApi.Authorization;
+
 namespace Adnc.Modulith.Host;
 
 internal sealed class ApiRegistrar(IServiceCollection services, IServiceInfo serviceInfo, IConfiguration configuration) : AbstractWebApiRegistrar(services, serviceInfo, configuration)
@@ -29,6 +31,15 @@ internal sealed class ApiRegistrar(IServiceCollection services, IServiceInfo ser
                     .AddMySql(mysqlSection)
                     .AddRedis(redisSecton)
                     .AddRabbitMQ(rabbitSecton, clientProvidedName);
+        });
+
+        var capPath = $"/{_serviceInfo.RelativeRootPath}/cap";
+        var capPolicy = AuthorizePolicy.Default;
+        _services.AddCapDashboardStandalone(options =>
+        {
+            options.PathMatch = capPath;
+            options.AllowAnonymousExplicit = true;
+            options.AuthorizationPolicy = capPolicy;
         });
     }
 }
