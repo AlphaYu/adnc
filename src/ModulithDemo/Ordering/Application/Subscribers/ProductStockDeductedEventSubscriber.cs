@@ -23,8 +23,6 @@ internal sealed class ProductStockDeductedEventSubscriber(
         }
 
         order.CatalogConfirmed = true;
-        order.LastEventId = dto.Id;
-        order.LastEventName = nameof(ProductStockDeductedEvent);
         OrderSagaTraceHelper.Append(order, dto.Id, nameof(ProductStockDeductedEvent), "Confirmed");
         if (order.CustomerFailed)
             {

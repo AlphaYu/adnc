@@ -28,10 +28,6 @@ internal static class Program
 
             await app.RunAsync();
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine(ex);
-        }
         finally
         {
             LogManager.Shutdown();

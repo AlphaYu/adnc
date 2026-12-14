@@ -165,7 +165,7 @@ public sealed class AbstractEventSubscriberTests
 
     private sealed class FakeUnitOfWork : IUnitOfWork
     {
-        public bool IsStartingUow => BeginCount > 0;
+        public bool HasActiveTransaction { get; private set; }
 
         public int BeginCount { get; private set; }
 
@@ -184,14 +184,17 @@ public sealed class AbstractEventSubscriberTests
                 throw new InvalidOperationException("begin failed");
             }
             BeginCount++;
+            HasActiveTransaction = true;
         }
 
         public void Rollback()
         {
+            HasActiveTransaction = false;
         }
 
         public void Commit()
         {
+            HasActiveTransaction = false;
         }
 
         public Task RollbackAsync(CancellationToken cancellationToken = default)
@@ -201,12 +204,14 @@ public sealed class AbstractEventSubscriberTests
             {
                 throw new InvalidOperationException("rollback failed");
             }
+            HasActiveTransaction = false;
             return Task.CompletedTask;
         }
 
         public Task CommitAsync(CancellationToken cancellationToken = default)
         {
             CommitAsyncCount++;
+            HasActiveTransaction = false;
             return Task.CompletedTask;
         }
 

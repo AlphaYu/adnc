@@ -416,8 +416,8 @@ public class ModulithArchitectureTests
         while (directory is not null)
         {
             var srcPath = Path.Combine(directory.FullName, "src");
-            var testPath = Path.Combine(directory.FullName, "test");
-            if (Directory.Exists(srcPath) && Directory.Exists(testPath))
+            var testsPath = Path.Combine(directory.FullName, "tests");
+            if (Directory.Exists(srcPath) && Directory.Exists(testsPath))
             {
                 return directory.FullName;
             }

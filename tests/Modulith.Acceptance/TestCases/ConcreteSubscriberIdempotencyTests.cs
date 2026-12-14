@@ -606,32 +606,39 @@ public sealed class ConcreteSubscriberIdempotencyTests
 
     private sealed class FakeUnitOfWork : IUnitOfWork
     {
-        public bool IsStartingUow => BeginCount > 0;
+        public bool HasActiveTransaction { get; private set; }
 
         public int BeginCount { get; private set; }
         public int RollbackAsyncCount { get; private set; }
         public int CommitAsyncCount { get; private set; }
 
         public void BeginTransaction(IsolationLevel isolationLevel = IsolationLevel.ReadCommitted, bool distributed = false)
-            => BeginCount++;
+        {
+            BeginCount++;
+            HasActiveTransaction = true;
+        }
 
         public void Rollback()
         {
+            HasActiveTransaction = false;
         }
 
         public void Commit()
         {
+            HasActiveTransaction = false;
         }
 
         public Task RollbackAsync(CancellationToken cancellationToken = default)
         {
             RollbackAsyncCount++;
+            HasActiveTransaction = false;
             return Task.CompletedTask;
         }
 
         public Task CommitAsync(CancellationToken cancellationToken = default)
         {
             CommitAsyncCount++;
+            HasActiveTransaction = false;
             return Task.CompletedTask;
         }
 
@@ -770,6 +777,8 @@ public sealed class ConcreteSubscriberIdempotencyTests
             => throw new NotSupportedException();
 
         public Task<int> DeleteAsync(long keyValue, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<int> DeleteAsync(TEntity entity, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<int> DeleteRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<int> ExecuteDeleteAsync(Expression<Func<TEntity, bool>> whereExpression, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<int> InsertAsync(TEntity entity, CancellationToken cancellationToken = default)
         {

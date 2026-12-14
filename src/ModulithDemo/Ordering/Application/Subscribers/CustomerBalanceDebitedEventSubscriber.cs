@@ -23,8 +23,6 @@ internal sealed class CustomerBalanceDebitedEventSubscriber(
         }
 
         order.CustomerConfirmed = true;
-        order.LastEventId = dto.Id;
-        order.LastEventName = nameof(CustomerBalanceDebitedEvent);
         OrderSagaTraceHelper.Append(order, dto.Id, nameof(CustomerBalanceDebitedEvent), "Confirmed");
         if (order.CatalogFailed)
         {

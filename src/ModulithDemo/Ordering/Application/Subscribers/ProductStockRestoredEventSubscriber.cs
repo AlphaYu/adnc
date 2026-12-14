@@ -22,8 +22,6 @@ internal sealed class ProductStockRestoredEventSubscriber(
         }
 
         order.CatalogCompensated = true;
-        order.LastEventId = dto.Id;
-        order.LastEventName = nameof(ProductStockRestoredEvent);
         OrderSagaTraceHelper.Append(order, dto.Id, nameof(ProductStockRestoredEvent), "Compensated");
         await OrderCompensationHelper.UpdateFinalStatusAsync(order, orderRepo);
 

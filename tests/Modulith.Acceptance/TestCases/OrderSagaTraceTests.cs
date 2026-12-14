@@ -39,10 +39,8 @@ public sealed class OrderSagaTraceTests
     }
 
     [Fact]
-    public void Read_returns_empty_for_invalid_json()
+    public void Read_throws_for_invalid_json()
     {
-        var trace = OrderSagaTraceHelper.Read("{not-json");
-
-        Assert.Empty(trace);
+        Assert.Throws<JsonException>(() => OrderSagaTraceHelper.Read("{not-json"));
     }
 }

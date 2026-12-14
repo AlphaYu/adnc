@@ -24,8 +24,6 @@ internal sealed class ProductStockDeductFailedEventSubscriber(
 
         order.CatalogFailed = true;
         order.CatalogFailureReason = dto.Reason;
-        order.LastEventId = dto.Id;
-        order.LastEventName = nameof(ProductStockDeductFailedEvent);
         OrderSagaTraceHelper.Append(order, dto.Id, nameof(ProductStockDeductFailedEvent), "Failed", dto.Reason);
         if (order.CustomerConfirmed)
             {

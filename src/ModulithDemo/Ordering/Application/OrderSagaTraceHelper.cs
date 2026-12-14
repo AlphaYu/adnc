@@ -33,13 +33,6 @@ internal static class OrderSagaTraceHelper
             return [];
         }
 
-        try
-        {
-            return JsonSerializer.Deserialize<List<SagaTraceEntryDto>>(json, JsonOptions) ?? [];
-        }
-        catch (JsonException)
-        {
-            return [];
-        }
+        return JsonSerializer.Deserialize<List<SagaTraceEntryDto>>(json, JsonOptions) ?? [];
     }
 }
