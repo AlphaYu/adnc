@@ -35,7 +35,7 @@ public abstract partial class AbstractAppRegistrar
             AddOperater();
         }
 
-        // 每个模块都需要注册自己的 Validators 和 AutoMapper Profile
+        // Each module must register its own validators and AutoMapper profiles.
         Services.AddValidatorsFromAssembly(ApplicationLayerAssembly, Lifetime, includeInternalTypes: true);
         Services.AddAutoMapper(cfg => { }, ApplicationLayerAssembly);
 
