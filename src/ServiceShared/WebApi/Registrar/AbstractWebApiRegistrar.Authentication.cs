@@ -58,7 +58,7 @@ public abstract partial class AbstractWebApiRegistrar
                     {
                         var principal = context.Principal ?? throw new ArgumentNullException(nameof(context.Principal));
                         var authenticationProcessor = context.HttpContext.RequestServices.GetRequiredService<AbstractAuthenticationProcessor>();
-                        var claims = await authenticationProcessor.ValidateAsync(context.Principal);
+                        var (claims, roleIds) = await authenticationProcessor.ValidateAsync(principal);
                         if (claims.IsNullOrEmpty())
                         {
                             var message = "invalid authorization token,claims is null";
@@ -72,7 +72,7 @@ public abstract partial class AbstractWebApiRegistrar
                             userContext.Id = long.Parse(claims.First(x => x.Type == JwtRegisteredClaimNames.NameId).Value);
                             userContext.Account = claims.First(x => x.Type == JwtRegisteredClaimNames.UniqueName).Value;
                             userContext.Name = claims.First(x => x.Type == JwtRegisteredClaimNames.Name).Value;
-                            userContext.RoleIds = claims.First(x => x.Type == "roleids").Value;
+                            userContext.RoleIds = string.Join(',', roleIds);
                             var remoteIpAddress = context.HttpContext.Connection.RemoteIpAddress;
                             userContext.RemoteIpAddress = remoteIpAddress is null ? string.Empty : remoteIpAddress.MapToIPv4().ToString();
                         }

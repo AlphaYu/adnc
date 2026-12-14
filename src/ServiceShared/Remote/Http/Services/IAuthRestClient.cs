@@ -22,5 +22,5 @@ public interface IAuthRestClient : IRestClient
     [Headers("Authorization: Basic")]
     [Get("/api/auth/session/{userId}/permissions")]
     //Task<ApiResponse<List<string>>> GetCurrenUserPermissions([Header("Authorization")] string jwtToken, long userId, [Query(CollectionFormat.Multi)] string[] permissions);
-    Task<ApiResponse<List<string>>> GetCurrenUserPermissionsAsync(long userId, [Query(CollectionFormat.Multi)] IEnumerable<string> requestPermissions, [Query] string userBelongsRoleIds);
+    Task<ApiResponse<List<string>>> GetCurrenUserPermissionsAsync(long userId, [Query(CollectionFormat.Multi)] IEnumerable<string> requestPermissions);
 }

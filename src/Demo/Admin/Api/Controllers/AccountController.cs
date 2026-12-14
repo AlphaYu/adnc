@@ -111,11 +111,10 @@ public class AccountController(IOptions<JWTOptions> jwtOptions, UserContext user
     /// </summary>
     /// <param name="id">The current user ID.</param>
     /// <param name="requestPermissions">The permissions to check.</param>
-    /// <param name="userBelongsRoleIds">The comma-separated role IDs assigned to the user.</param>
     /// <returns>The matching permissions granted to the user.</returns>
     [HttpGet("{id}/permissions")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<string>>> GetCurrenUserPermissions([FromRoute] long id, [FromQuery] IEnumerable<string> requestPermissions, [FromQuery] string userBelongsRoleIds)
+    public async Task<ActionResult<List<string>>> GetCurrenUserPermissions([FromRoute] long id, [FromQuery] IEnumerable<string> requestPermissions)
     {
         if (id != userContext.Id)
         {
@@ -123,7 +122,14 @@ public class AccountController(IOptions<JWTOptions> jwtOptions, UserContext user
             logger.LogDebug("id={id},usercontextid={userContextId}", id, userContextId);
             return Forbid();
         }
-        var result = await userService.GetPermissionsAsync(id, requestPermissions, userBelongsRoleIds);
+
+        var validatedInfo = await userService.GetUserValidatedInfoAsync(id);
+        if (validatedInfo is null || validatedInfo.Status == false)
+        {
+            return Forbid();
+        }
+
+        var result = await userService.GetPermissionsAsync(id, requestPermissions, validatedInfo.GetRoleIdsString());
         return result ?? [];
     }
 

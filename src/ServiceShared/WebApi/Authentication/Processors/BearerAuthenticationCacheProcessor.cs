@@ -1,16 +1,9 @@
 namespace Adnc.Shared.WebApi.Authentication.Processors;
 
-public class ValidationInfo
-{
-    public long Id { get; set; }
-    public string? ValidationVersion { get; set; }
-    public bool Status { get; set; }
-}
-
 public class BearerAuthenticationCacheProcessor(IHttpContextAccessor contextAccessor, ICacheProvider cacheProvider, ILogger<BearerAuthenticationCacheProcessor> logger)
     : AbstractAuthenticationProcessor
 {
-    protected override async Task<(string? ValidationVersion, bool Status)> GetValidatedInfoAsync(long userId)
+    protected override async Task<(string? ValidationVersion, bool Status, long[] RoleIds)> GetValidatedInfoAsync(long userId)
     {
         var userContext = contextAccessor?.HttpContext?.RequestServices.GetService<UserContext>();
 
@@ -29,9 +22,9 @@ public class BearerAuthenticationCacheProcessor(IHttpContextAccessor contextAcce
         if (validationInfo == null || validationInfo.Value == null)
         {
             logger.LogDebug("cacheValue [{cacheKey}] is null,", cacheKey);
-            return (null, false);
+            return (null, false, []);
         }
 
-        return (validationInfo.Value.ValidationVersion, validationInfo.Value.Status);
+        return (validationInfo.Value.ValidationVersion, validationInfo.Value.Status, validationInfo.Value.RoleIds);
     }
 }
