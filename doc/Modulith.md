@@ -93,7 +93,7 @@ docker compose -f docker-compose.modulith.yml down
 - 订阅者异常会回滚数据库事务并交给 CAP 重试。
 - Host 重启后，应先确认 RabbitMQ、Redis、MySQL 与迁移状态，再观察已有订单的状态收敛。
 - 通过 `GET /api/ordering/orders/{id}` 可查看失败原因、补偿请求、补偿完成和最近事件。
-- 补偿超时默认为 30 分钟，可通过 `POST /api/ordering/orders/{id}/retry-compensations` 手动重发未完成补偿。
+- 补偿截止时间从首次发出补偿请求起算 30 分钟，不因后续补偿请求或手动重试延长；超时用于状态观察，不禁止手动重试。可通过 `POST /api/ordering/orders/{id}/retry-compensations` 重发未完成补偿。
 - 订单响应包含 `SagaTrace`、补偿重试次数、最近重试时间和超时状态。
 - MySQL 端到端验收覆盖消息处理中途重启 Host 后的 CAP 重投与订单收敛，以及退款、库存恢复和补偿确认事件以相同 `EventId` 重投时的数据库去重。
 

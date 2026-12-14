@@ -29,7 +29,7 @@ internal sealed class CustomerBalanceDebitedEventSubscriber(
             if (!order.CustomerCompensationRequested)
             {
                 order.CustomerCompensationRequested = true;
-                order.CompensationTimeoutAt = DateTime.UtcNow.AddMinutes(30);
+                OrderCompensationHelper.SetTimeoutIfMissing(order, DateTime.UtcNow);
                 var refundRequestedEvent = new CustomerBalanceRefundRequestedEvent
                 {
                     Id = IdGenerater.GetNextId(),

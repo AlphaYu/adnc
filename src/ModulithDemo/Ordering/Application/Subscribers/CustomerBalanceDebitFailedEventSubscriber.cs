@@ -30,7 +30,7 @@ internal sealed class CustomerBalanceDebitFailedEventSubscriber(
                 if (!order.CatalogCompensationRequested)
                 {
                 order.CatalogCompensationRequested = true;
-                order.CompensationTimeoutAt = DateTime.UtcNow.AddMinutes(30);
+                OrderCompensationHelper.SetTimeoutIfMissing(order, DateTime.UtcNow);
                 var restoreRequestedEvent = new ProductStockRestoreRequestedEvent
                 {
                     Id = IdGenerater.GetNextId(),

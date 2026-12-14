@@ -142,7 +142,13 @@ public sealed class ModulithHostFixture : IAsyncLifetime
         }
     }
 
-    public async Task<MySqlRowLock> LockProductRowAsync(long productId)
+    public Task<MySqlRowLock> LockProductRowAsync(long productId)
+        => LockRowAsync("mod_catalog_product", productId);
+
+    public Task<MySqlRowLock> LockCustomerRowAsync(long customerId)
+        => LockRowAsync("mod_customer_customer", customerId);
+
+    private async Task<MySqlRowLock> LockRowAsync(string tableName, long id)
     {
         var connection = new MySqlConnection(_connectionString);
         await connection.OpenAsync();
@@ -152,12 +158,12 @@ public sealed class ModulithHostFixture : IAsyncLifetime
         {
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;
-            command.CommandText = "SELECT id FROM mod_catalog_product WHERE id = @productId FOR UPDATE";
-            command.Parameters.AddWithValue("@productId", productId);
+            command.CommandText = $"SELECT id FROM `{tableName}` WHERE id = @id FOR UPDATE";
+            command.Parameters.AddWithValue("@id", id);
 
             if (await command.ExecuteScalarAsync() is null)
             {
-                throw new InvalidOperationException($"Product {productId} does not exist in the Modulith test database.");
+                throw new InvalidOperationException($"Row {id} does not exist in table '{tableName}' in the Modulith test database.");
             }
 
             return new MySqlRowLock(connection, transaction);
@@ -215,6 +221,36 @@ public sealed class ModulithHostFixture : IAsyncLifetime
         }
 
         return Convert.ToInt64(await command.ExecuteScalarAsync());
+    }
+
+    public async Task<DateTime> ExecuteDateTimeAsync(string sql, params (string Name, object Value)[] parameters)
+    {
+        await using var connection = new MySqlConnection(_connectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value);
+        }
+
+        return await command.ExecuteScalarAsync() is DateTime dateTime
+            ? dateTime
+            : throw new InvalidOperationException("The MySQL scalar result is not a DateTime value.");
+    }
+
+    public async Task ExecuteAsync(string sql, params (string Name, object Value)[] parameters)
+    {
+        await using var connection = new MySqlConnection(_connectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value);
+        }
+
+        await command.ExecuteNonQueryAsync();
     }
 
     public async Task WaitForSuccessfulDeliveriesAsync<TEvent>(long eventId, int expectedCount, TimeSpan timeout)
