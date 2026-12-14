@@ -91,6 +91,7 @@ docker compose -f docker-compose.modulith.yml down
 - 客户退款和商品库存恢复另按 `OrderId` 做业务幂等；即使重试产生不同事件 ID，同一订单的副作用也只执行一次。
 - 应用包含补偿幂等迁移 `AddCompensationIdempotency` 后，再启动使用该版本的 Host。
 - 订阅者异常会回滚数据库事务并交给 CAP 重试。
+- 一旦发出补偿请求，订单保持 `Compensating` 直到补偿完成；迟到的确认/失败事件不能将已补偿订单回退为 `Completed` 或 `Failed`。
 - Host 重启后，应先确认 RabbitMQ、Redis、MySQL 与迁移状态，再观察已有订单的状态收敛。
 - 通过 `GET /api/ordering/orders/{id}` 可查看失败原因、补偿请求、补偿完成和最近事件。
 - 补偿截止时间从首次发出补偿请求起算 30 分钟，不因后续补偿请求或手动重试延长；超时用于状态观察，不禁止手动重试。可通过 `POST /api/ordering/orders/{id}/retry-compensations` 重发未完成补偿。
@@ -99,8 +100,6 @@ docker compose -f docker-compose.modulith.yml down
 
 ## 后续待办与风险
 
-- **事件乱序覆盖**：现有测试覆盖部分状态转换，但尚未确定性覆盖确认/失败事件的关键顺序组合及其补偿行为。
-- **补偿超时语义**：明确手动重试是否只能在超时后调用，以及重试是否重置超时窗口；目前缺少对应行为测试。
 - **完整验收基线**：修正 .NET 目标版本路径后，重新运行完整解决方案测试与 CI 工作流，确认真实基础设施下的 Saga 收敛行为。
 
 ## 微服务拆分路线

@@ -532,6 +532,148 @@ public sealed class ConcreteSubscriberIdempotencyTests
     }
 
     [Fact]
+    public async Task CustomerBalanceDebited_subscriber_requests_customer_refund_when_catalog_already_failed()
+    {
+        var tracker = new FixedMessageTracker<Adnc.Modulith.Ordering.Repository.Entities.EventTracker>(true);
+        var unitOfWork = new FakeUnitOfWork();
+        var order = new Order
+        {
+            Id = 7309,
+            CustomerId = 2309,
+            TotalAmount = 88m,
+            CatalogFailed = true
+        };
+        var orderRepo = new TrackingEfRepository<Order>(order);
+        var publisher = new RecordingEventPublisher();
+        var subscriber = new CustomerBalanceDebitedEventSubscriber(
+            tracker,
+            unitOfWork,
+            orderRepo,
+            publisher,
+            NullLogger<CustomerBalanceDebitedEventSubscriber>.Instance);
+
+        await subscriber.HandleAsync(new CustomerBalanceDebitedEvent
+        {
+            Id = 8309,
+            OrderId = order.Id,
+            CustomerId = order.CustomerId,
+            Amount = order.TotalAmount
+        });
+
+        var refundRequestedEvent = Assert.IsType<CustomerBalanceRefundRequestedEvent>(Assert.Single(publisher.PublishedEvents));
+        Assert.True(order.CustomerConfirmed);
+        Assert.True(order.CustomerCompensationRequested);
+        Assert.Equal(OrderStatuses.Compensating, order.Status);
+        Assert.Equal(order.Id, refundRequestedEvent.OrderId);
+        Assert.Equal(order.CustomerId, refundRequestedEvent.CustomerId);
+        Assert.Equal(order.TotalAmount, refundRequestedEvent.Amount);
+    }
+
+    [Fact]
+    public async Task CustomerBalanceDebitFailed_subscriber_requests_stock_restore_when_catalog_already_confirmed()
+    {
+        var tracker = new FixedMessageTracker<Adnc.Modulith.Ordering.Repository.Entities.EventTracker>(true);
+        var unitOfWork = new FakeUnitOfWork();
+        var order = new Order
+        {
+            Id = 7310,
+            CustomerId = 2310,
+            ProductId = 3310,
+            Quantity = 2,
+            TotalAmount = 88m,
+            CatalogConfirmed = true
+        };
+        var orderRepo = new TrackingEfRepository<Order>(order);
+        var publisher = new RecordingEventPublisher();
+        var subscriber = new CustomerBalanceDebitFailedEventSubscriber(
+            tracker,
+            unitOfWork,
+            orderRepo,
+            publisher,
+            NullLogger<CustomerBalanceDebitFailedEventSubscriber>.Instance);
+
+        await subscriber.HandleAsync(new CustomerBalanceDebitFailedEvent
+        {
+            Id = 8310,
+            OrderId = order.Id,
+            CustomerId = order.CustomerId,
+            Amount = order.TotalAmount,
+            Reason = "InsufficientBalance"
+        });
+
+        var restoreRequestedEvent = Assert.IsType<ProductStockRestoreRequestedEvent>(Assert.Single(publisher.PublishedEvents));
+        Assert.True(order.CustomerFailed);
+        Assert.True(order.CatalogCompensationRequested);
+        Assert.Equal(OrderStatuses.Compensating, order.Status);
+        Assert.Equal(order.Id, restoreRequestedEvent.OrderId);
+        Assert.Equal(order.ProductId, restoreRequestedEvent.ProductId);
+        Assert.Equal(order.Quantity, restoreRequestedEvent.Quantity);
+    }
+
+    [Fact]
+    public async Task Late_catalog_confirmation_does_not_regress_refund_compensation_or_republish_it()
+    {
+        var order = new Order
+        {
+            Id = 7311,
+            CustomerId = 2311,
+            ProductId = 3311,
+            Quantity = 1,
+            TotalAmount = 88m,
+            CustomerConfirmed = true,
+            CatalogFailed = true,
+            CustomerCompensationRequested = true,
+            Status = OrderStatuses.Compensating
+        };
+        var orderRepo = new TrackingEfRepository<Order>(order);
+        var publisher = new RecordingEventPublisher();
+        var stockSubscriber = new ProductStockDeductedEventSubscriber(
+            new FixedMessageTracker<Adnc.Modulith.Ordering.Repository.Entities.EventTracker>(true),
+            new FakeUnitOfWork(),
+            orderRepo,
+            publisher,
+            NullLogger<ProductStockDeductedEventSubscriber>.Instance);
+
+        await stockSubscriber.HandleAsync(new ProductStockDeductedEvent
+        {
+            Id = 8311,
+            OrderId = order.Id,
+            ProductId = order.ProductId,
+            Quantity = order.Quantity
+        });
+
+        Assert.True(order.CatalogConfirmed);
+        Assert.Equal(OrderStatuses.Compensating, order.Status);
+        Assert.Empty(publisher.PublishedEvents);
+
+        var refundSubscriber = new CustomerBalanceRefundedEventSubscriber(
+            new FixedMessageTracker<Adnc.Modulith.Ordering.Repository.Entities.EventTracker>(true),
+            new FakeUnitOfWork(),
+            orderRepo,
+            NullLogger<CustomerBalanceRefundedEventSubscriber>.Instance);
+        await refundSubscriber.HandleAsync(new CustomerBalanceRefundedEvent
+        {
+            Id = 8312,
+            OrderId = order.Id,
+            CustomerId = order.CustomerId,
+            Amount = order.TotalAmount
+        });
+
+        Assert.Equal(OrderStatuses.Compensated, order.Status);
+
+        await stockSubscriber.HandleAsync(new ProductStockDeductedEvent
+        {
+            Id = 8313,
+            OrderId = order.Id,
+            ProductId = order.ProductId,
+            Quantity = order.Quantity
+        });
+
+        Assert.Equal(OrderStatuses.Compensated, order.Status);
+        Assert.Empty(publisher.PublishedEvents);
+    }
+
+    [Fact]
     public async Task CustomerBalanceRefunded_subscriber_ignores_duplicate_message_before_touching_order_state()
     {
         var tracker = new FixedMessageTracker<Adnc.Modulith.Ordering.Repository.Entities.EventTracker>(false);

@@ -192,6 +192,96 @@ public sealed class OrderStatusTransitionsTests
     }
 
     [Fact]
+    public void ApplyCustomerFailed_then_catalog_confirmed_sets_compensating()
+    {
+        var order = CreateOrder();
+
+        order.CustomerFailed = true;
+        OrderStatusTransitions.ApplyCustomerFailed(order);
+        order.CatalogConfirmed = true;
+        OrderStatusTransitions.ApplyCatalogConfirmed(order);
+
+        Assert.Equal(OrderStatuses.Compensating, order.Status);
+    }
+
+    [Fact]
+    public void ApplyCatalogFailed_then_customer_confirmed_sets_compensating()
+    {
+        var order = CreateOrder();
+
+        order.CatalogFailed = true;
+        OrderStatusTransitions.ApplyCatalogFailed(order);
+        order.CustomerConfirmed = true;
+        OrderStatusTransitions.ApplyCustomerConfirmed(order);
+
+        Assert.Equal(OrderStatuses.Compensating, order.Status);
+    }
+
+    [Fact]
+    public void Both_failures_leave_order_failed_in_either_order()
+    {
+        var customerFailedFirst = CreateOrder();
+        OrderStatusTransitions.ApplyCustomerFailed(customerFailedFirst);
+        OrderStatusTransitions.ApplyCatalogFailed(customerFailedFirst);
+
+        var catalogFailedFirst = CreateOrder();
+        OrderStatusTransitions.ApplyCatalogFailed(catalogFailedFirst);
+        OrderStatusTransitions.ApplyCustomerFailed(catalogFailedFirst);
+
+        Assert.Equal(OrderStatuses.Failed, customerFailedFirst.Status);
+        Assert.Equal(OrderStatuses.Failed, catalogFailedFirst.Status);
+        Assert.False(customerFailedFirst.CustomerCompensationRequested);
+        Assert.False(customerFailedFirst.CatalogCompensationRequested);
+        Assert.False(catalogFailedFirst.CustomerCompensationRequested);
+        Assert.False(catalogFailedFirst.CatalogCompensationRequested);
+    }
+
+    [Fact]
+    public void Late_catalog_confirmation_does_not_leave_compensating_while_customer_refund_is_pending()
+    {
+        var order = CreateOrder();
+        order.Status = OrderStatuses.Compensating;
+        order.CustomerConfirmed = true;
+        order.CatalogFailed = true;
+        order.CustomerCompensationRequested = true;
+
+        order.CatalogConfirmed = true;
+        OrderStatusTransitions.ApplyCatalogConfirmed(order);
+
+        Assert.Equal(OrderStatuses.Compensating, order.Status);
+    }
+
+    [Fact]
+    public void Late_customer_confirmation_does_not_leave_compensating_while_catalog_restore_is_pending()
+    {
+        var order = CreateOrder();
+        order.Status = OrderStatuses.Compensating;
+        order.CatalogConfirmed = true;
+        order.CustomerFailed = true;
+        order.CatalogCompensationRequested = true;
+
+        order.CustomerConfirmed = true;
+        OrderStatusTransitions.ApplyCustomerConfirmed(order);
+
+        Assert.Equal(OrderStatuses.Compensating, order.Status);
+    }
+
+    [Fact]
+    public void Late_result_does_not_regress_compensated_status()
+    {
+        var order = CreateOrder();
+        order.Status = OrderStatuses.Compensated;
+        order.CustomerCompensationRequested = true;
+        order.CustomerCompensated = true;
+        order.CatalogFailed = true;
+
+        OrderStatusTransitions.ApplyCatalogConfirmed(order);
+        OrderStatusTransitions.ApplyCompensationCompletion(order);
+
+        Assert.Equal(OrderStatuses.Compensated, order.Status);
+    }
+
+    [Fact]
     public void Applying_compensation_completion_twice_keeps_compensated_status()
     {
         var order = CreateOrder();
