@@ -21,7 +21,10 @@ public abstract class UnitOfWork : IUnitOfWork
         context.SaveChangesFailed += OnSaveChangesFailed;
     }
 
-    public bool IsStartingUow => AdncDbContext.Database.CurrentTransaction is not null;
+    public bool HasActiveTransaction => AdncDbContext.Database.CurrentTransaction is not null;
+
+    [Obsolete("Use HasActiveTransaction instead.")]
+    public bool IsStartingUow => HasActiveTransaction;
 
     public void BeginTransaction(IsolationLevel isolationLevel = IsolationLevel.ReadCommitted, bool distributed = false)
     {
@@ -64,7 +67,7 @@ public abstract class UnitOfWork : IUnitOfWork
         }
         catch (Exception exception)
         {
-            if (!IsStartingUow)
+            if (!HasActiveTransaction)
             {
                 try
                 {
@@ -95,7 +98,7 @@ public abstract class UnitOfWork : IUnitOfWork
         }
         catch (Exception exception)
         {
-            if (!IsStartingUow)
+            if (!HasActiveTransaction)
             {
                 try
                 {

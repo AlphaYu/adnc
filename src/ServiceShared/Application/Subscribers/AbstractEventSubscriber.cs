@@ -57,7 +57,7 @@ public abstract class AbstractEventSubscriber<TEvent, TEventTracker>(
         }
         catch (Exception ex)
         {
-            var dispatchException = started && unitOfWork.IsStartingUow
+            var dispatchException = started && unitOfWork.HasActiveTransaction
                 ? await unitOfWork.RollbackAfterFailureAsync(ex)
                 : ex;
             try
