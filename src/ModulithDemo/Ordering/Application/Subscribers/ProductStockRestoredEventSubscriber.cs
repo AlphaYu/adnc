@@ -22,8 +22,9 @@ internal sealed class ProductStockRestoredEventSubscriber(
         }
 
         order.CatalogCompensated = true;
-        OrderSagaTraceHelper.Append(order, dto.Id, nameof(ProductStockRestoredEvent), "Compensated");
-        await OrderCompensationHelper.UpdateFinalStatusAsync(order, orderRepo);
+        OrderEventMetadata.RecordLastEvent(order, dto.Id, nameof(ProductStockRestoredEvent));
+        OrderStatusTransitions.ApplyCompensationCompletion(order);
+        await orderRepo.UpdateAsync(order);
 
         logger.LogInformation("Marked order {OrderId} catalog compensation completed.", order.Id);
     }

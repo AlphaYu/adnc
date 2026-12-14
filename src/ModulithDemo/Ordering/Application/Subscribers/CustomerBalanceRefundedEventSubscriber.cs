@@ -22,8 +22,9 @@ internal sealed class CustomerBalanceRefundedEventSubscriber(
         }
 
         order.CustomerCompensated = true;
-        OrderSagaTraceHelper.Append(order, dto.Id, nameof(CustomerBalanceRefundedEvent), "Compensated");
-        await OrderCompensationHelper.UpdateFinalStatusAsync(order, orderRepo);
+        OrderEventMetadata.RecordLastEvent(order, dto.Id, nameof(CustomerBalanceRefundedEvent));
+        OrderStatusTransitions.ApplyCompensationCompletion(order);
+        await orderRepo.UpdateAsync(order);
 
         logger.LogInformation("Marked order {OrderId} customer compensation completed.", order.Id);
     }

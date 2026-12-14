@@ -47,7 +47,7 @@ Customer 和 Catalog 分别扣减余额或库存，并发布确认或失败事�
 - `LastEventId`
 - `LastEventName`
 
-这些字段用于定位 Saga 的最新失败原因、补偿进度和最近处理事件。
+这些字段用于查看 Saga 的失败原因、补偿进度和最近处理事件。
 
 ## 本地启动
 
@@ -94,8 +94,6 @@ docker compose -f docker-compose.modulith.yml down
 - 一旦发出补偿请求，订单保持 `Compensating` 直到补偿完成；迟到的确认/失败事件不能将已补偿订单回退为 `Completed` 或 `Failed`。
 - Host 重启后，应先确认 RabbitMQ、Redis、MySQL 与迁移状态，再观察已有订单的状态收敛。
 - 通过 `GET /api/ordering/orders/{id}` 可查看失败原因、补偿请求、补偿完成和最近事件。
-- 补偿截止时间从首次发出补偿请求起算 30 分钟，不因后续补偿请求或手动重试延长；超时用于状态观察，不禁止手动重试。可通过 `POST /api/ordering/orders/{id}/retry-compensations` 重发未完成补偿。
-- 订单响应包含 `SagaTrace`、补偿重试次数、最近重试时间和超时状态。
 - MySQL 端到端验收覆盖消息处理中途重启 Host 后的 CAP 重投与订单收敛，以及退款、库存恢复和补偿确认事件以相同 `EventId` 重投时的数据库去重。
 
 ## 后续待办与风险

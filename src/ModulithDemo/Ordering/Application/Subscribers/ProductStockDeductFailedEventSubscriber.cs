@@ -24,13 +24,12 @@ internal sealed class ProductStockDeductFailedEventSubscriber(
 
         order.CatalogFailed = true;
         order.CatalogFailureReason = dto.Reason;
-        OrderSagaTraceHelper.Append(order, dto.Id, nameof(ProductStockDeductFailedEvent), "Failed", dto.Reason);
+        OrderEventMetadata.RecordLastEvent(order, dto.Id, nameof(ProductStockDeductFailedEvent));
         if (order.CustomerConfirmed)
+        {
+            if (!order.CustomerCompensationRequested)
             {
-                if (!order.CustomerCompensationRequested)
-                {
                 order.CustomerCompensationRequested = true;
-                OrderCompensationHelper.SetTimeoutIfMissing(order, DateTime.UtcNow);
                 var refundRequestedEvent = new CustomerBalanceRefundRequestedEvent
                 {
                     Id = IdGenerater.GetNextId(),
@@ -38,10 +37,11 @@ internal sealed class ProductStockDeductFailedEventSubscriber(
                     OrderId = order.Id,
                     CustomerId = order.CustomerId,
                     Amount = order.TotalAmount
-                    };
-                    await eventPublisher.PublishAsync(refundRequestedEvent);
-                }
+                };
+                await eventPublisher.PublishAsync(refundRequestedEvent);
             }
+        }
+
         OrderStatusTransitions.ApplyCatalogFailed(order);
         await orderRepo.UpdateAsync(order);
         logger.LogInformation("Marked order {OrderId} as catalog deduction failed.", order.Id);

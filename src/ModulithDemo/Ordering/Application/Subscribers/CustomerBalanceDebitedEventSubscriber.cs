@@ -23,13 +23,12 @@ internal sealed class CustomerBalanceDebitedEventSubscriber(
         }
 
         order.CustomerConfirmed = true;
-        OrderSagaTraceHelper.Append(order, dto.Id, nameof(CustomerBalanceDebitedEvent), "Confirmed");
+        OrderEventMetadata.RecordLastEvent(order, dto.Id, nameof(CustomerBalanceDebitedEvent));
         if (order.CatalogFailed)
         {
             if (!order.CustomerCompensationRequested)
             {
                 order.CustomerCompensationRequested = true;
-                OrderCompensationHelper.SetTimeoutIfMissing(order, DateTime.UtcNow);
                 var refundRequestedEvent = new CustomerBalanceRefundRequestedEvent
                 {
                     Id = IdGenerater.GetNextId(),
@@ -37,10 +36,11 @@ internal sealed class CustomerBalanceDebitedEventSubscriber(
                     OrderId = order.Id,
                     CustomerId = order.CustomerId,
                     Amount = order.TotalAmount
-                    };
-                    await eventPublisher.PublishAsync(refundRequestedEvent);
-                }
+                };
+                await eventPublisher.PublishAsync(refundRequestedEvent);
+            }
         }
+
         OrderStatusTransitions.ApplyCustomerConfirmed(order);
         await orderRepo.UpdateAsync(order);
 

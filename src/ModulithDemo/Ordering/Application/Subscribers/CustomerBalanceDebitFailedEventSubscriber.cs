@@ -24,13 +24,12 @@ internal sealed class CustomerBalanceDebitFailedEventSubscriber(
 
         order.CustomerFailed = true;
         order.CustomerFailureReason = dto.Reason;
-        OrderSagaTraceHelper.Append(order, dto.Id, nameof(CustomerBalanceDebitFailedEvent), "Failed", dto.Reason);
+        OrderEventMetadata.RecordLastEvent(order, dto.Id, nameof(CustomerBalanceDebitFailedEvent));
         if (order.CatalogConfirmed)
+        {
+            if (!order.CatalogCompensationRequested)
             {
-                if (!order.CatalogCompensationRequested)
-                {
                 order.CatalogCompensationRequested = true;
-                OrderCompensationHelper.SetTimeoutIfMissing(order, DateTime.UtcNow);
                 var restoreRequestedEvent = new ProductStockRestoreRequestedEvent
                 {
                     Id = IdGenerater.GetNextId(),
@@ -38,10 +37,11 @@ internal sealed class CustomerBalanceDebitFailedEventSubscriber(
                     OrderId = order.Id,
                     ProductId = order.ProductId,
                     Quantity = order.Quantity
-                    };
-                    await eventPublisher.PublishAsync(restoreRequestedEvent);
-                }
+                };
+                await eventPublisher.PublishAsync(restoreRequestedEvent);
             }
+        }
+
         OrderStatusTransitions.ApplyCustomerFailed(order);
         await orderRepo.UpdateAsync(order);
         logger.LogInformation("Marked order {OrderId} as customer debit failed.", order.Id);

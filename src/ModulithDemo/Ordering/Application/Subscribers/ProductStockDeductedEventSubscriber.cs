@@ -23,24 +23,24 @@ internal sealed class ProductStockDeductedEventSubscriber(
         }
 
         order.CatalogConfirmed = true;
-        OrderSagaTraceHelper.Append(order, dto.Id, nameof(ProductStockDeductedEvent), "Confirmed");
+        OrderEventMetadata.RecordLastEvent(order, dto.Id, nameof(ProductStockDeductedEvent));
         if (order.CustomerFailed)
+        {
+        if (!order.CatalogCompensationRequested)
             {
-                if (!order.CatalogCompensationRequested)
-                {
-                order.CatalogCompensationRequested = true;
-                OrderCompensationHelper.SetTimeoutIfMissing(order, DateTime.UtcNow);
-                var restoreRequestedEvent = new ProductStockRestoreRequestedEvent
+            order.CatalogCompensationRequested = true;
+            var restoreRequestedEvent = new ProductStockRestoreRequestedEvent
                 {
                     Id = IdGenerater.GetNextId(),
                     EventSource = nameof(HandleAsync),
                     OrderId = order.Id,
                     ProductId = order.ProductId,
                     Quantity = order.Quantity
-                    };
-                    await eventPublisher.PublishAsync(restoreRequestedEvent);
-                }
+            };
+            await eventPublisher.PublishAsync(restoreRequestedEvent);
         }
+        }
+
         OrderStatusTransitions.ApplyCatalogConfirmed(order);
         await orderRepo.UpdateAsync(order);
 

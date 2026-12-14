@@ -223,22 +223,6 @@ public sealed class ModulithHostFixture : IAsyncLifetime
         return Convert.ToInt64(await command.ExecuteScalarAsync());
     }
 
-    public async Task<DateTime> ExecuteDateTimeAsync(string sql, params (string Name, object Value)[] parameters)
-    {
-        await using var connection = new MySqlConnection(_connectionString);
-        await connection.OpenAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = sql;
-        foreach (var (name, value) in parameters)
-        {
-            command.Parameters.AddWithValue(name, value);
-        }
-
-        return await command.ExecuteScalarAsync() is DateTime dateTime
-            ? dateTime
-            : throw new InvalidOperationException("The MySQL scalar result is not a DateTime value.");
-    }
-
     public async Task ExecuteAsync(string sql, params (string Name, object Value)[] parameters)
     {
         await using var connection = new MySqlConnection(_connectionString);

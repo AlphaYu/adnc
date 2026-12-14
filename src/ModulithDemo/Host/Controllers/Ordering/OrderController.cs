@@ -16,9 +16,4 @@ public class OrderController(IOrderingAppService orderingAppService) : AdncContr
         var order = await orderingAppService.GetAsync(id);
         return order is null ? NotFound() : order;
     }
-
-    [AllowAnonymous]
-    [HttpPost("{id:long}/retry-compensations")]
-    public async Task<ActionResult<IdDto>> RetryCompensationsAsync([FromRoute] long id)
-        => CreatedResult(await orderingAppService.RetryCompensationsAsync(id));
 }

@@ -99,53 +99,6 @@ public sealed class ModulithAcceptanceTests(ModulithHostFixture fixture) : IClas
     }
 
     [ModulithMySqlFact]
-    public async Task Manual_retry_after_timeout_keeps_original_deadline_and_remains_allowed()
-    {
-        var customerId = await CreateCustomerAsync("timeout-retry");
-        await RechargeCustomerAsync(customerId, 100m);
-        var productId = await CreateProductAsync("timeout-retry-product", 20m, 5);
-        var orderId = await CreateOrderAsync(customerId, productId, 1);
-        await WaitForOrderStatusAsync(orderId, OrderStatuses.Completed);
-
-        var timeoutAt = DateTime.UtcNow.AddMinutes(-1);
-        timeoutAt = timeoutAt.AddTicks(-(timeoutAt.Ticks % TimeSpan.TicksPerSecond));
-
-        await using (var customerLock = await fixture.LockCustomerRowAsync(customerId))
-        {
-            await fixture.ExecuteAsync(
-                """
-                UPDATE `mod_ordering_order`
-                SET `status` = 'Compensating',
-                    `catalogfailed` = 1,
-                    `customercompensationrequested` = 1,
-                    `customercompensated` = 0,
-                    `catalogcompensationrequested` = 0,
-                    `catalogcompensated` = 0,
-                    `compensationtimeoutat` = @timeoutAt
-                WHERE `id` = @orderId
-                """,
-                ("@timeoutAt", timeoutAt),
-                ("@orderId", orderId));
-
-            using var response = await fixture.Client.PostAsync($"/api/ordering/orders/{orderId}/retry-compensations", content: null);
-            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
-            await fixture.WaitForDatabaseLockWaitAsync(TimeSpan.FromSeconds(45));
-
-            var retryingOrder = await GetAsync<OrderDto>($"/api/ordering/orders/{orderId}");
-            Assert.Equal(OrderStatuses.Compensating, retryingOrder.Status);
-            Assert.Equal(timeoutAt, await GetCompensationTimeoutAsync(orderId));
-            Assert.True(retryingOrder.CompensationTimedOut);
-            Assert.Equal(1, retryingOrder.CustomerCompensationRetryCount);
-        }
-
-        var compensatedOrder = await WaitForOrderStatusAsync(orderId, OrderStatuses.Compensated);
-        var customer = await GetAsync<CustomerDto>($"/api/customer/customers/{customerId}");
-        Assert.Equal(100m, customer.Balance);
-        Assert.Equal(timeoutAt, await GetCompensationTimeoutAsync(orderId));
-        Assert.Equal(OrderStatuses.Compensated, compensatedOrder.Status);
-    }
-
-    [ModulithMySqlFact]
     public async Task Duplicate_refund_event_changes_customer_balance_and_transaction_log_once()
     {
         var customerId = await CreateCustomerAsync("refund-duplicate");
@@ -209,7 +162,7 @@ public sealed class ModulithAcceptanceTests(ModulithHostFixture fixture) : IClas
     }
 
     [ModulithMySqlFact]
-    public async Task Duplicate_refund_confirmation_updates_order_trace_once()
+    public async Task Duplicate_refund_confirmation_preserves_compensation_status_and_last_event()
     {
         var customerId = await CreateCustomerAsync("refund-confirmation");
         await RechargeCustomerAsync(customerId, 100m);
@@ -221,7 +174,7 @@ public sealed class ModulithAcceptanceTests(ModulithHostFixture fixture) : IClas
         var refundedEvent = new CustomerBalanceRefundedEvent
         {
             Id = eventId,
-            EventSource = nameof(Duplicate_refund_confirmation_updates_order_trace_once),
+            EventSource = nameof(Duplicate_refund_confirmation_preserves_compensation_status_and_last_event),
             OrderId = orderId,
             CustomerId = customerId,
             Amount = 20m
@@ -232,7 +185,8 @@ public sealed class ModulithAcceptanceTests(ModulithHostFixture fixture) : IClas
         var order = await GetAsync<OrderDto>($"/api/ordering/orders/{orderId}");
         Assert.Equal(OrderStatuses.Compensated, order.Status);
         Assert.True(order.CustomerCompensated);
-        Assert.Single(order.SagaTrace, trace => trace.EventId == eventId);
+        Assert.Equal(eventId, order.LastEventId);
+        Assert.Equal(nameof(CustomerBalanceRefundedEvent), order.LastEventName);
         Assert.Equal(1, await CountTrackerEntriesAsync("mod_ordering_eventtracker", "modulith.ordering.customer-balance-refunded.v1", eventId));
     }
 
@@ -296,11 +250,6 @@ public sealed class ModulithAcceptanceTests(ModulithHostFixture fixture) : IClas
             $"SELECT COUNT(*) FROM `{table}` WHERE `eventid` = @eventId AND `trackername` = @trackerName",
             ("@eventId", eventId),
             ("@trackerName", trackerName));
-
-    private async Task<DateTime> GetCompensationTimeoutAsync(long orderId)
-        => await fixture.ExecuteDateTimeAsync(
-            "SELECT `compensationtimeoutat` FROM `mod_ordering_order` WHERE `id` = @orderId",
-            ("@orderId", orderId));
 
     private static long NextEventId() => Interlocked.Increment(ref _eventIdSeed);
 
@@ -367,13 +316,5 @@ public sealed class ModulithAcceptanceTests(ModulithHostFixture fixture) : IClas
         public string? CatalogFailureReason { get; set; }
         public long LastEventId { get; set; }
         public string? LastEventName { get; set; }
-        public int CustomerCompensationRetryCount { get; set; }
-        public bool CompensationTimedOut { get; set; }
-        public List<SagaTraceEntryDto> SagaTrace { get; set; } = [];
-    }
-
-    private sealed class SagaTraceEntryDto
-    {
-        public long EventId { get; set; }
     }
 }
