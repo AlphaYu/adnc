@@ -60,6 +60,15 @@ dotnet test src\Adnc.Modulith.sln
 
 本地基础设施端口、账号和数据库配置以 `src\ModulithDemo\Host\appsettings.Development.json` 为准。
 
+MySQL 端到端验收测试必须显式提供专用测试连接串：
+
+```powershell
+$env:ADNC_MODULITH_TEST_CONNECTION_STRING = "Server=127.0.0.1;Port=13308;Database=adnc_modulith_test;User ID=<user>;Password=<password>;"
+dotnet test tests\Modulith.Acceptance\Adnc.Modulith.AcceptanceTests.csproj -v minimal
+```
+
+Fixture 会拒绝非 `adnc_modulith_test` 前缀的数据库名，并基于该连接串创建随机命名的临时数据库、应用迁移，结束后删除临时库；不会使用或清空开发库。连接用户需要创建/删除数据库的权限，以及读取 `information_schema.innodb_trx` 的权限。未设置连接串时，这组测试会跳过。
+
 使用仓库根目录下的容器编排启动或停止基础设施：
 
 ```powershell
@@ -86,12 +95,11 @@ docker compose -f docker-compose.modulith.yml down
 - 通过 `GET /api/ordering/orders/{id}` 可查看失败原因、补偿请求、补偿完成和最近事件。
 - 补偿超时默认为 30 分钟，可通过 `POST /api/ordering/orders/{id}/retry-compensations` 手动重发未完成补偿。
 - 订单响应包含 `SagaTrace`、补偿重试次数、最近重试时间和超时状态。
+- MySQL 端到端验收覆盖消息处理中途重启 Host 后的 CAP 重投与订单收敛，以及退款、库存恢复和补偿确认事件以相同 `EventId` 重投时的数据库去重。
 
 ## 后续待办与风险
 
-- **补偿幂等数据库验收**：代码已按订单为退款和库存恢复建立唯一业务键，并在与业务副作用、确认事件 outbox 相同的分布式事务中登记；单元测试覆盖不同事件 ID 的重复请求。仍需在 MySQL 下验证并发请求、事务回滚后重试及迁移升级。
-- **乱序与重复消费测试**：现有测试覆盖部分状态转换和订阅器分支，但还需补齐确认/失败事件的关键顺序组合，并用真实数据库验证同一事件重投时 tracker 唯一约束与业务事务共同去重。
-- **Host 重启恢复测试**：当前验收测试没有在 CAP 消息待处理时重启 Host 并验证订单最终收敛。
+- **事件乱序覆盖**：现有测试覆盖部分状态转换，但尚未确定性覆盖确认/失败事件的关键顺序组合及其补偿行为。
 - **补偿超时语义**：明确手动重试是否只能在超时后调用，以及重试是否重置超时窗口；目前缺少对应行为测试。
 - **完整验收基线**：修正 .NET 目标版本路径后，重新运行完整解决方案测试与 CI 工作流，确认真实基础设施下的 Saga 收敛行为。
 
