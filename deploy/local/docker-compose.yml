@@ -3,7 +3,7 @@ services:
     image: mariadb:11.4
     environment:
       MARIADB_DATABASE: adnc_modulith
-      MARIADB_ROOT_PASSWORD: "******"
+      MARIADB_ROOT_PASSWORD: "alpha.netcore"
     ports:
       - "3306:3306"
     healthcheck:
