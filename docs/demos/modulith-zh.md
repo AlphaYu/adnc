@@ -43,6 +43,12 @@ dotnet build src/Adnc.Modulith.sln
 dotnet test tests/Modulith.Architecture/Adnc.Modulith.ArchitectureTests.csproj
 ```
 
+在仓库根目录运行 Host：
+
+```powershell
+dotnet run --project src/Demos/Modulith/Host/Adnc.Modulith.Host.csproj
+```
+
 停止基础设施：
 
 ```powershell

@@ -43,6 +43,12 @@ dotnet build src/Adnc.Modulith.sln
 dotnet test tests/Modulith.Architecture/Adnc.Modulith.ArchitectureTests.csproj
 ```
 
+Run the Host from the repository root:
+
+```powershell
+dotnet run --project src/Demos/Modulith/Host/Adnc.Modulith.Host.csproj
+```
+
 Stop the infrastructure with:
 
 ```powershell
