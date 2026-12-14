@@ -13,7 +13,16 @@ public sealed class ModulithAcceptanceTests(ModulithHostFixture fixture) : IClas
     {
         using var response = await fixture.Client.GetAsync("/");
         Assert.True(response.IsSuccessStatusCode);
-        Assert.Contains("ADNC 模块化单体演示", await response.Content.ReadAsStringAsync());
+        var page = await response.Content.ReadAsStringAsync();
+        Assert.Contains("ADNC Modulith Demo", page);
+        Assert.Contains("href=\"/host/modulith/cap\"", page);
+        Assert.Contains("Not started", page);
+        Assert.Contains("Waiting for debit result", page);
+        Assert.Contains("Waiting for stock result", page);
+        Assert.Contains("Ready — balance:", page);
+        Assert.Contains("Ready — stock:", page);
+        Assert.Contains("Insufficient stock:", page);
+        Assert.Contains("The order will still be submitted to demonstrate Saga compensation", page);
         Assert.False(string.IsNullOrWhiteSpace(response.Headers.GetValues("X-Correlation-Id").Single()));
 
         using var request = new HttpRequestMessage(HttpMethod.Get, "/");

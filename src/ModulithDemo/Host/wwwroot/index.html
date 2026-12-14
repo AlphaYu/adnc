@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,7 +7,7 @@
     <style>
         :root {
             color-scheme: light;
-            font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+            font-family: "Segoe UI", Arial, sans-serif;
             color: #172033;
             background: #f3f5f9;
         }
@@ -52,6 +52,7 @@
         .hint, .message { min-height: 1.4em; margin: 0; font-size: .88rem; }
         .success { color: #18764a; }
         .error { color: #b42318; }
+        .warning { color: #8a5a00; }
         .order-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
         .order-heading h2 { margin: 0; }
         .status {
@@ -78,100 +79,105 @@
 </head>
 <body>
     <header>
-        <h1>ADNC 模块化单体演示</h1>
-        <p>创建客户和商品后提交订单，观察 Customer、Catalog 与 Ordering 通过事件协作完成订单或补偿。</p>
-        <p class="footer">演示补偿：创建库存为 0 的商品并下单 1 件。 <a href="/status">服务状态页</a></p>
+        <h1>ADNC Modulith Demo</h1>
+        <p>Create a customer and product, place an order, and watch Customer, Catalog, and Ordering coordinate through events.</p>
+        <p class="footer">
+            To demo compensation, create a product with zero stock and order one unit.
+            <a href="/status">Service status</a> ·
+            <a href="/host/modulith/cap" target="_blank" rel="noopener noreferrer">CAP Dashboard</a>
+        </p>
     </header>
 
     <main>
         <section>
-            <h2>1. 准备客户与商品</h2>
+            <h2>1. Set up a customer and product</h2>
             <div class="forms">
                 <form id="customer-form">
-                    <h3>创建客户</h3>
-                    <label>账户
-                        <input id="customer-account" maxlength="32" placeholder="留空则自动生成">
+                    <h3>Create customer</h3>
+                    <label>Account
+                        <input id="customer-account" maxlength="32" placeholder="Leave blank to generate one">
                     </label>
-                    <label>昵称
-                        <input id="customer-nickname" maxlength="64" value="演示客户" required>
+                    <label>Nickname
+                        <input id="customer-nickname" maxlength="64" value="Demo customer" required>
                     </label>
-                    <button type="submit">创建客户</button>
+                    <button type="submit">Create customer</button>
                     <p id="customer-message" class="message" role="status" aria-live="polite"></p>
                 </form>
 
                 <form id="recharge-form">
-                    <h3>客户充值</h3>
-                    <label>客户
+                    <h3>Recharge customer</h3>
+                    <label>Customer
                         <select id="customer-select" required>
-                            <option value="">请先创建客户</option>
+                            <option value="">Create a customer first</option>
                         </select>
                     </label>
-                    <label>金额
+                    <label>Amount
                         <input id="recharge-amount" type="number" min="0.01" step="0.01" value="100" required>
                     </label>
-                    <button type="submit">充值</button>
+                    <button type="submit">Recharge</button>
                     <p id="recharge-message" class="message" role="status" aria-live="polite"></p>
                 </form>
 
                 <form id="product-form">
-                    <h3>创建商品</h3>
-                    <label>商品名称
-                        <input id="product-name" maxlength="64" placeholder="例如：演示商品" required>
+                    <h3>Create product</h3>
+                    <label>Product name
+                        <input id="product-name" maxlength="64" placeholder="e.g. Demo product" required>
                     </label>
-                    <label>单价
+                    <label>Unit price
                         <input id="product-price" type="number" min="0.01" step="0.01" value="20" required>
                     </label>
-                    <label>库存（0 可演示补偿）
+                    <label>Stock (set to 0 to demo compensation)
                         <input id="product-stock" type="number" min="0" step="1" value="5" required>
                     </label>
-                    <button type="submit">创建商品</button>
+                    <button type="submit">Create product</button>
                     <p id="product-message" class="message" role="status" aria-live="polite"></p>
                 </form>
             </div>
         </section>
 
         <section>
-            <h2>2. 提交订单</h2>
+            <h2>2. Place an order</h2>
             <form id="order-form" class="forms">
-                <label>客户
+                <label>Customer
                     <select id="order-customer" required>
-                        <option value="">请先创建客户</option>
+                        <option value="">Create a customer first</option>
                     </select>
                 </label>
-                <label>商品
+                <label>Product
                     <select id="order-product" required>
-                        <option value="">请先创建商品</option>
+                        <option value="">Create a product first</option>
                     </select>
                 </label>
-                <label>数量
+                <label>Quantity
                     <input id="order-quantity" type="number" min="1" step="1" value="1" required>
                 </label>
-                <button id="submit-order" type="submit">创建订单并跟踪</button>
+                <button id="submit-order" type="submit">Submit and track order</button>
             </form>
             <p id="order-message" class="message" role="status" aria-live="polite"></p>
+            <p id="stock-warning" class="message" role="status" aria-live="polite"></p>
         </section>
 
         <section>
             <div class="order-heading">
-                <h2>订单进度</h2>
-                <span id="order-status" class="status">尚未提交</span>
+                <h2>Order progress</h2>
+                <span id="order-status" class="status">Not submitted</span>
             </div>
-            <p id="order-summary">提交订单后，这里会显示订单状态和各模块处理结果。</p>
+            <p id="order-summary">Order status and module results will appear here after submission.</p>
             <div class="order-grid">
                 <div class="step">
                     <strong>Customer</strong>
-                    <p id="customer-step">等待订单</p>
+                    <p id="customer-step">Not started</p>
                 </div>
                 <div class="step">
                     <strong>Catalog</strong>
-                    <p id="catalog-step">等待订单</p>
+                    <p id="catalog-step">Not started</p>
                 </div>
                 <div class="step">
                     <strong>Ordering / Saga</strong>
-                    <p id="ordering-step">等待订单</p>
+                    <p id="ordering-step">Not started</p>
                 </div>
             </div>
-            <button id="refresh-order" class="secondary" type="button" disabled style="margin-top: 14px">刷新订单状态</button>
+            <button id="refresh-order" class="secondary" type="button" disabled style="margin-top: 14px">Refresh order status</button>
         </section>
     </main>
 
@@ -179,6 +185,7 @@
         const byId = id => document.getElementById(id);
         const terminalStatuses = new Set(["Completed", "Compensated", "Failed"]);
         let currentOrderId = null;
+        let latestOrderStatus = null;
         let polling = false;
 
         function showMessage(id, text, kind = "") {
@@ -202,7 +209,7 @@
                 const message = typeof body === "object" && body
                     ? body.detail || body.title || body.message
                     : body;
-                throw new Error(message || `请求失败（HTTP ${response.status}）`);
+                throw new Error(message || `Request failed (HTTP ${response.status})`);
             }
             return body;
         }
@@ -214,6 +221,50 @@
             }
             select.add(new Option(label, id));
             select.value = id;
+        }
+
+        function resetCompletedOrderProgress() {
+            if (!currentOrderId || !terminalStatuses.has(latestOrderStatus)) return;
+
+            currentOrderId = null;
+            latestOrderStatus = null;
+            byId("refresh-order").disabled = true;
+            byId("order-status").textContent = "Not submitted";
+            byId("order-summary").textContent = "Order status and module results will appear here after submission.";
+            byId("customer-step").textContent = "Not started";
+            byId("catalog-step").textContent = "Not started";
+            byId("ordering-step").textContent = "Not started";
+            showMessage("order-message", "");
+            showMessage("stock-warning", "");
+        }
+
+        async function refreshPreparationProgress() {
+            if (currentOrderId) return;
+
+            const customerId = byId("order-customer").value;
+            const productId = byId("order-product").value;
+            try {
+                const [customer, product] = await Promise.all([
+                    customerId ? request(`/api/customer/customers/${customerId}`) : null,
+                    productId ? request(`/api/catalog/products/${productId}`) : null
+                ]);
+                if (customerId !== byId("order-customer").value || productId !== byId("order-product").value) return;
+
+                byId("customer-step").textContent = customer
+                    ? `Ready — balance: ${customer.balance}`
+                    : "Create and select a customer";
+                byId("catalog-step").textContent = product
+                    ? `Ready — stock: ${product.stock}`
+                    : "Create and select a product";
+                byId("ordering-step").textContent = customer && product
+                    ? "Ready to place an order"
+                    : "Set up a customer and product";
+                byId("order-summary").textContent = customer && product
+                    ? `${customer.nickname} and ${product.name} are selected and ready for an order.`
+                    : "Create and select a customer and product to get started.";
+            } catch (error) {
+                showMessage("order-message", `Could not refresh customer or product details: ${error.message}`, "error");
+            }
         }
 
         byId("customer-form").addEventListener("submit", async event => {
@@ -228,10 +279,12 @@
                         nickname: byId("customer-nickname").value.trim()
                     })
                 });
+                resetCompletedOrderProgress();
                 addOption("customer-select", result.id, `${account} (#${result.id})`);
                 addOption("order-customer", result.id, `${account} (#${result.id})`);
-                showMessage("customer-message", `客户已创建，ID：${result.id}`, "success");
+                showMessage("customer-message", `Customer created (ID: ${result.id})`, "success");
                 accountInput.value = "";
+                await refreshPreparationProgress();
             } catch (error) {
                 showMessage("customer-message", error.message, "error");
             }
@@ -247,7 +300,10 @@
                     body: JSON.stringify({ amount: Number(byId("recharge-amount").value) })
                 });
                 const customer = await request(`/api/customer/customers/${customerId}`);
-                showMessage("recharge-message", `充值成功，当前余额：${customer.balance}`, "success");
+                showMessage("recharge-message", `Recharge successful. Current balance: ${customer.balance}`, "success");
+                byId("order-customer").value = customerId;
+                resetCompletedOrderProgress();
+                await refreshPreparationProgress();
             } catch (error) {
                 showMessage("recharge-message", error.message, "error");
             }
@@ -265,46 +321,65 @@
                         stock: Number(byId("product-stock").value)
                     })
                 });
+                resetCompletedOrderProgress();
                 addOption("order-product", result.id, `${name} (#${result.id})`);
-                showMessage("product-message", `商品已创建，ID：${result.id}`, "success");
+                showMessage("product-message", `Product created (ID: ${result.id})`, "success");
+                await refreshPreparationProgress();
             } catch (error) {
                 showMessage("product-message", error.message, "error");
             }
         });
 
+        byId("customer-select").addEventListener("change", () => {
+            byId("order-customer").value = byId("customer-select").value;
+            resetCompletedOrderProgress();
+            refreshPreparationProgress();
+        });
+
+        byId("order-customer").addEventListener("change", () => {
+            resetCompletedOrderProgress();
+            refreshPreparationProgress();
+        });
+
+        byId("order-product").addEventListener("change", () => {
+            resetCompletedOrderProgress();
+            refreshPreparationProgress();
+        });
+
         function renderOrder(order) {
             const statusNames = {
-                Submitted: "处理中",
-                CustomerConfirmed: "客户已确认，等待商品",
-                CatalogConfirmed: "商品已确认，等待客户",
-                Compensating: "补偿处理中",
-                Completed: "已完成",
-                Compensated: "已补偿",
-                Failed: "失败"
+                Submitted: "Waiting for events",
+                CustomerConfirmed: "Customer confirmed; waiting for Catalog",
+                CatalogConfirmed: "Catalog confirmed; waiting for Customer",
+                Compensating: "Waiting for compensation events",
+                Completed: "Completed",
+                Compensated: "Compensated",
+                Failed: "Failed"
             };
+            latestOrderStatus = order.status;
             byId("order-status").textContent = statusNames[order.status] || order.status;
             byId("order-summary").textContent =
-                `订单 #${order.id} · ${order.quantity} 件 · 金额 ${order.totalAmount}`;
+                `Order #${order.id} · ${order.quantity} unit(s) · Total: ${order.totalAmount}`;
 
             const customerState = order.customerFailed
-                ? `扣款失败：${order.customerFailureReason || "原因未提供"}`
+                ? `Debit failed: ${order.customerFailureReason || "No reason provided"}`
                 : order.customerCompensated
-                    ? "已扣款并完成退款"
+                    ? "Debited and refunded"
                     : order.customerCompensationRequested
-                        ? "已请求退款，等待确认"
-                        : order.customerConfirmed ? "余额已扣" : "等待处理";
+                        ? "Refund requested; waiting for confirmation"
+                        : order.customerConfirmed ? "Balance debited" : "Waiting for debit result";
             const catalogState = order.catalogFailed
-                ? `扣库存失败：${order.catalogFailureReason || "原因未提供"}`
+                ? `Stock deduction failed: ${order.catalogFailureReason || "No reason provided"}`
                 : order.catalogCompensated
-                    ? "已扣库存并完成恢复"
+                    ? "Stock deducted and restored"
                     : order.catalogCompensationRequested
-                        ? "已请求恢复库存，等待确认"
-                        : order.catalogConfirmed ? "库存已扣" : "等待处理";
+                        ? "Stock restore requested; waiting for confirmation"
+                        : order.catalogConfirmed ? "Stock deducted" : "Waiting for stock result";
 
             byId("customer-step").textContent = customerState;
             byId("catalog-step").textContent = catalogState;
             byId("ordering-step").textContent =
-                `状态：${order.status} · 最近事件：${order.lastEventName || "无"} (#${order.lastEventId || 0})`;
+                `Status: ${order.status} · Latest event: ${order.lastEventName || "None"} (#${order.lastEventId || 0})`;
         }
 
         async function loadOrder() {
@@ -322,12 +397,12 @@
                 for (let attempt = 0; attempt < 120; attempt++) {
                     const order = await loadOrder();
                     if (terminalStatuses.has(order.status)) {
-                        showMessage("order-message", "订单流程已结束。", "success");
+                        showMessage("order-message", "Order processing finished.", "success");
                         return;
                     }
                     await new Promise(resolve => setTimeout(resolve, 500));
                 }
-                showMessage("order-message", "仍在处理中，可刷新订单状态继续查看。");
+                showMessage("order-message", "Still processing. Refresh the order status to check again.");
             } catch (error) {
                 showMessage("order-message", error.message, "error");
             } finally {
@@ -341,23 +416,39 @@
             const customerId = byId("order-customer").value;
             const productId = byId("order-product").value;
             if (!customerId || !productId) {
-                showMessage("order-message", "请先创建并选择客户和商品。", "error");
+                showMessage("order-message", "Create and select a customer and product first.", "error");
                 return;
             }
 
             byId("submit-order").disabled = true;
+            showMessage("stock-warning", "");
             try {
+                const quantity = Number(byId("order-quantity").value);
+                const product = await request(`/api/catalog/products/${productId}`);
+                if (product.stock < quantity) {
+                    showMessage(
+                        "stock-warning",
+                        `Insufficient stock: ${product.stock} available, ${quantity} requested. The order will still be submitted to demonstrate Saga compensation; Catalog makes the final decision.`,
+                        "warning");
+                } else {
+                    showMessage(
+                        "stock-warning",
+                        `Stock check passed: ${product.stock} available. Catalog will verify stock again while processing.`,
+                        "success");
+                }
+
                 const result = await request("/api/ordering/orders", {
                     method: "POST",
                     body: JSON.stringify({
                         customerId: Number(customerId),
                         productId: Number(productId),
-                        quantity: Number(byId("order-quantity").value)
+                        quantity
                     })
                 });
                 currentOrderId = result.id;
+                latestOrderStatus = null;
                 byId("refresh-order").disabled = false;
-                showMessage("order-message", `订单 #${currentOrderId} 已提交，正在等待事件处理。`, "success");
+                showMessage("order-message", `Order #${currentOrderId} submitted. Waiting for event processing.`, "success");
                 await followOrder();
             } catch (error) {
                 showMessage("order-message", error.message, "error");
@@ -370,7 +461,7 @@
             try {
                 const order = await loadOrder();
                 if (order && terminalStatuses.has(order.status)) {
-                    showMessage("order-message", "订单流程已结束。", "success");
+                    showMessage("order-message", "Order processing finished.", "success");
                 }
             } catch (error) {
                 showMessage("order-message", error.message, "error");
