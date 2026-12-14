@@ -49,6 +49,8 @@ Run the Host from the repository root:
 dotnet run --project src/Demos/Modulith/Host/Adnc.Modulith.Host.csproj
 ```
 
+The `dotnet run` command-line tool does not automatically open a browser. Once the Host starts, open `https://localhost:56825` or `http://localhost:56826` manually.
+
 Stop the infrastructure with:
 
 ```powershell

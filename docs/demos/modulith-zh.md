@@ -49,6 +49,8 @@ dotnet test tests/Modulith.Architecture/Adnc.Modulith.ArchitectureTests.csproj
 dotnet run --project src/Demos/Modulith/Host/Adnc.Modulith.Host.csproj
 ```
 
+`dotnet run` 命令行不会自动打开浏览器。Host 启动后，请手动访问 `https://localhost:56825` 或 `http://localhost:56826`。
+
 停止基础设施：
 
 ```powershell
