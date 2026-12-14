@@ -1,6 +1,6 @@
 # Modulith Demo
 
-`src/Demos/Modulith` demonstrates three business modules running in one host and process, using one database provider and a shared MySQL database.
+`src/Demos/Modulith` demonstrates three business modules running in one host and process, using one database provider and a shared MariaDB database.
 
 ## Modules and boundaries
 
@@ -32,7 +32,7 @@ The CAP dashboard is available at `/host/modulith/cap`.
 
 ## Run locally
 
-The demo requires MySQL, Redis, and RabbitMQ. Local ports and settings are in `src/Demos/Modulith/Host/appsettings.Development.json`; ensure `Mysql:ConnectionString` points to the local development database.
+The demo requires MariaDB, Redis, and RabbitMQ. Local ports and settings are in `src/Demos/Modulith/Host/appsettings.Development.json`; ensure `Mysql:ConnectionString` points to the local development database.
 
 From the repository root:
 
@@ -55,9 +55,9 @@ Stop the infrastructure with:
 docker compose -f deploy/local/docker-compose.yml down
 ```
 
-### MySQL acceptance tests
+### MariaDB acceptance tests
 
-Set `ADNC_MODULITH_TEST_CONNECTION_STRING` to a dedicated MySQL account and connection string for a database whose name begins with `adnc_modulith_test_`, then run:
+Set `ADNC_MODULITH_TEST_CONNECTION_STRING` to a dedicated MariaDB account and connection string for a database whose name begins with `adnc_modulith_test_`, then run:
 
 ```powershell
 dotnet test tests/Modulith.Acceptance/Adnc.Modulith.AcceptanceTests.csproj -v minimal
@@ -67,7 +67,7 @@ The fixture creates a randomly named temporary database, applies migrations, and
 
 ## Troubleshooting and recovery
 
-- Check the health-check endpoint configured by `HealthCheckUrl` for MySQL, Redis, and RabbitMQ before investigating order progress.
+- Check the health-check endpoint configured by `HealthCheckUrl` for MariaDB, Redis, and RabbitMQ before investigating order progress.
 - Use `LastEventId` and `X-Correlation-Id` to locate the corresponding logs.
 - CAP retries subscriber failures after their database transaction rolls back.
 - Event delivery is deduplicated by `(EventId, TrackerName)`; refunds and stock restoration are additionally idempotent by `OrderId`.

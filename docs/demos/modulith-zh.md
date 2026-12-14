@@ -1,6 +1,6 @@
 # Modulith Demo
 
-`src/Demos/Modulith` 使用一个 Host、一个进程、一个数据库 Provider 和一个共享 MySQL 数据库演示模块化单体边界。
+`src/Demos/Modulith` 使用一个 Host、一个进程、一个数据库 Provider 和一个共享 MariaDB 数据库演示模块化单体边界。
 
 ## 模块与边界
 
@@ -32,7 +32,7 @@ CAP Dashboard 地址为 `/host/modulith/cap`。
 
 ## 本地启动
 
-需要 MySQL、Redis 和 RabbitMQ。端口与本地配置以 `src/Demos/Modulith/Host/appsettings.Development.json` 为准；请确认 `Mysql:ConnectionString` 指向本地开发数据库。
+需要 MariaDB、Redis 和 RabbitMQ。端口与本地配置以 `src/Demos/Modulith/Host/appsettings.Development.json` 为准；请确认 `Mysql:ConnectionString` 指向本地开发数据库。
 
 在仓库根目录执行：
 
@@ -55,9 +55,9 @@ dotnet run --project src/Demos/Modulith/Host/Adnc.Modulith.Host.csproj
 docker compose -f deploy/local/docker-compose.yml down
 ```
 
-### MySQL 端到端验收
+### MariaDB 端到端验收
 
-设置 `ADNC_MODULITH_TEST_CONNECTION_STRING`，使用专用 MySQL 账号，并确保连接串中的数据库名前缀为 `adnc_modulith_test_`，然后运行：
+设置 `ADNC_MODULITH_TEST_CONNECTION_STRING`，使用专用 MariaDB 账号，并确保连接串中的数据库名前缀为 `adnc_modulith_test_`，然后运行：
 
 ```powershell
 dotnet test tests/Modulith.Acceptance/Adnc.Modulith.AcceptanceTests.csproj -v minimal
@@ -67,7 +67,7 @@ Fixture 会创建随机命名的临时数据库、应用迁移，并在结束时
 
 ## 排障与恢复
 
-- 先检查 `HealthCheckUrl` 配置的健康检查端点，确认 MySQL、Redis 和 RabbitMQ 正常，再排查订单进度。
+- 先检查 `HealthCheckUrl` 配置的健康检查端点，确认 MariaDB、Redis 和 RabbitMQ 正常，再排查订单进度。
 - 使用 `LastEventId` 和 `X-Correlation-Id` 查找对应日志。
 - 订阅者异常会回滚数据库事务并交由 CAP 重试。
 - `(EventId, TrackerName)` 唯一约束用于事件去重；退款与库存恢复还按 `OrderId` 做业务幂等。

@@ -1,13 +1,13 @@
 services:
-  mysql:
-    image: mysql:8.0
+  mariadb:
+    image: mariadb:11.4
     environment:
-      MYSQL_DATABASE: adnc_modulith
-      MYSQL_ROOT_PASSWORD: "******"
+      MARIADB_DATABASE: adnc_modulith
+      MARIADB_ROOT_PASSWORD: "******"
     ports:
       - "3306:3306"
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p******"]
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
       timeout: 5s
       retries: 10
