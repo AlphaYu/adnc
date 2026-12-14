@@ -37,15 +37,15 @@ The demo requires MySQL, Redis, and RabbitMQ. Local ports and settings are in `s
 From the repository root:
 
 ```powershell
-docker compose -f docker-compose.modulith.yml up -d
+docker compose -f deploy/local/docker-compose.yml up -d
 dotnet build src/Adnc.Modulith.sln
-dotnet test src/Adnc.Modulith.sln
+dotnet test tests/Modulith.Architecture/Adnc.Modulith.ArchitectureTests.csproj
 ```
 
 Stop the infrastructure with:
 
 ```powershell
-docker compose -f docker-compose.modulith.yml down
+docker compose -f deploy/local/docker-compose.yml down
 ```
 
 ### MySQL acceptance tests

@@ -37,15 +37,15 @@ CAP Dashboard 地址为 `/host/modulith/cap`。
 在仓库根目录执行：
 
 ```powershell
-docker compose -f docker-compose.modulith.yml up -d
+docker compose -f deploy/local/docker-compose.yml up -d
 dotnet build src/Adnc.Modulith.sln
-dotnet test src/Adnc.Modulith.sln
+dotnet test tests/Modulith.Architecture/Adnc.Modulith.ArchitectureTests.csproj
 ```
 
 停止基础设施：
 
 ```powershell
-docker compose -f docker-compose.modulith.yml down
+docker compose -f deploy/local/docker-compose.yml down
 ```
 
 ### MySQL 端到端验收
