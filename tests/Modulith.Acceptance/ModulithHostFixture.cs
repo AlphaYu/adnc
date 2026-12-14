@@ -147,7 +147,7 @@ public sealed class ModulithHostFixture : IAsyncLifetime
     private static string GetHostDllPath()
     {
         var repositoryRoot = FindRepositoryRoot();
-        var hostDllPath = Path.Combine(repositoryRoot, "src", "ModulithDemo", "Host", "bin", "Debug", "net8.0", "Adnc.Modulith.Host.dll");
+        var hostDllPath = Path.Combine(repositoryRoot, "src", "ModulithDemo", "Host", "bin", "Debug", "net10.0", "Adnc.Modulith.Host.dll");
         if (!File.Exists(hostDllPath))
         {
             throw new FileNotFoundException($"Modulith host dll was not found at '{hostDllPath}'. Build the solution before running acceptance tests.");
