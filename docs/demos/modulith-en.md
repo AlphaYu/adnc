@@ -32,12 +32,13 @@ The CAP dashboard is available at `/host/modulith/cap`.
 
 ## Run locally
 
-The demo requires MySQL, Redis, and RabbitMQ. Local ports and settings are in `src/Demos/Modulith/Host/appsettings.Development.json`.
+The demo requires MySQL, Redis, and RabbitMQ. Local ports and settings are in `src/Demos/Modulith/Host/appsettings.Development.json`; ensure `Mysql:ConnectionString` points to the local development database.
 
 From the repository root:
 
 ```powershell
 docker compose -f deploy/local/docker-compose.yml up -d
+dotnet ef database update --project src/Demos/Modulith/Migrations/Adnc.Modulith.Migrations.csproj --startup-project src/Demos/Modulith/Host/Adnc.Modulith.Host.csproj --context AdncDbContext
 dotnet build src/Adnc.Modulith.sln
 dotnet test tests/Modulith.Architecture/Adnc.Modulith.ArchitectureTests.csproj
 ```
@@ -56,7 +57,7 @@ Set `ADNC_MODULITH_TEST_CONNECTION_STRING` to a dedicated MySQL account and conn
 dotnet test tests/Modulith.Acceptance/Adnc.Modulith.AcceptanceTests.csproj -v minimal
 ```
 
-The fixture creates a randomly named temporary database, applies migrations, and drops that temporary database when finished. It refuses database names without the required prefix; do not point this test at a development database. The test account needs database create/drop privileges and permission to read `information_schema.innodb_trx`.
+The fixture creates a randomly named temporary database, applies migrations, and drops that temporary database when finished. This is separate from the development database initialized above. It refuses database names without the required prefix; do not point this test at a development database. The test account needs database create/drop privileges and permission to read `information_schema.innodb_trx`.
 
 ## Troubleshooting and recovery
 

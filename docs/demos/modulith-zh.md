@@ -32,12 +32,13 @@ CAP Dashboard 地址为 `/host/modulith/cap`。
 
 ## 本地启动
 
-需要 MySQL、Redis 和 RabbitMQ。端口与本地配置以 `src/Demos/Modulith/Host/appsettings.Development.json` 为准。
+需要 MySQL、Redis 和 RabbitMQ。端口与本地配置以 `src/Demos/Modulith/Host/appsettings.Development.json` 为准；请确认 `Mysql:ConnectionString` 指向本地开发数据库。
 
 在仓库根目录执行：
 
 ```powershell
 docker compose -f deploy/local/docker-compose.yml up -d
+dotnet ef database update --project src/Demos/Modulith/Migrations/Adnc.Modulith.Migrations.csproj --startup-project src/Demos/Modulith/Host/Adnc.Modulith.Host.csproj --context AdncDbContext
 dotnet build src/Adnc.Modulith.sln
 dotnet test tests/Modulith.Architecture/Adnc.Modulith.ArchitectureTests.csproj
 ```
@@ -56,7 +57,7 @@ docker compose -f deploy/local/docker-compose.yml down
 dotnet test tests/Modulith.Acceptance/Adnc.Modulith.AcceptanceTests.csproj -v minimal
 ```
 
-Fixture 会创建随机命名的临时数据库、应用迁移，并在结束时删除该临时库。数据库名不符合前缀要求时测试会拒绝执行；不要将开发数据库用于此测试。测试账号需要创建和删除数据库的权限，以及读取 `information_schema.innodb_trx` 的权限。
+Fixture 会创建随机命名的临时数据库、应用迁移，并在结束时删除该临时库。这与上文初始化的开发数据库相互独立。数据库名不符合前缀要求时测试会拒绝执行；不要将开发数据库用于此测试。测试账号需要创建和删除数据库的权限，以及读取 `information_schema.innodb_trx` 的权限。
 
 ## 排障与恢复
 
