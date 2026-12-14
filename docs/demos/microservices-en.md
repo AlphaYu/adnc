@@ -12,15 +12,15 @@ The microservices demo shows how ADNC's shared infrastructure can support servic
 | Ord | Order management | DDD-style, with a domain layer |
 | Whse | Warehouse management | DDD-style, with a domain layer |
 
-`src/Demo/Shared` contains cross-service event contracts, HTTP and gRPC clients, protocol files, and shared configuration. The Ocelot gateway is under `src/Gateways/Ocelot`.
+`src/Demos/Microservices/Shared` contains cross-service event contracts, HTTP and gRPC clients, protocol files, and shared configuration. The Ocelot gateway is under `src/Gateways/Ocelot`.
 
 ## Run locally
 
 1. Install the .NET SDK required by `src/Directory.Build.props`.
-2. Configure shared dependencies in `src/Demo/Shared/resources/appsettings.shared.Development.json` and service-specific settings in each API project's `appsettings.Development.json`.
+2. Configure shared dependencies in `src/Demos/Microservices/Shared/resources/appsettings.shared.Development.json` and service-specific settings in each API project's `appsettings.Development.json`.
 3. Start the infrastructure required by the quick-start guide, including MySQL, Redis, RabbitMQ, and Consul where applicable.
 4. Initialize the microservices database with the repository script at `database/mysql/adnc.sql`.
-5. Build `src/Demo/Adnc.Demo.sln`. For a local end-to-end run, start the gateway and the Admin, Maint, and Cust API projects as described in the [quick-start guide](../wiki/en/02-quickstart).
+5. Build `src/Adnc.Microservices.sln`. For a local end-to-end run, start the gateway and the Admin, Maint, and Cust API projects as described in the [quick-start guide](../wiki/en/02-quickstart).
 
 For deployment, follow the [Quick Docker Deployment Guide](../wiki/en/03-quickly-docker-deploy).
 

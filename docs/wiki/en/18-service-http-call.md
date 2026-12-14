@@ -2,14 +2,14 @@
 
 [GitHub repository](https://github.com/alphayu/adnc)
 
-In ADNC, synchronous calls between services, such as service A calling an interface of service B, usually use HTTP with Refit or gRPC. This article uses `src/Demo/Cust/Api/Controllers/RestClientDemoController.cs` as an example to explain how the Cust service calls the Admin service over HTTP, covering interface definition, client registration, address configuration, authentication, and fault-tolerance policies.
+In ADNC, synchronous calls between services, such as service A calling an interface of service B, usually use HTTP with Refit or gRPC. This article uses `src/Demos/Microservices/Cust/Api/Controllers/RestClientDemoController.cs` as an example to explain how the Cust service calls the Admin service over HTTP, covering interface definition, client registration, address configuration, authentication, and fault-tolerance policies.
 
 ---
 
 ## 0. Quick Start
 
-1. Define the Refit interface in the shared project, for example `src/Demo/Shared/Remote.Http/Services/IAdminRestClient.cs`.
-2. Register the client in the caller service with `AddRestClient<IAdminRestClient>(...)`, for example in `src/Demo/Cust/Api/DependencyRegistrar.cs`.
+1. Define the Refit interface in the shared project, for example `src/Demos/Microservices/Shared/Remote.Http/Services/IAdminRestClient.cs`.
+2. Register the client in the caller service with `AddRestClient<IAdminRestClient>(...)`, for example in `src/Demos/Microservices/Cust/Api/DependencyRegistrar.cs`.
 3. Inject and call the client in business code, such as by injecting `IAdminRestClient` through a controller or service constructor.
 
 ## 1. Design Suggestions
@@ -24,7 +24,7 @@ In ADNC, synchronous calls between services, such as service A calling an interf
 Taking the Demo project as an example, HTTP call-related code is usually distributed as follows:
 
 ```text
-src/Demo/Shared/Remote.Http/
+src/Demos/Microservices/Shared/Remote.Http/
 ├── Messages/                  # Request/response DTOs shared across services
 └── Services/                  # Refit client interfaces shared across services
 ```
@@ -39,7 +39,7 @@ The HTTP client interface between services needs to inherit `IRestClient`, which
 
 ### 3.2 Example: `IAdminRestClient`
 
-Taking `src/Demo/Shared/Remote.Http/Services/IAdminRestClient.cs` as an example:
+Taking `src/Demos/Microservices/Shared/Remote.Http/Services/IAdminRestClient.cs` as an example:
 
 - Use Refit attributes to describe the request shape, such as `[Get("/api/admin/dicts/options")]`.
 - Use `[Headers("Authorization: Basic")]` to specify the authentication scheme. You only need to write the scheme (`Basic` or `Bearer`); the framework completes the token automatically.
@@ -74,12 +74,12 @@ The Basic authentication configuration is located in `appsettings.shared.{Enviro
 
 ## 5. Register the HTTP Client (`AddRestClient`)
 
-Register the Refit client in application-layer dependency registration through `AddRestClient<T>`. Taking `src/Demo/Cust/Api/DependencyRegistrar.cs` as an example:
+Register the Refit client in application-layer dependency registration through `AddRestClient<T>`. Taking `src/Demos/Microservices/Cust/Api/DependencyRegistrar.cs` as an example:
 
 - Generate the default Polly policy with `GenerateDefaultRefitPolicies()` (`src/ServiceShared/Application/Extensions/DependencyRegistrarExtension.cs`).
 - Register the client with `AddRestClient<IAdminRestClient>(ServiceAddressConsts.AdminDemoService, restPolicies)`.
 
-`ServiceAddressConsts` (`src/Demo/Shared/Remote.Http/ServiceAddressConsts.cs`) defines service-name constants that match the `RpcInfo:Address` node in configuration.
+`ServiceAddressConsts` (`src/Demos/Microservices/Shared/Remote.Http/ServiceAddressConsts.cs`) defines service-name constants that match the `RpcInfo:Address` node in configuration.
 
 ## 6. Service Discovery and Address Configuration (`RegisterType` + `RpcInfo`)
 
@@ -113,7 +113,7 @@ Notes:
 
 ## 7. Calling Example (Controller/AppService)
 
-Taking `src/Demo/Cust/Api/Controllers/RestClientDemoController.cs` as an example, the controller injects `IAdminRestClient` through the constructor and initiates calls:
+Taking `src/Demos/Microservices/Cust/Api/Controllers/RestClientDemoController.cs` as an example, the controller injects `IAdminRestClient` through the constructor and initiates calls:
 
 - `GetDictOptionsAsync`: Calls the Admin service to obtain dictionary options.
 - `GetSysConfigListAsync`: Calls the Admin service to obtain the system configuration list.

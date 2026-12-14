@@ -2,15 +2,15 @@
 
 [GitHub 仓库地址](https://github.com/alphayu/adnc)
 
-在 ADNC 中，服务间同步调用除了 HTTP（Refit）外，也常用 gRPC。gRPC 的优点是性能更好、契约更强（基于 `.proto`），适合服务之间的内部调用。本文以 `src/Demo/Cust/Api/Controllers/GrpcClientDemoController.cs` 为例，说明 Cust 服务如何通过 gRPC 调用 Admin 服务。
+在 ADNC 中，服务间同步调用除了 HTTP（Refit）外，也常用 gRPC。gRPC 的优点是性能更好、契约更强（基于 `.proto`），适合服务之间的内部调用。本文以 `src/Demos/Microservices/Cust/Api/Controllers/GrpcClientDemoController.cs` 为例，说明 Cust 服务如何通过 gRPC 调用 Admin 服务。
 
 ---
 
 ## 0. 快速上手（4 步）
 
-1. 定义 `.proto`：放在共享目录，例如 `src/Demo/Shared/protos/services/admingrpc.proto`。
-2. 生成客户端代码：调用方引用 `src/Demo/Shared/Remote.Grpc/Adnc.Demo.Remote.Grpc.csproj`（该项目会按 `.proto` 生成 gRPC Client）。
-3. 注册客户端：在调用方依赖注册里调用 `AddGrpcClient<...>(...)`（例如 `src/Demo/Cust/Api/DependencyRegistrar.cs`）。
+1. 定义 `.proto`：放在共享目录，例如 `src/Demos/Microservices/Shared/protos/services/admingrpc.proto`。
+2. 生成客户端代码：调用方引用 `src/Demos/Microservices/Shared/Remote.Grpc/Adnc.Demo.Remote.Grpc.csproj`（该项目会按 `.proto` 生成 gRPC Client）。
+3. 注册客户端：在调用方依赖注册里调用 `AddGrpcClient<...>(...)`（例如 `src/Demos/Microservices/Cust/Api/DependencyRegistrar.cs`）。
 4. 实际调用：注入生成的 `*GrpcClient`，构造 Request + Metadata（例如 `GrpcClientConsts.BasicHeader`），发起调用。
 
 ## 1. 设计建议（写给使用者）
@@ -24,11 +24,11 @@
 以 Demo 为例，gRPC 相关代码通常分布在以下位置：
 
 ```
-src/Demo/Shared/protos/
+src/Demos/Microservices/Shared/protos/
 ├── messages/                  # proto 消息
 └── services/                  # proto 服务定义
 
-src/Demo/Shared/Remote.Grpc/
+src/Demos/Microservices/Shared/Remote.Grpc/
 └── Adnc.Demo.Remote.Grpc.csproj # 生成客户端代码（Client）
 ```
 
@@ -40,21 +40,21 @@ src/Demo/Shared/Remote.Grpc/
 
 ## 3. 定义 gRPC 服务（.proto）
 
-以 `src/Demo/Shared/protos/services/admingrpc.proto` 为例：
+以 `src/Demos/Microservices/Shared/protos/services/admingrpc.proto` 为例：
 
 - `service AdminGrpc` 定义服务
 - `rpc GetSysConfigList(...) returns (...)` 定义方法
 
 说明：
 
-- `.proto` 建议放在共享目录（`src/Demo/Shared/protos`），便于客户端与服务端统一生成。
+- `.proto` 建议放在共享目录（`src/Demos/Microservices/Shared/protos`），便于客户端与服务端统一生成。
 - 方法入参/出参尽量使用明确的 message 类型，不要过度复用“万能 DTO”。
 
 ## 4. 生成客户端与服务端代码
 
 ### 4.1 客户端（调用方）
 
-调用方通常只需要引用 `src/Demo/Shared/Remote.Grpc/Adnc.Demo.Remote.Grpc.csproj`。
+调用方通常只需要引用 `src/Demos/Microservices/Shared/Remote.Grpc/Adnc.Demo.Remote.Grpc.csproj`。
 
 该项目在 `Adnc.Demo.Remote.Grpc.csproj` 中配置了：
 
@@ -67,18 +67,18 @@ src/Demo/Shared/Remote.Grpc/
 
 以 Admin 服务为例：
 
-- gRPC 实现类：`src/Demo/Admin/Api/Grpc/AdminGrpcServer.cs`
+- gRPC 实现类：`src/Demos/Microservices/Admin/Api/Grpc/AdminGrpcServer.cs`
   - 继承 `AdminGrpc.AdminGrpcBase`
   - 实现 proto 中声明的 RPC 方法
-- 注册 gRPC：`src/Demo/Admin/Api/DependencyRegistrar.cs` 调用 `_services.AddGrpc();`
-- 映射 Endpoint：`src/Demo/Admin/Api/MiddlewareRegistrar.cs` 中 `endpoint.MapGrpcService<AdminGrpcServer>();`
+- 注册 gRPC：`src/Demos/Microservices/Admin/Api/DependencyRegistrar.cs` 调用 `_services.AddGrpc();`
+- 映射 Endpoint：`src/Demos/Microservices/Admin/Api/MiddlewareRegistrar.cs` 中 `endpoint.MapGrpcService<AdminGrpcServer>();`
 
 ## 5. 端口与 Kestrel 配置（HTTP/2）
 
 gRPC 需要 HTTP/2。Demo 中通常单独开一个 gRPC 端口：
 
-- Admin：`src/Demo/Admin/Api/appsettings.Development.json` 中 `50011`
-- Cust：`src/Demo/Cust/Api/appsettings.Development.json` 中 `50031`
+- Admin：`src/Demos/Microservices/Admin/Api/appsettings.Development.json` 中 `50011`
+- Cust：`src/Demos/Microservices/Cust/Api/appsettings.Development.json` 中 `50031`
 
 配置示例（截取）：
 
@@ -113,13 +113,13 @@ gRPC 调用时通常通过 `Metadata` 传递 Header。Demo 做法是“只传 Sc
 
 对应代码：
 
-- `src/Demo/Shared/Remote.Grpc/GrpcClientConsts.cs`
+- `src/Demos/Microservices/Shared/Remote.Grpc/GrpcClientConsts.cs`
 
 框架会通过 `TokenDelegatingHandler` 生成并补齐 Token（最终会变成 `Authorization: Basic {token}` 或 `Authorization: Bearer {token}`）。
 
 ## 8. 调用示例（Demo）
 
-示例 Controller：`src/Demo/Cust/Api/Controllers/GrpcClientDemoController.cs`
+示例 Controller：`src/Demos/Microservices/Cust/Api/Controllers/GrpcClientDemoController.cs`
 
 - 获取字典选项：
   - 构造 `DictOptionRequest`

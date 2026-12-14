@@ -12,15 +12,15 @@
 | Ord | 订单管理 | 带领域层的 DDD 风格 |
 | Whse | 仓库管理 | 带领域层的 DDD 风格 |
 
-`src/Demo/Shared` 存放跨服务事件契约、HTTP 和 gRPC 客户端、协议文件及共享配置。Ocelot 网关位于 `src/Gateways/Ocelot`。
+`src/Demos/Microservices/Shared` 存放跨服务事件契约、HTTP 和 gRPC 客户端、协议文件及共享配置。Ocelot 网关位于 `src/Gateways/Ocelot`。
 
 ## 本地运行
 
 1. 安装 `src/Directory.Build.props` 指定目标框架所需的 .NET SDK。
-2. 在 `src/Demo/Shared/resources/appsettings.shared.Development.json` 配置共享依赖，并在各 API 项目的 `appsettings.Development.json` 配置服务专属设置。
+2. 在 `src/Demos/Microservices/Shared/resources/appsettings.shared.Development.json` 配置共享依赖，并在各 API 项目的 `appsettings.Development.json` 配置服务专属设置。
 3. 按[快速上手指南](../wiki/zh-cn/02-quickstart-zh)启动所需基础设施，包括 MySQL、Redis、RabbitMQ，以及按需使用的 Consul。
 4. 使用仓库中的 `database/mysql/adnc.sql` 初始化微服务 Demo 数据库。
-5. 构建 `src/Demo/Adnc.Demo.sln`。本地端到端体验可按快速上手指南启动 Ocelot 网关以及 Admin、Maint、Cust API。
+5. 构建 `src/Adnc.Microservices.sln`。本地端到端体验可按快速上手指南启动 Ocelot 网关以及 Admin、Maint、Cust API。
 
 部署步骤见[快速 Docker 部署指南](../wiki/zh-cn/03-quickly-docker-deploy-zh)。
 

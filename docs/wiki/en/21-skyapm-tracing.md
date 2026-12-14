@@ -20,7 +20,7 @@ This project has integrated SkyAPM (SkyWalking .NET Agent) dependencies. After e
 
 The shared Demo service configuration is:
 
-- `src/Demo/Shared/resources/appsettings.shared.Development.json`
+- `src/Demos/Microservices/Shared/resources/appsettings.shared.Development.json`
 
 The `SkyWalking` node is included as an excerpt:
 
@@ -45,7 +45,7 @@ Notes:
 
 Each Demo service has reserved switches in `launchSettings.json`. Taking Cust as an example:
 
-- `src/Demo/Cust/Api/Properties/launchSettings.json`
+- `src/Demos/Microservices/Cust/Api/Properties/launchSettings.json`
 
 Uncomment the following configuration:
 

@@ -30,8 +30,8 @@ ADNC 是一个基于 `.NET 8` 的开源分布式/微服务框架，也可以用�
 - `src/Infrastructures`：基础设施集成，比如 Consul、EventBus、缓存等。
 - `src/ServiceShared`：服务通用层，比如 WebApi 启动封装、远程调用封装、通用中间件等。
 - `src/Gateways`：网关（Ocelot）。
-- `src/Demo`：可运行的示例微服务，用来展示不同的服务组织方式。
-- `src/ModulithDemo`：在一个 Host 中运行三个业务模块的模块化单体 Demo。
+- `src/Demos/Microservices`：可运行的示例微服务，用来展示不同的服务组织方式。
+- `src/Demos/Modulith`：在一个 Host 中运行三个业务模块的模块化单体 Demo。
 
 ### 1.2 Demo 服务的“示范意义”
 
@@ -53,7 +53,7 @@ Demo 不只是“能跑的样例”，更重要的是它在演示：同一套基
 下面是一条常见链路。本地用 Direct 模式也成立，换成 Consul/CoreDns 只是“怎么找到下游地址”不同：
 
 1. 客户端请求先进入网关（`src/Gateways/Ocelot`）。
-2. 网关把请求转发到某个服务的 WebApi（`src/Demo/*/Api`）。
+2. 网关把请求转发到某个服务的 WebApi（`src/Demos/Microservices/*/Api`）。
 3. 服务通过统一中间件处理异常、鉴权、CORS、Swagger、健康检查等通用流程，这部分由 `ServiceShared` 复用。
 4. 业务代码在 Application 层负责“编排”：查库、写库、调用缓存、发事件，必要时再同步调用其他服务。
 5. 服务间通信通常有三种方式：
@@ -118,8 +118,8 @@ ADNC 在“服务互调”场景下提供了更工程化的做法：既支持 Ba
 
 如果你只想先“跑起来看看”，按 `docs/wiki/zh-cn/quickstart-zh.md` 的顺序就可以。核心就三件事：
 
-1. 通用配置：`src/Demo/Shared/resources/appsettings.shared.Development.json`（Redis、RabbitMQ 等）。
-2. 各服务私有配置：`src/Demo/*/Api/appsettings.Development.json`（数据库连接串、端口等）。
+1. 通用配置：`src/Demos/Microservices/Shared/resources/appsettings.shared.Development.json`（Redis、RabbitMQ 等）。
+2. 各服务私有配置：`src/Demos/Microservices/*/Api/appsettings.Development.json`（数据库连接串、端口等）。
 3. 数据库脚本：`doc/dbsql/adnc.sql`（一次性导入）。
 
 启动项目时，建议先从这 4 个开始：

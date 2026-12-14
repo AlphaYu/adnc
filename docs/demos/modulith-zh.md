@@ -1,6 +1,6 @@
 # Modulith Demo
 
-`ModulithDemo` 使用一个 Host、一个进程、一个数据库 Provider 和一个共享 MySQL 数据库演示模块化单体边界。
+`src/Demos/Modulith` 使用一个 Host、一个进程、一个数据库 Provider 和一个共享 MySQL 数据库演示模块化单体边界。
 
 ## 模块与边界
 
@@ -32,7 +32,7 @@ CAP Dashboard 地址为 `/host/modulith/cap`。
 
 ## 本地启动
 
-需要 MySQL、Redis 和 RabbitMQ。端口与本地配置以 `src/ModulithDemo/Host/appsettings.Development.json` 为准。
+需要 MySQL、Redis 和 RabbitMQ。端口与本地配置以 `src/Demos/Modulith/Host/appsettings.Development.json` 为准。
 
 在仓库根目录执行：
 

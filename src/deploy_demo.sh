@@ -1,7 +1,8 @@
 #!/bin/bash
 
 # Environment variables
-RUNNER_DEMO_SOURCE_ROOT="/opt/adnc/src/Demo"
+RUNNER_SOURCE_ROOT="/opt/adnc/src"
+RUNNER_DEMO_SOURCE_ROOT="${RUNNER_SOURCE_ROOT}/Demos/Microservices"
 PUBLISH_PATH="bin/Release/net8.0/linux-x64/publish"
 
 ADMIN_IMAGE_NAME="adnc-demo-admin-api"
@@ -25,7 +26,7 @@ check_error() {
 }
 
 # Publish the solution
-dotnet publish "${RUNNER_DEMO_SOURCE_ROOT}/Adnc.Demo.sln" --configuration Release --runtime linux-x64 --self-contained false
+dotnet publish "${RUNNER_SOURCE_ROOT}/Adnc.Microservices.sln" --configuration Release --runtime linux-x64 --self-contained false
 check_error "dotnet publish"
 
 # Function to build the image

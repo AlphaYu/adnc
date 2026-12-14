@@ -4,7 +4,7 @@
 
 在微服务中，除了“同步调用”（HTTP/gRPC）之外，更推荐使用“事件驱动”来做跨服务协作：一个服务只负责把“发生了什么”发布出去，其他服务按需订阅并处理。这样可以降低耦合、减少调用链长度，并更容易实现最终一致性。
 
-本文以 `src/Demo/Cust/Api/Application/Subscribers/CustomerRechargedEventSubscriber.cs` 为例，介绍 ADNC 中基于 CAP（DotNetCore.CAP）的事件发布与订阅方式，并与 `docs/wiki/zh-cn/service-http-call-zh.md` 的“同步调用”做出区分。
+本文以 `src/Demos/Microservices/Cust/Api/Application/Subscribers/CustomerRechargedEventSubscriber.cs` 为例，介绍 ADNC 中基于 CAP（DotNetCore.CAP）的事件发布与订阅方式，并与 `docs/wiki/zh-cn/service-http-call-zh.md` 的“同步调用”做出区分。
 
 ---
 
@@ -17,14 +17,14 @@
 
 ## 1. 快速上手（4 步）
 
-1. 定义事件 DTO（共享）：放在 `src/Demo/Shared/Remote.Event/`，例如 `CustomerRechargedEvent`。
+1. 定义事件 DTO（共享）：放在 `src/Demos/Microservices/Shared/Remote.Event/`，例如 `CustomerRechargedEvent`。
 2. 发布事件：在业务服务中注入 `IEventPublisher` 并调用 `PublishAsync(...)`。
 3. 订阅事件：写一个 `ICapSubscribe` 订阅者类，使用 `[CapSubscribe("TopicName")]` 标记处理方法（TopicName 可以理解为“事件名称”）。
 4. 接入 CAP：在依赖注册里调用 `AddCapEventBus([...])`，把订阅者注册进去。
 
 ## 2. 事件 DTO 如何定义（共享契约）
 
-示例：`src/Demo/Shared/Remote.Event/CustomerRechargedEvent.cs`
+示例：`src/Demos/Microservices/Shared/Remote.Event/CustomerRechargedEvent.cs`
 
 - 事件 DTO 继承 `BaseEvent`（`src/Infrastructures/EventBus/BaseEvent.cs`），具备统一字段：
   - `Id`：事件唯一标识（强烈建议全局唯一，用于去重）
@@ -36,7 +36,7 @@
 
 ## 3. 如何发布事件（Publish）
 
-示例：`src/Demo/Cust/Api/Application/Services/CustomerService.cs` 的 `RechargeAsync`
+示例：`src/Demos/Microservices/Cust/Api/Application/Services/CustomerService.cs` 的 `RechargeAsync`
 
 核心流程是：
 
@@ -53,7 +53,7 @@ await eventPublisher.PublishAsync(customerRechargedEvent);
 
 ## 4. 如何订阅事件（Subscribe）
 
-示例：`src/Demo/Cust/Api/Application/Subscribers/CustomerRechargedEventSubscriber.cs`
+示例：`src/Demos/Microservices/Cust/Api/Application/Subscribers/CustomerRechargedEventSubscriber.cs`
 
 订阅者类实现 `ICapSubscribe`，并用 `[CapSubscribe(nameof(CustomerRechargedEvent))]` 指定订阅 Topic。CAP 收到消息后会调用对应方法。
 
@@ -87,7 +87,7 @@ Demo 中使用 `IUnitOfWork` 显式开启事务：
 
 在调用方/订阅方服务的应用层依赖注册中调用 `AddCapEventBus([...])` 注册订阅者。
 
-示例：`src/Demo/Cust/Api/DependencyRegistrar.cs` 中：
+示例：`src/Demos/Microservices/Cust/Api/DependencyRegistrar.cs` 中：
 
 - `AddCapEventBus([typeof(CustomerRechargedEventSubscriber), ...])`
 

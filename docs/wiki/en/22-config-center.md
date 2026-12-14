@@ -38,7 +38,7 @@ Supported placeholders:
 
 Taking the Demo Cust service as an example, `appsettings.*.json` in test, staging, and production environments has been configured to use `Consul`:
 
-- `src/Demo/Cust/Api/appsettings.Staging.json`
+- `src/Demos/Microservices/Cust/Api/appsettings.Staging.json`
 
 Configuration excerpt:
 

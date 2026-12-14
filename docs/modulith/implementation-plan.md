@@ -8,13 +8,13 @@
 
 ## 2. 命名与目录约定
 
-- **目录**：`src\ModulithDemo\`
+- **目录**：`src\Demos\Modulith\`
 - **解决方案**：`src\Adnc.Modulith.sln`
 
 说明：
 
 - 命名统一使用 **Modulith**，不再混用 `Monolith`。
-- 新目录与新解决方案用于承载模块化单体版本，不直接污染现有 `src\Demo` 微服务示例。
+- 新目录与新解决方案用于承载模块化单体版本，不直接污染现有 `src\Demos\Microservices` 微服务示例。
 
 ## 3. 架构选择
 
@@ -33,11 +33,11 @@
 
 本轮只完成以下内容：
 
-1. 新建 `src\ModulithDemo\`
+1. 新建 `src\Demos\Modulith\`
 2. 新建 `src\Adnc.Modulith.sln`
 3. 在新 solution 中引入 `Infrastructures`、`ServiceShared` 相关工程
 4. 在 `src\ServiceShared\Application\Registrar\` 下新增 Modulith 专用 registrar 扩展文件
-5. 在 `src\ModulithDemo\` 下搭建 3 个业务模块、1 个 Host、1 个迁移工程的基础骨架
+5. 在 `src\Demos\Modulith\` 下搭建 3 个业务模块、1 个 Host、1 个迁移工程的基础骨架
 6. 保证以上工程可以加入 solution 并编译通过
 
 本轮**不做**以下事项：
@@ -206,7 +206,7 @@ Modulith 模式下，`Host` 是唯一启动入口。
 
 ### 8.3 事件发起端模式
 
-事件发起端参考现有 `src\Demo\Cust` 的实现模式：
+事件发起端参考现有 `src\Demos\Microservices\Cust` 的实现模式：
 
 1. 在应用服务或领域服务中注入 `IEventPublisher`
 2. 先完成本地数据写入
@@ -221,7 +221,7 @@ Modulith 模式下，`Host` 是唯一启动入口。
 
 ### 8.4 事件消费端模式
 
-事件消费端参考现有 `src\Demo\Cust\Api\Application\Subscribers\`：
+事件消费端参考现有 `src\Demos\Microservices\Cust\Api\Application\Subscribers\`：
 
 - 使用 `ICapSubscribe`
 - 使用 `IMessageTracker<EventTracker>`
@@ -247,7 +247,7 @@ Modulith 方案下的所有代码和目录组织，都必须保持与 ADNC 现�
 本轮完成后，以以下标准作为验收基线：
 
 1. `src\Adnc.Modulith.sln` 已创建
-2. `src\ModulithDemo\` 目录结构已建立
+2. `src\Demos\Modulith\` 目录结构已建立
 3. `Customer`、`Catalog`、`Ordering`、`Host`、迁移工程骨架已创建
 4. `AbstractAppRegistrar.Modulith.cs` 已创建
 5. Host 可以手动编排三个模块的 `AppRegistrar`

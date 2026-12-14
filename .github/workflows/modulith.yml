@@ -74,7 +74,7 @@ jobs:
       - name: Apply Modulith migrations
         env:
           ASPNETCORE_ENVIRONMENT: Development
-        run: dotnet ef database update --project src/ModulithDemo/Migrations/Adnc.Modulith.Migrations.csproj --startup-project src/ModulithDemo/Host/Adnc.Modulith.Host.csproj --context AdncDbContext
+        run: dotnet ef database update --project src/Demos/Modulith/Migrations/Adnc.Modulith.Migrations.csproj --startup-project src/Demos/Modulith/Host/Adnc.Modulith.Host.csproj --context AdncDbContext
 
       - name: Architecture tests
         run: dotnet test tests/Modulith.Architecture/Adnc.Modulith.ArchitectureTests.csproj --no-build

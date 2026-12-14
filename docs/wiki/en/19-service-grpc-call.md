@@ -2,15 +2,15 @@
 
 [GitHub repository](https://github.com/alphayu/adnc)
 
-In ADNC, gRPC is commonly used for synchronous calls between services in addition to HTTP (Refit). gRPC provides better performance and a stronger contract based on `.proto`, making it suitable for internal service calls. This article uses `src/Demo/Cust/Api/Controllers/gRPCClientDemoController.cs` as an example to explain how the Cust service calls the Admin service through gRPC.
+In ADNC, gRPC is commonly used for synchronous calls between services in addition to HTTP (Refit). gRPC provides better performance and a stronger contract based on `.proto`, making it suitable for internal service calls. This article uses `src/Demos/Microservices/Cust/Api/Controllers/gRPCClientDemoController.cs` as an example to explain how the Cust service calls the Admin service through gRPC.
 
 ---
 
 ## 0. Quick Start
 
-1. Define `.proto` files in the shared directory, such as `src/Demo/Shared/protos/services/admingrpc.proto`.
-2. Generate client code by referencing `src/Demo/Shared/Remote.gRPC/Adnc.Demo.Remote.gRPC.csproj` from the caller. The project generates the gRPC client from `.proto` files.
-3. Register the client in caller dependency registration with `AddgRPCClient<...>(...)`, for example in `src/Demo/Cust/Api/DependencyRegistrar.cs`.
+1. Define `.proto` files in the shared directory, such as `src/Demos/Microservices/Shared/protos/services/admingrpc.proto`.
+2. Generate client code by referencing `src/Demos/Microservices/Shared/Remote.gRPC/Adnc.Demo.Remote.gRPC.csproj` from the caller. The project generates the gRPC client from `.proto` files.
+3. Register the client in caller dependency registration with `AddgRPCClient<...>(...)`, for example in `src/Demos/Microservices/Cust/Api/DependencyRegistrar.cs`.
 4. Inject the generated `*gRPCClient`, construct the request and metadata such as `gRPCClientConsts.BasicHeader`, and initiate the call.
 
 ## 1. Design Suggestions
@@ -25,11 +25,11 @@ In ADNC, gRPC is commonly used for synchronous calls between services in additio
 Taking the Demo project as an example, gRPC-related code is usually distributed as follows:
 
 ```text
-src/Demo/Shared/protos/
+src/Demos/Microservices/Shared/protos/
 ├── messages/                  # proto messages
 └── services/                  # proto service definitions
 
-src/Demo/Shared/Remote.gRPC/
+src/Demos/Microservices/Shared/Remote.gRPC/
 └── Adnc.Demo.Remote.gRPC.csproj # Generates client code
 ```
 
@@ -41,21 +41,21 @@ The server that provides gRPC services is in its own API project:
 
 ## 3. Define the gRPC Service (`.proto`)
 
-Taking `src/Demo/Shared/protos/services/admingrpc.proto` as an example:
+Taking `src/Demos/Microservices/Shared/protos/services/admingrpc.proto` as an example:
 
 - `service AdmingRPC` defines the service.
 - `rpc GetSysConfigList(...) returns (...)` defines the method.
 
 Notes:
 
-- `.proto` files should be placed in the shared directory (`src/Demo/Shared/protos`) so both client and server code can be generated consistently.
+- `.proto` files should be placed in the shared directory (`src/Demos/Microservices/Shared/protos`) so both client and server code can be generated consistently.
 - Prefer clear message types for method input/output parameters. Avoid overusing generic DTOs.
 
 ## 4. Generate Client and Server Code
 
 ### 4.1 Client (Caller)
 
-The caller usually only needs to reference `src/Demo/Shared/Remote.gRPC/Adnc.Demo.Remote.gRPC.csproj`.
+The caller usually only needs to reference `src/Demos/Microservices/Shared/Remote.gRPC/Adnc.Demo.Remote.gRPC.csproj`.
 
 The project is configured in `Adnc.Demo.Remote.gRPC.csproj`:
 
@@ -68,18 +68,18 @@ As long as the `.proto` file is added, the client code is generated automaticall
 
 Taking the Admin service as an example:
 
-- gRPC implementation class: `src/Demo/Admin/Api/gRPC/AdmingRPCServer.cs`
+- gRPC implementation class: `src/Demos/Microservices/Admin/Api/gRPC/AdmingRPCServer.cs`
 - Inherit `AdmingRPC.AdmingRPCBase`.
 - Implement the RPC method declared in the proto file.
-- Register gRPC in `src/Demo/Admin/Api/DependencyRegistrar.cs` by calling `_services.AddgRPC();`.
-- Map the endpoint in `src/Demo/Admin/Api/MiddlewareRegistrar.cs` with `endpoint.MapgRPCService<AdmingRPCServer>();`.
+- Register gRPC in `src/Demos/Microservices/Admin/Api/DependencyRegistrar.cs` by calling `_services.AddgRPC();`.
+- Map the endpoint in `src/Demos/Microservices/Admin/Api/MiddlewareRegistrar.cs` with `endpoint.MapgRPCService<AdmingRPCServer>();`.
 
 ## 5. Port and Kestrel Configuration (HTTP/2)
 
 gRPC requires HTTP/2. In the Demo, a separate gRPC port is usually opened:
 
-- Admin: `50011` in `src/Demo/Admin/Api/appsettings.Development.json`
-- Cust: `50031` in `src/Demo/Cust/Api/appsettings.Development.json`
+- Admin: `50011` in `src/Demos/Microservices/Admin/Api/appsettings.Development.json`
+- Cust: `50031` in `src/Demos/Microservices/Cust/Api/appsettings.Development.json`
 
 Configuration excerpt:
 
@@ -112,13 +112,13 @@ Headers are usually passed through `Metadata` when calling gRPC. In the Demo, on
 
 Corresponding code:
 
-- `src/Demo/Shared/Remote.gRPC/gRPCClientConsts.cs`
+- `src/Demos/Microservices/Shared/Remote.gRPC/gRPCClientConsts.cs`
 
 The framework generates and completes the token through `TokenDelegatingHandler`, resulting in `Authorization: Basic {token}` or `Authorization: Bearer {token}`.
 
 ## 8. Calling Example (Demo)
 
-Example controller: `src/Demo/Cust/Api/Controllers/gRPCClientDemoController.cs`
+Example controller: `src/Demos/Microservices/Cust/Api/Controllers/gRPCClientDemoController.cs`
 
 - Get dictionary options:
   - Construct `DictOptionRequest`.

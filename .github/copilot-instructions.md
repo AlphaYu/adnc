@@ -8,7 +8,7 @@ Use the solution that matches the area you are changing instead of rebuilding ev
 dotnet build src\Adnc.sln -v minimal
 dotnet build src\Infrastructures\Adnc.Infra.sln -v minimal
 dotnet build src\ServiceShared\Adnc.Shared.sln -v minimal
-dotnet build src\Demo\Adnc.Demo.sln -v minimal
+dotnet build src\Adnc.Microservices.sln -v minimal
 dotnet build src\Gateways\Ocelot\Adnc.Ocelot.sln -v minimal
 ```
 
@@ -35,7 +35,7 @@ dotnet test test\Unittest.Redis\Adnc.Infra.Unittest.Redis.csproj --filter "Fully
 
 1. `src\Infrastructures`: reusable packages published as `Adnc.Infra.*` (`Core`, `Consul`, `EventBus`, `Redis`, `Repository`, `Repository.EfCore.*`, `Repository.Dapper`, `IdGenerater`).
 2. `src\ServiceShared`: the shared application, domain, repository, remote-call, and Web API abstractions used by services (`Adnc.Shared.*`).
-3. `src\Demo`: five demo microservices plus shared cross-service contracts.
+3. `src\Demos\Microservices`: five demo microservices plus shared cross-service contracts.
 4. `src\Gateways\Ocelot`: the Ocelot gateway that fronts the demo services.
 
 The demo services intentionally show different service shapes:
@@ -45,7 +45,7 @@ The demo services intentionally show different service shapes:
 - `Cust`: single-project microservice; API, application, repository, RPC clients, and event subscribers live together.
 - `Ord` and `Whse`: DDD-style services with explicit `Domain` and `Migrations` projects.
 
-All demo services share `src\Demo\Shared` for cross-service constants, CAP events, gRPC contracts, Refit clients, shared proto files, and shared configuration.
+All demo services share `src\Demos\Microservices\Shared` for cross-service constants, CAP events, gRPC contracts, Refit clients, shared proto files, and shared configuration.
 
 The gateway is configured separately from the services. `src\Gateways\Ocelot\Program.cs` switches between file-backed routing (`Config\ocelot.direct.json`) and Consul-backed routing based on `ConfigurationType`.
 
@@ -94,7 +94,7 @@ In practice:
 - test/staging/production appsettings switch to `ConfigurationType = Consul`
 - service registration and RPC resolution are controlled separately via `RegisterType`
 
-The shared development defaults in `src\Demo\Shared\resources\appsettings.shared.Development.json` are the reference point for local infrastructure, RPC addresses, JWT/basic auth, thread pool settings, logging, Redis, RabbitMQ, and Consul.
+The shared development defaults in `src\Demos\Microservices\Shared\resources\appsettings.shared.Development.json` are the reference point for local infrastructure, RPC addresses, JWT/basic auth, thread pool settings, logging, Redis, RabbitMQ, and Consul.
 
 ### Data-access conventions
 
@@ -109,7 +109,7 @@ Where MySQL or MongoDB EF Core contexts are configured, the repo consistently en
 
 ### RPC and cross-service integration
 
-Cross-service calls are centralized through `src\Demo\Shared`:
+Cross-service calls are centralized through `src\Demos\Microservices\Shared`:
 
 - Refit interfaces live in `Remote.Http`
 - gRPC contracts and clients live in `Remote.Grpc` and `protos`

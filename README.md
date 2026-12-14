@@ -165,8 +165,8 @@ adnc
 │   ├── Infrastructures/       ADNC infrastructure packages
 │   ├── ServiceShared/         Shared service-layer building blocks
 │   ├── Gateways/              Ocelot gateway
-│   ├── Demo/                  Demo microservices
-│   └── ModulithDemo/          Modular monolith demo
+│   ├── Demos/Microservices/                  Demo microservices
+│   └── Demos/Modulith/          Modular monolith demo
 ├── tests/                     Test-related projects
 ├── README.md
 ├── README_ZH.md
@@ -180,7 +180,7 @@ adnc
 | `src/Adnc.sln`                        | Main solution containing the ADNC framework projects |
 | `src/Infrastructures/Adnc.Infra.sln`  | Infrastructure-only solution                         |
 | `src/ServiceShared/Adnc.Shared.sln`   | Shared service-layer solution                        |
-| `src/Demo/Adnc.Demo.sln`              | Microservices demo solution                         |
+| `src/Adnc.Microservices.sln`              | Microservices demo solution                         |
 | `src/Adnc.Modulith.sln`               | Modular monolith demo solution                      |
 | `src/Gateways/Ocelot/Adnc.Ocelot.sln` | Ocelot gateway solution                              |
 
@@ -196,7 +196,7 @@ Use the quick start guide for the microservices demo. The two demos have separat
 
 1. Install the .NET SDK required by `src/Directory.Build.props`.
 2. Choose a guide: [Microservices Demo](https://docs.aspdotnetcore.net/demos/microservices-en) or [Modulith Demo](https://docs.aspdotnetcore.net/demos/modulith-en).
-3. Open `src/Adnc.sln` for framework packages, `src/Demo/Adnc.Demo.sln` for microservices, or `src/Adnc.Modulith.sln` for the Modulith.
+3. Open `src/Adnc.sln` for framework packages, `src/Adnc.Microservices.sln` for microservices, or `src/Adnc.Modulith.sln` for the Modulith.
 
 For microservices deployment, see the [Quick Docker Deployment Guide](https://docs.aspdotnetcore.net/wiki/en/03-quickly-docker-deploy).
 

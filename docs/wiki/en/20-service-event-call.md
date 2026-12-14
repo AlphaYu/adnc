@@ -4,7 +4,7 @@
 
 In microservices, cross-service collaboration should often use event-driven communication in addition to synchronous calls (HTTP/gRPC): one service publishes what happened, and other services subscribe and process it as needed. This reduces coupling, shortens call chains, and makes eventual consistency easier to implement.
 
-This article uses `src/Demo/Cust/Api/Application/Subscribers/CustomerRechargedEventSubscriber.cs` as an example to introduce event publishing and subscription in ADNC based on CAP (DotNetCore.CAP), and contrasts it with synchronous calls such as `docs/wiki/en/service-http-call.md`.
+This article uses `src/Demos/Microservices/Cust/Api/Application/Subscribers/CustomerRechargedEventSubscriber.cs` as an example to introduce event publishing and subscription in ADNC based on CAP (DotNetCore.CAP), and contrasts it with synchronous calls such as `docs/wiki/en/service-http-call.md`.
 
 ---
 
@@ -17,14 +17,14 @@ Simple rule: if the caller must wait for the downstream result before continuing
 
 ## 1. Quick Start
 
-1. Define the shared event DTO under `src/Demo/Shared/Remote.Event/`, for example `CustomerRechargedEvent`.
+1. Define the shared event DTO under `src/Demos/Microservices/Shared/Remote.Event/`, for example `CustomerRechargedEvent`.
 2. Publish the event by injecting `IEventPublisher` in the business service and calling `PublishAsync(...)`.
 3. Subscribe to events by writing an `ICapSubscribe` subscriber class and marking the handler method with `[CapSubscribe("TopicName")]`. `TopicName` can be understood as the event name.
 4. Register subscribers in dependency registration with `AddCapEventBus([...])`.
 
 ## 2. Define an Event DTO (Shared Contract)
 
-Example: `src/Demo/Shared/Remote.Event/CustomerRechargedEvent.cs`
+Example: `src/Demos/Microservices/Shared/Remote.Event/CustomerRechargedEvent.cs`
 
 The event DTO inherits `BaseEvent` (`src/Infrastructures/EventBus/BaseEvent.cs`) and includes shared fields:
 
@@ -38,7 +38,7 @@ The event body should contain only the data really needed by downstream services
 
 ## 3. Publish an Event
 
-Example: `RechargeAsync` in `src/Demo/Cust/Api/Application/Services/CustomerService.cs`
+Example: `RechargeAsync` in `src/Demos/Microservices/Cust/Api/Application/Services/CustomerService.cs`
 
 The core flow is:
 
@@ -55,7 +55,7 @@ await eventPublisher.PublishAsync(customerRechargedEvent);
 
 ## 4. Subscribe to Events
 
-Example: `src/Demo/Cust/Api/Application/Subscribers/CustomerRechargedEventSubscriber.cs`
+Example: `src/Demos/Microservices/Cust/Api/Application/Subscribers/CustomerRechargedEventSubscriber.cs`
 
 The subscriber class implements `ICapSubscribe` and uses `[CapSubscribe(nameof(CustomerRechargedEvent))]` to specify the subscription topic. After the message is received, CAP calls the corresponding handler method.
 
@@ -91,7 +91,7 @@ In the demo, `IUnitOfWork` is used to explicitly start a transaction:
 
 Call `AddCapEventBus([...])` in application-layer dependency registration of the publisher/subscriber service to register subscribers.
 
-Example in `src/Demo/Cust/Api/DependencyRegistrar.cs`:
+Example in `src/Demos/Microservices/Cust/Api/DependencyRegistrar.cs`:
 
 - `AddCapEventBus([typeof(CustomerRechargedEventSubscriber), ...])`
 

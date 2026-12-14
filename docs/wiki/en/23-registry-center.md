@@ -39,7 +39,7 @@ Both can be used together:
 
 Each service calls the following in `Program.cs`:
 
-- `app.UseRegistrationCenter()`; see `src/Demo/*/Api/Program.cs`.
+- `app.UseRegistrationCenter()`; see `src/Demos/Microservices/*/Api/Program.cs`.
 
 The core logic is located in `src/ServiceShared/WebApi/Extensions/HostExtension.cs`:
 
@@ -65,7 +65,7 @@ The Consul registration implementation is located at `src/Infrastructures/Consul
 
 ### 3.1 Set `RegisterType = Consul`
 
-Taking local development as an example, where the default `src/Demo/Shared/resources/appsettings.shared.Development.json` is `Direct`, set the corresponding environment configuration to:
+Taking local development as an example, where the default `src/Demos/Microservices/Shared/resources/appsettings.shared.Development.json` is `Direct`, set the corresponding environment configuration to:
 
 ```json
 {
@@ -103,7 +103,7 @@ Notes:
 
 The address registered to Consul comes from `Kestrel:Endpoints:Default:Url`.
 
-For example, the Demo Cust service (`src/Demo/Cust/Api/appsettings.Development.json`) contains:
+For example, the Demo Cust service (`src/Demos/Microservices/Cust/Api/appsettings.Development.json`) contains:
 
 ```json
 {

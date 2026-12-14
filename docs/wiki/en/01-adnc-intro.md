@@ -30,8 +30,8 @@ The main body of the repository is under `src` (see `README.md` for details):
 - `src/Infrastructures`: Infrastructure integrations, such as Consul, EventBus, caching, and so on.
 - `src/ServiceShared`: Common service layer, such as WebApi startup encapsulation, remote call encapsulation, common middleware, and so on.
 - `src/Gateways`: Gateway (Ocelot).
-- `src/Demo`: Runnable sample microservices used to demonstrate different service organization styles.
-- `src/ModulithDemo`: A modular monolith demo with three business modules in one host.
+- `src/Demos/Microservices`: Runnable sample microservices used to demonstrate different service organization styles.
+- `src/Demos/Modulith`: A modular monolith demo with three business modules in one host.
 
 ## 1.2 The "Demonstration Value" of the Demo Services
 
@@ -53,7 +53,7 @@ The repository also includes a separate Modulith example that demonstrates in-pr
 The following is a common path. It also applies when using Direct mode locally; switching to Consul/CoreDns only changes "how the downstream address is found":
 
 1. A client request first enters the gateway (`src/Gateways/Ocelot`).
-2. The gateway forwards the request to a service's WebApi (`src/Demo/*/Api`).
+2. The gateway forwards the request to a service's WebApi (`src/Demos/Microservices/*/Api`).
 3. The service handles common processes such as exceptions, authentication and authorization, CORS, Swagger, and health checks through unified middleware. This part is reused from `ServiceShared`.
 4. Business code in the Application layer is responsible for "orchestration": reading from the database, writing to the database, calling the cache, publishing events, and synchronously calling other services when necessary.
 5. Inter-service communication usually has three forms:
@@ -118,8 +118,8 @@ In microservices, "being able to see and troubleshoot" is often more important t
 
 If you only want to "run it and take a look" first, follow the order in `docs/wiki/en/quickstart.md`. The core items are just these three:
 
-1. Common configuration: `src/Demo/Shared/resources/appsettings.shared.Development.json` (Redis, RabbitMQ, and so on).
-2. Private configuration for each service: `src/Demo/*/Api/appsettings.Development.json` (database connection strings, ports, and so on).
+1. Common configuration: `src/Demos/Microservices/Shared/resources/appsettings.shared.Development.json` (Redis, RabbitMQ, and so on).
+2. Private configuration for each service: `src/Demos/Microservices/*/Api/appsettings.Development.json` (database connection strings, ports, and so on).
 3. Database script: `doc/dbsql/adnc.sql` (import once).
 
 When starting projects, it is recommended to begin with these 4:

@@ -39,7 +39,7 @@
 
 各服务在 `Program.cs` 中会调用：
 
-- `app.UseRegistrationCenter()`（见 `src/Demo/*/Api/Program.cs`）
+- `app.UseRegistrationCenter()`（见 `src/Demos/Microservices/*/Api/Program.cs`）
 
 核心逻辑位于 `src/ServiceShared/WebApi/Extensions/HostExtension.cs`：
 
@@ -63,7 +63,7 @@
 
 ### 3.1 开启 `RegisterType = Consul`
 
-以本地开发为例（默认 `src/Demo/Shared/resources/appsettings.shared.Development.json` 是 `Direct`），你可以在对应环境配置中设置：
+以本地开发为例（默认 `src/Demos/Microservices/Shared/resources/appsettings.shared.Development.json` 是 `Direct`），你可以在对应环境配置中设置：
 
 ```json
 {
@@ -101,7 +101,7 @@
 
 本项目注册到 Consul 的地址来自 `Kestrel:Endpoints:Default:Url`。
 
-例如 Demo 的 Cust 服务（`src/Demo/Cust/Api/appsettings.Development.json`）：
+例如 Demo 的 Cust 服务（`src/Demos/Microservices/Cust/Api/appsettings.Development.json`）：
 
 ```json
 {

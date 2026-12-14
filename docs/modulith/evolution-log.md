@@ -3,7 +3,7 @@
 ## 阶段 1：确定方向与命名
 
 - 明确采用 **单库 + 单 provider + 单 DbContext**
-- 新建 `src\ModulithDemo\`
+- 新建 `src\Demos\Modulith\`
 - 新建 `src\Adnc.Modulith.sln`
 - 保持整体代码风格、目录结构、启动方式与 ADNC 现有项目一致
 
@@ -161,7 +161,7 @@
 
 盘点结果：
 
-- 当前 `ModulithDemo` 中已经不存在 Refit / gRPC 这类跨进程远程调用残留
+- 当前 `src/Demos/Modulith` 中已经不存在 Refit / gRPC 这类跨进程远程调用残留
 - `Ordering -> Customer`、`Ordering -> Catalog` 的同步读取，已经通过 `ICustomerReadService`、`ICatalogReadService` 以进程内接口调用完成
 - 跨模块写协作仍统一走 CAP 事件总线，这一部分保留为当前 Modulith 样例的默认写边界
 

@@ -4,7 +4,7 @@
 
 ## 1. Service public configuration
 
-`adnc\src\Demo\Shared\resources\appsettings.shared.Development.json`
+`adnc\src\Demos\Microservices\Shared\resources\appsettings.shared.Development.json`
 
 ## 1.1 RegisterType
 
@@ -218,7 +218,7 @@
 
 - `Logging`: Log related configuration information
   
-- `LogContainer`: Logging mode, supports`console`,`file`,`loki`, corresponding to the configuration files in the`adnc\src\Demo\Shared\resources\NLog`directory respectively
+- `LogContainer`: Logging mode, supports`console`,`file`,`loki`, corresponding to the configuration files in the`adnc\src\Demos\Microservices\Shared\resources\NLog`directory respectively
   
 - `LogLevel`: Log level configuration
 - `Loki`: When`Logging:LogContainer = loki`, read Loki connection information from this node
@@ -308,8 +308,8 @@
 ```
 
 2. Single service exclusive configuration> The following takes the development environment and production environment configuration of the Admin.Api service as an example:
-> adnc\src\Demo\Admin.Api\appsettings.Development.json
-> adnc\src\Demo\Admin.Api\appsettings.Production.json
+> adnc\src\Demos\Microservices\Admin.Api\appsettings.Development.json
+> adnc\src\Demos\Microservices\Admin.Api\appsettings.Production.json
 
 ### 2.1 `appsettings.Development.json`
 

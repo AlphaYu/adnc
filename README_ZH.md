@@ -83,7 +83,7 @@ ADNC 将 Ocelot、Consul、Refit、gRPC、EF Core、Dapper、CAP、RabbitMQ、Re
 
 1. [微服务 Demo 指南](https://docs.aspdotnetcore.net/demos/microservices-zh)
 2. [Modulith Demo 指南](https://docs.aspdotnetcore.net/demos/modulith-zh)
-3. 打开对应解决方案：`src/Demo/Adnc.Demo.sln` 或 `src/Adnc.Modulith.sln`
+3. 打开对应解决方案：`src/Adnc.Microservices.sln` 或 `src/Adnc.Modulith.sln`
 
 安装 `src/Directory.Build.props` 指定目标框架所需的 .NET SDK。微服务 Demo 的 Docker 部署方式见[快速 Docker 部署指南](https://docs.aspdotnetcore.net/wiki/zh-cn/03-quickly-docker-deploy-zh)。
 
@@ -104,8 +104,8 @@ adnc
 │   ├── Infrastructures/       ADNC 基础设施包
 │   ├── ServiceShared/         服务通用层构建块
 │   ├── Gateways/              Ocelot 网关
-│   ├── Demo/                  Demo 微服务
-│   └── ModulithDemo/          模块化单体 Demo
+│   ├── Demos/Microservices/                  Demo 微服务
+│   └── Demos/Modulith/          模块化单体 Demo
 ├── tests/                     测试相关项目
 ├── README.md
 ├── README_ZH.md
@@ -117,7 +117,7 @@ adnc
 | `src/Adnc.sln`                      | 该解决方案包含`adnc`所有工程       |
 | `src/Infrastructures/Adnc.Infra.sln`| 该解决方案仅包含基础架构层相关工程 |
 | `src/ServiceShared/Adnc.Shared.sln` | 该解决方案仅包含服务通用层相关工程 |
-| `src/Demo/Adnc.Demo.sln`            | 微服务 Demo 解决方案               |
+| `src/Adnc.Microservices.sln`            | 微服务 Demo 解决方案               |
 | `src/Adnc.Modulith.sln`             | Modulith Demo 解决方案             |
 | `src/Gateways/Ocelot/Adnc.Ocelot.sln` | 该解决方案仅包含 Ocelot 网关工程 |
 | `src/.editorconfig`            | 用于统一代码风格的跨编辑器配置文件，确保团队中无论谁用 VS、VS Code 还是 JetBrains Rider，写出的代码格式都是一致的     |

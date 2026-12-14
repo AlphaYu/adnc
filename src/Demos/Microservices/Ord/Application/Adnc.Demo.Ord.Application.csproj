@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+    <ProjectReference Include="..\..\..\..\Infrastructures\Repository\Adnc.Infra.Repository.csproj" />
+    <ProjectReference Include="..\..\..\..\ServiceShared\Application\Adnc.Shared.Application.csproj" />
+		<ProjectReference Include="..\..\Shared\Remote.Http\Adnc.Demo.Remote.Http.csproj" />
+		<ProjectReference Include="..\Domain\Adnc.Demo.Ord.Domain.csproj" />
+	</ItemGroup>
+</Project>

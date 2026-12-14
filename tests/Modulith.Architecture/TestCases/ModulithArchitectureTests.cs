@@ -12,24 +12,24 @@ public class ModulithArchitectureTests
     ];
 
     public static IEnumerable<object[]> SubscriberFiles =>
-        Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "src", "ModulithDemo"), "*Subscriber.cs", SearchOption.AllDirectories)
+        Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "src", "Demos/Modulith"), "*Subscriber.cs", SearchOption.AllDirectories)
             .Where(x => x.Contains($"{Path.DirectorySeparatorChar}Application{Path.DirectorySeparatorChar}Subscribers{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
             .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
             .Select(x => new object[] { Path.GetRelativePath(RepositoryRoot, x), x });
 
     public static IEnumerable<object[]> HostControllerFiles =>
-        Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "src", "ModulithDemo", "Host", "Controllers"), "*Controller.cs", SearchOption.AllDirectories)
+        Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "src", "Demos/Modulith", "Host", "Controllers"), "*Controller.cs", SearchOption.AllDirectories)
             .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
             .Select(x => new object[] { Path.GetRelativePath(RepositoryRoot, x), x });
 
     public static IEnumerable<object[]> FacadeFiles =>
-        Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "src", "ModulithDemo"), "*Facade.cs", SearchOption.AllDirectories)
+        Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "src", "Demos/Modulith"), "*Facade.cs", SearchOption.AllDirectories)
             .Where(x => x.Contains($"{Path.DirectorySeparatorChar}Application{Path.DirectorySeparatorChar}Facades{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
             .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
             .Select(x => new object[] { Path.GetRelativePath(RepositoryRoot, x), x });
 
     public static IEnumerable<object[]> AppServiceFiles =>
-        Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "src", "ModulithDemo"), "*AppService.cs", SearchOption.AllDirectories)
+        Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "src", "Demos/Modulith"), "*AppService.cs", SearchOption.AllDirectories)
             .Where(x => x.Contains($"{Path.DirectorySeparatorChar}Application{Path.DirectorySeparatorChar}Services{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
             .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
             .Select(x => new object[] { Path.GetRelativePath(RepositoryRoot, x), x });
@@ -182,7 +182,7 @@ public class ModulithArchitectureTests
     public void Modulith_public_types_should_stay_within_allowed_surface_areas()
     {
         var violations = new List<string>();
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "src", "ModulithDemo"), "*.cs", SearchOption.AllDirectories))
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "src", "Demos/Modulith"), "*.cs", SearchOption.AllDirectories))
         {
             if (file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
                 || file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
@@ -230,7 +230,7 @@ public class ModulithArchitectureTests
     public void Host_source_should_not_reference_modulith_implementation_namespaces()
     {
         var violations = new List<string>();
-        var hostRoot = Path.Combine(RepositoryRoot, "src", "ModulithDemo", "Host");
+        var hostRoot = Path.Combine(RepositoryRoot, "src", "Demos/Modulith", "Host");
         foreach (var file in Directory.EnumerateFiles(hostRoot, "*.cs", SearchOption.AllDirectories))
         {
             if (file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
@@ -261,7 +261,7 @@ public class ModulithArchitectureTests
     public void Migrations_should_not_create_cross_module_foreign_keys()
     {
         var violations = new List<string>();
-        var migrationsRoot = Path.Combine(RepositoryRoot, "src", "ModulithDemo", "Migrations", "Migrations");
+        var migrationsRoot = Path.Combine(RepositoryRoot, "src", "Demos/Modulith", "Migrations", "Migrations");
 
         foreach (var file in Directory.EnumerateFiles(migrationsRoot, "*.cs", SearchOption.AllDirectories))
         {
@@ -381,10 +381,12 @@ public class ModulithArchitectureTests
     private static string ExtractModuleName(string filePath)
     {
         var segments = filePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        var modulithDemoIndex = Array.FindIndex(segments, segment => string.Equals(segment, "ModulithDemo", StringComparison.OrdinalIgnoreCase));
-        if (modulithDemoIndex >= 0 && modulithDemoIndex + 1 < segments.Length)
+        var demosIndex = Array.FindIndex(segments, segment => string.Equals(segment, "Demos", StringComparison.OrdinalIgnoreCase));
+        if (demosIndex >= 0
+            && demosIndex + 2 < segments.Length
+            && string.Equals(segments[demosIndex + 1], "Modulith", StringComparison.OrdinalIgnoreCase))
         {
-            return segments[modulithDemoIndex + 1];
+            return segments[demosIndex + 2];
         }
 
         throw new InvalidOperationException($"Unable to determine module name from path '{filePath}'.");
@@ -436,11 +438,11 @@ public class ModulithArchitectureTests
     private static readonly Regex PublicTypePattern = new(@"^\s*public\s+(?:sealed\s+|static\s+|abstract\s+|partial\s+)*(?:class|interface|record|enum)\s+", RegexOptions.Compiled | RegexOptions.Multiline);
     private static readonly string[] AllowedPublicSurfacePatterns =
     [
-        @"^src\\ModulithDemo\\(Customer|Catalog|Ordering)\\Application\.Contracts\\.+\.cs$",
-        @"^src\\ModulithDemo\\Host\\Controllers\\Catalog\\ProductController\.cs$",
-        @"^src\\ModulithDemo\\Host\\Controllers\\Customer\\CustomerController\.cs$",
-        @"^src\\ModulithDemo\\Host\\Controllers\\Ordering\\OrderController\.cs$",
-        @"^src\\ModulithDemo\\Migrations\\Migrations\\.+\.cs$"
+        @"^src\\Demos\\Modulith\\(Customer|Catalog|Ordering)\\Application\.Contracts\\.+\.cs$",
+        @"^src\\Demos\\Modulith\\Host\\Controllers\\Catalog\\ProductController\.cs$",
+        @"^src\\Demos\\Modulith\\Host\\Controllers\\Customer\\CustomerController\.cs$",
+        @"^src\\Demos\\Modulith\\Host\\Controllers\\Ordering\\OrderController\.cs$",
+        @"^src\\Demos\\Modulith\\Migrations\\Migrations\\.+\.cs$"
     ];
 
     private sealed record ModuleDefinition(
@@ -477,7 +479,7 @@ public class ModulithArchitectureTests
             IReadOnlyList<string> allowedApplicationContractsProjectReferences,
             IReadOnlyList<string> allowedRepositoryProjectReferences)
         {
-            var moduleRoot = Path.Combine(RepositoryRoot, "src", "ModulithDemo", moduleName);
+            var moduleRoot = Path.Combine(RepositoryRoot, "src", "Demos/Modulith", moduleName);
             return new ModuleDefinition(
                 Path.Combine(moduleRoot, "Application", $"Adnc.Modulith.{moduleName}.Application.csproj"),
                 Path.Combine(moduleRoot, "Application.Contracts", $"Adnc.Modulith.{moduleName}.Application.Contracts.csproj"),

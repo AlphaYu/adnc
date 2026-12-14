@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Customer modulith application</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Application.Contracts\Adnc.Modulith.Customer.Application.Contracts.csproj" />
+    <ProjectReference Include="..\Repository\Adnc.Modulith.Customer.Repository.csproj" />
+    <ProjectReference Include="..\..\Ordering\Application.Contracts\Adnc.Modulith.Ordering.Application.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\ServiceShared\Application\Adnc.Shared.Application.csproj" />
+  </ItemGroup>
+</Project>

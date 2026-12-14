@@ -33,7 +33,7 @@
 
 以 Demo 的 Cust 服务为例，测试/预发/生产环境的 `appsettings.*.json` 已配置为 `Consul`：
 
-- `src/Demo/Cust/Api/appsettings.Staging.json`
+- `src/Demos/Microservices/Cust/Api/appsettings.Staging.json`
 
 结构如下（节选）：
 

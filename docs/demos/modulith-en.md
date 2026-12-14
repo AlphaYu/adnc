@@ -1,6 +1,6 @@
 # Modulith Demo
 
-`ModulithDemo` demonstrates three business modules running in one host and process, using one database provider and a shared MySQL database.
+`src/Demos/Modulith` demonstrates three business modules running in one host and process, using one database provider and a shared MySQL database.
 
 ## Modules and boundaries
 
@@ -32,7 +32,7 @@ The CAP dashboard is available at `/host/modulith/cap`.
 
 ## Run locally
 
-The demo requires MySQL, Redis, and RabbitMQ. Local ports and settings are in `src/ModulithDemo/Host/appsettings.Development.json`.
+The demo requires MySQL, Redis, and RabbitMQ. Local ports and settings are in `src/Demos/Modulith/Host/appsettings.Development.json`.
 
 From the repository root:
 

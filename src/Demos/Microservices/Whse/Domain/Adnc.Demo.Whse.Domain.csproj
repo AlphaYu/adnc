@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+    <ProjectReference Include="..\..\..\..\Infrastructures\Helper\Adnc.Infra.Helper.csproj" />
+		<ProjectReference Include="..\..\..\..\Infrastructures\IdGenerater\Adnc.Infra.IdGenerater.csproj" />
+		<ProjectReference Include="..\..\..\..\ServiceShared\Shared\Adnc.Shared.csproj" />
+		<ProjectReference Include="..\..\..\..\ServiceShared\Domain\Adnc.Shared.Domain.csproj" />
+		<ProjectReference Include="..\..\Shared\Remote.Event\Adnc.Demo.Remote.Event.csproj" />
+	</ItemGroup>
+</Project>

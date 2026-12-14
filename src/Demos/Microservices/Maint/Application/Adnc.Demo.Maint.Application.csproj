@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+	  <Compile Remove="Contracts\Dtos\DtoValidators\**" />
+	  <EmbeddedResource Remove="Contracts\Dtos\DtoValidators\**" />
+	  <None Remove="Contracts\Dtos\DtoValidators\**" />
+	</ItemGroup>
+	<ItemGroup>
+    <ProjectReference Include="..\..\..\..\ServiceShared\Application\Adnc.Shared.Application.csproj" />
+    <ProjectReference Include="..\Repository\Adnc.Demo.Maint.Repository.csproj" />
+	</ItemGroup>
+</Project>
