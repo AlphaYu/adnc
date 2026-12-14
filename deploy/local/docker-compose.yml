@@ -4,6 +4,11 @@ services:
     environment:
       MARIADB_DATABASE: adnc_modulith
       MARIADB_ROOT_PASSWORD: "alpha.netcore"
+    volumes:
+      - type: bind
+        source: ../../database/mysql/adnc_syslog.sql
+        target: /docker-entrypoint-initdb.d/10-adnc_syslog.sql
+        read_only: true
     ports:
       - "3306:3306"
     healthcheck:
