@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Adnc.Shared.WebApi.Filters;
 using FluentValidation;
 using ProblemDetails = Microsoft.AspNetCore.Mvc.ProblemDetails;
 
@@ -14,6 +15,8 @@ public abstract partial class AbstractWebApiRegistrar
     /// </summary>
     protected virtual void AddControllers()
     {
+        ValidatorOptions.Global.DefaultClassLevelCascadeMode = CascadeMode.Continue;
+
         Services
             .AddControllers(options => options.Filters.Add(typeof(CustomExceptionFilterAttribute)))
             .AddJsonOptions(options =>
@@ -31,15 +34,8 @@ public abstract partial class AbstractWebApiRegistrar
                 options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
             });
 
-        Services
-            .AddFluentValidationAutoValidation(cfg =>
-            {
-                // Continue validating the remaining items after a validation failure
-                ValidatorOptions.Global.DefaultClassLevelCascadeMode = CascadeMode.Continue;
-                //cfg.ValidatorOptions.DefaultClassLevelCascadeMode = FluentValidation.CascadeMode.Continue;
-                // Optionally set validator factory if you have problems with scope resolve inside validators.
-                // cfg.ValidatorFactoryType = typeof(HttpContextServiceProviderValidatorFactory);
-            });
+        Services.AddScoped<FluentValidationActionFilter>();
+        Services.Configure<MvcOptions>(options => options.Filters.AddService<FluentValidationActionFilter>());
 
         Services
             .Configure<ApiBehaviorOptions>(options =>

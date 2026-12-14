@@ -15,7 +15,6 @@
 		<PackageReference Include="FluentValidation">
 		  <TreatAsUsed>true</TreatAsUsed>
 		</PackageReference>
-		<PackageReference Include="FluentValidation.AspNetCore" />
 		<PackageReference Include="MicroElements.Swashbuckle.FluentValidation" />
 		<PackageReference Include="Swashbuckle.AspNetCore" />
 		<PackageReference Include="Swashbuckle.AspNetCore.SwaggerGen" />

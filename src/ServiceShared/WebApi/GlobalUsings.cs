@@ -10,7 +10,6 @@ global using Adnc.Shared;
 global using Adnc.Shared.Application.Contracts.ResultModels;
 global using Adnc.Shared.Remote.Handlers.Token;
 global using Adnc.Shared.Remote.Http.Services;
-global using FluentValidation.AspNetCore;
 global using MicroElements.Swashbuckle.FluentValidation.AspNetCore;
 global using Microsoft.AspNetCore.Authentication;
 global using Microsoft.AspNetCore.Authentication.JwtBearer;
