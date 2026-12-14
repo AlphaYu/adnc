@@ -31,6 +31,7 @@ ADNC 是一个基于 `.NET 8` 的开源分布式/微服务框架，也可以用�
 - `src/ServiceShared`：服务通用层，比如 WebApi 启动封装、远程调用封装、通用中间件等。
 - `src/Gateways`：网关（Ocelot）。
 - `src/Demo`：可运行的示例微服务，用来展示不同的服务组织方式。
+- `src/ModulithDemo`：在一个 Host 中运行三个业务模块的模块化单体 Demo。
 
 ### 1.2 Demo 服务的“示范意义”
 
@@ -42,6 +43,8 @@ Demo 不只是“能跑的样例”，更重要的是它在演示：同一套基
 - Ord / Whse：带领域层的 DDD 结构
 
 这能帮你在真实项目里做取舍：**不是所有服务都必须 DDD，也不是所有服务都适合堆在一个工程里**。
+
+仓库还包含一个独立的 Modulith 示例，用于展示进程内模块边界和事件协作。详见[微服务 Demo](/demos/microservices-zh)和 [Modulith Demo](/demos/modulith-zh) 指南。
 
 ---
 

@@ -24,7 +24,7 @@
 
 `ADNC` is an open-source `.NET 8` framework for building modular business systems that can evolve from modular monoliths into distributed microservices. It brings together the infrastructure, conventions, and sample services that teams typically need when building production-grade systems: gateway routing, service discovery, centralized configuration, authentication, inter-service communication, event-driven integration, persistence, caching, observability, resilience, and deployment support.
 
-The repository is both a framework and a working reference implementation. It includes reusable `Adnc.Infra.*` packages, shared service-layer packages, an Ocelot gateway, a multi-service demo domain, database scripts, Docker Compose infrastructure assets, and English/Chinese documentation.
+The repository is both a framework and a working reference implementation. It includes reusable `Adnc.Infra.*` packages, shared service-layer packages, an Ocelot gateway, microservices and Modulith demos, database scripts, Docker Compose infrastructure assets, and English/Chinese documentation.
 
 ADNC is intentionally not a one-size-fits-all template. It demonstrates how different service shapes can coexist in the same system: classic layered services, compact single-project services, and DDD-style services with explicit domain layers.
 
@@ -158,14 +158,16 @@ adnc
 ├── database/                  Database initialization script
 ├── deploy/                    Docker Compose assets for staging-like infrastructure
 ├── docs/
+│   ├── demos/                 Demo guides in English and Chinese
 │   ├── architecture/          Architecture decision records
-│   └── wiki/                  English and Chinese documentation source
+│   └── wiki/                  English and Chinese framework documentation
 ├── src/
 │   ├── Infrastructures/       ADNC infrastructure packages
 │   ├── ServiceShared/         Shared service-layer building blocks
 │   ├── Gateways/              Ocelot gateway
-│   └── Demo/                  Demo microservices
-├── test/                      Test-related projects
+│   ├── Demo/                  Demo microservices
+│   └── ModulithDemo/          Modular monolith demo
+├── tests/                     Test-related projects
 ├── README.md
 ├── README_ZH.md
 └── LICENSE
@@ -178,7 +180,8 @@ adnc
 | `src/Adnc.sln`                        | Main solution containing the ADNC framework projects |
 | `src/Infrastructures/Adnc.Infra.sln`  | Infrastructure-only solution                         |
 | `src/ServiceShared/Adnc.Shared.sln`   | Shared service-layer solution                        |
-| `src/Demo/Adnc.Demo.sln`              | Demo service solution                                |
+| `src/Demo/Adnc.Demo.sln`              | Microservices demo solution                         |
+| `src/Adnc.Modulith.sln`               | Modular monolith demo solution                      |
 | `src/Gateways/Ocelot/Adnc.Ocelot.sln` | Ocelot gateway solution                              |
 
 Build configuration is centralized through:
@@ -189,97 +192,26 @@ Build configuration is centralized through:
 
 ## Getting Started
 
-The fastest way to get started is to follow the quick start guide. The demo requires infrastructure such as Consul, Redis, RabbitMQ, MySQL, logging components, and service configuration, so the startup sequence matters.
+Use the quick start guide for the microservices demo. The two demos have separate setup instructions and solutions.
 
-1. Install the `.NET 8 SDK`.
-2. Read the [ADNC Quick Start Guide](https://docs.aspdotnetcore.net/wiki/en/02-quickstart).
-3. Open `src/Adnc.sln` for framework packages or `src/Demo/Adnc.Demo.sln` for demo services.
-4. Prepare infrastructure from the quick start guide or the Docker Compose assets in `deploy/staging`.
-5. Initialize demo data from [`database/mysql/adnc.sql`](./database/mysql/adnc.sql).
-6. Start the gateway and demo services in the documented order.
+1. Install the .NET SDK required by `src/Directory.Build.props`.
+2. Choose a guide: [Microservices Demo](https://docs.aspdotnetcore.net/demos/microservices-en) or [Modulith Demo](https://docs.aspdotnetcore.net/demos/modulith-en).
+3. Open `src/Adnc.sln` for framework packages, `src/Demo/Adnc.Demo.sln` for microservices, or `src/Adnc.Modulith.sln` for the Modulith.
 
-For Docker-oriented setup, use the [Quick Docker Deployment Guide](https://docs.aspdotnetcore.net/wiki/en/03-quickly-docker-deploy).
+For microservices deployment, see the [Quick Docker Deployment Guide](https://docs.aspdotnetcore.net/wiki/en/03-quickly-docker-deploy).
 
-## Demo Domain
+## Demos
 
-The demo contains five business services and shared cross-service contracts. Each service uses a different structure to make the architectural trade-offs visible.
+ADNC includes two complementary examples. The microservices demo shows independently hosted services and distributed integration; the Modulith demo shows explicit module boundaries in one host and process.
 
-| Service | Business Scope                                               | Architecture Style                                           |
-| ------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| Admin   | Organization, users, roles, permissions, dictionaries, and configuration | Classic layered architecture with separated application contracts |
-| Maint   | Logs, audits, and operations management                      | Classic layered architecture with contracts merged into the application layer |
-| Cust    | Customer management                                          | Minimal single-project service                               |
-| Ord     | Order management                                             | DDD-style service with a domain layer                        |
-| Whse    | Warehouse management                                         | DDD-style service with a domain layer                        |
-
-### Shared Contracts
-
-```text
-src/Demo/Shared
-├── Remote.Event/      Integration event contracts
-├── Remote.Grpc/       gRPC client definitions
-├── Remote.Http/       HTTP client definitions
-├── protos/            gRPC protocol definitions
-└── resources/         Shared configuration and resources
-```
-
-### Service Layouts
-
-```text
-Admin/
-├── Api/
-├── Application/
-├── Application.Contracts/
-└── Repository/
-
-Maint/
-├── Api/
-├── Application/
-└── Repository/
-
-Cust/
-└── Api/
-
-Ord/
-├── Api/
-├── Application/
-├── Domain/
-└── Migrations/
-
-Whse/
-├── Api/
-├── Application/
-├── Domain/
-└── Migrations/
-```
+| Demo | Focus | Guide |
+| ---- | ----- | ----- |
+| Microservices | Five services with varied project structures, a gateway, and cross-service contracts | [English](https://docs.aspdotnetcore.net/demos/microservices-en) · [中文](https://docs.aspdotnetcore.net/demos/microservices-zh) |
+| Modulith | Customer, Catalog, and Ordering modules in one host, with a CAP-based order saga | [English](https://docs.aspdotnetcore.net/demos/modulith-en) · [中文](https://docs.aspdotnetcore.net/demos/modulith-zh) |
 
 ## Documentation
 
-| Index | Topic                                                        |
-| ----- | ------------------------------------------------------------ |
-| 01    | [ADNC Project Tour: A Practical .NET 8 Implementation](https://docs.aspdotnetcore.net/wiki/en/01-adnc-intro) |
-| 02    | [ADNC Quick Start Guide](https://docs.aspdotnetcore.net/wiki/en/02-quickstart) |
-| 03    | [ADNC Quick Docker Deployment Guide](https://docs.aspdotnetcore.net/wiki/en/03-quickly-docker-deploy) |
-| 04    | [ADNC Configuration Nodes Detailed Explanation](https://docs.aspdotnetcore.net/wiki/en/04-appsettings) |
-| 05    | [ADNC Development Workflow](https://docs.aspdotnetcore.net/wiki/en/05-feature-dev-guide) |
-| 06    | [ADNC Repository Layer Development Guide](https://docs.aspdotnetcore.net/wiki/en/06-repository-dev-guide) |
-| 07    | [ADNC Service Layer Development Guide](https://docs.aspdotnetcore.net/wiki/en/07-service-dev-guide) |
-| 08    | [ADNC API Layer Development Guide](https://docs.aspdotnetcore.net/wiki/en/08-api-dev-guide) |
-| 09    | [ADNC Authentication and Authorization](https://docs.aspdotnetcore.net/wiki/en/09-claims-based-authentication) |
-| 10    | [ADNC Repository Usage: Basic Functionality](https://docs.aspdotnetcore.net/wiki/en/10-efcore-pemelo-curd) |
-| 11    | [ADNC Repository Usage: Code First](https://docs.aspdotnetcore.net/wiki/en/11-efcore-pemelo-codefirst) |
-| 12    | [ADNC Repository Usage: Switching Database Types](https://docs.aspdotnetcore.net/wiki/en/12-efcore-pemelo-sqlserver) |
-| 13    | [ADNC Repository Usage: Transactions and Unit of Work](https://docs.aspdotnetcore.net/wiki/en/13-efcore-pemolo-unitofwork) |
-| 14    | [ADNC Repository Usage: Executing Raw SQL](https://docs.aspdotnetcore.net/wiki/en/14-efcore-pemelo-sql) |
-| 15    | [ADNC Repository Usage: Read/Write Splitting](https://docs.aspdotnetcore.net/wiki/en/15-maxsale-readwritesplit) |
-| 16    | [ADNC ID Generator: Snowflake Algorithm](https://docs.aspdotnetcore.net/wiki/en/16-snowflake-max_value-wokerid) |
-| 17    | [ADNC Cache: Redis, Distributed Locks, and Bloom Filters](https://docs.aspdotnetcore.net/wiki/en/17-cache-redis-distributedlock-bloomfilter) |
-| 18    | [ADNC Inter-service Communication: HTTP with Refit](https://docs.aspdotnetcore.net/wiki/en/18-service-http-call) |
-| 19    | [ADNC Inter-service Communication: gRPC](https://docs.aspdotnetcore.net/wiki/en/19-service-grpc-call) |
-| 20    | [ADNC Inter-service Communication: Events with CAP](https://docs.aspdotnetcore.net/wiki/en/20-service-event-call) |
-| 21    | [ADNC Observability: Enabling SkyAPM and SkyWalking](https://docs.aspdotnetcore.net/wiki/en/21-skyapm-tracing) |
-| 22    | [ADNC Configuration Center: Consul](https://docs.aspdotnetcore.net/wiki/en/22-config-center) |
-| 23    | [ADNC Service Registry: Consul](https://docs.aspdotnetcore.net/wiki/en/23-registry-center) |
+Browse the [English documentation](https://docs.aspdotnetcore.net/) or [中文文档](https://docs.aspdotnetcore.net/README_ZH).
 
 ## Ecosystem
 

@@ -1,5 +1,9 @@
 * [ADNC Documentation](/)
 
+* Demos
+  * [Microservices Demo](/demos/microservices-en)
+  * [Modulith Demo](/demos/modulith-en)
+
 * Getting Started
   * [Project tour](/wiki/en/01-adnc-intro)
   * [Quick start](/wiki/en/02-quickstart)

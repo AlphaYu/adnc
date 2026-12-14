@@ -31,6 +31,7 @@ The main body of the repository is under `src` (see `README.md` for details):
 - `src/ServiceShared`: Common service layer, such as WebApi startup encapsulation, remote call encapsulation, common middleware, and so on.
 - `src/Gateways`: Gateway (Ocelot).
 - `src/Demo`: Runnable sample microservices used to demonstrate different service organization styles.
+- `src/ModulithDemo`: A modular monolith demo with three business modules in one host.
 
 ## 1.2 The "Demonstration Value" of the Demo Services
 
@@ -42,6 +43,8 @@ The demos are not just "runnable samples." More importantly, they demonstrate th
 - Ord / Whse: DDD structure with a domain layer
 
 This helps you make trade-offs in real projects: **not every service must use DDD, and not every service is suitable for being piled into one project**.
+
+The repository also includes a separate Modulith example that demonstrates in-process module boundaries and event-driven collaboration. See the [Microservices Demo](/demos/microservices-en) and [Modulith Demo](/demos/modulith-en) guides.
 
 ---
 

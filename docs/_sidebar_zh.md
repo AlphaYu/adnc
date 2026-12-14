@@ -1,5 +1,9 @@
 * [ADNC 文档](/README_ZH)
 
+* Demo 指南
+  * [微服务 Demo](/demos/microservices-zh)
+  * [Modulith Demo](/demos/modulith-zh)
+
 * 入门
   * [项目导览](/wiki/zh-cn/01-adnc-intro-zh)
   * [快速上手](/wiki/zh-cn/02-quickstart-zh)

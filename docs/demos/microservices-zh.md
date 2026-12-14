@@ -1,0 +1,30 @@
+# 微服务 Demo
+
+微服务 Demo 展示 ADNC 的共享基础设施如何支撑不同业务规模和项目结构的服务。各服务可以独立运行；Ocelot 网关和共享契约用于演示跨服务集成。
+
+## 服务组成
+
+| 服务 | 业务范围 | 项目组织方式 |
+| --- | --- | --- |
+| Admin | 用户、角色、权限和系统配置 | 分层架构，应用契约单独放在 `Application.Contracts` |
+| Maint | 运维、日志和审计 | 分层架构，契约与实现合并在 `Application` |
+| Cust | 客户管理 | 紧凑的单项目服务 |
+| Ord | 订单管理 | 带领域层的 DDD 风格 |
+| Whse | 仓库管理 | 带领域层的 DDD 风格 |
+
+`src/Demo/Shared` 存放跨服务事件契约、HTTP 和 gRPC 客户端、协议文件及共享配置。Ocelot 网关位于 `src/Gateways/Ocelot`。
+
+## 本地运行
+
+1. 安装 `src/Directory.Build.props` 指定目标框架所需的 .NET SDK。
+2. 在 `src/Demo/Shared/resources/appsettings.shared.Development.json` 配置共享依赖，并在各 API 项目的 `appsettings.Development.json` 配置服务专属设置。
+3. 按[快速上手指南](../wiki/zh-cn/02-quickstart-zh)启动所需基础设施，包括 MySQL、Redis、RabbitMQ，以及按需使用的 Consul。
+4. 使用仓库中的 `database/mysql/adnc.sql` 初始化微服务 Demo 数据库。
+5. 构建 `src/Demo/Adnc.Demo.sln`。本地端到端体验可按快速上手指南启动 Ocelot 网关以及 Admin、Maint、Cust API。
+
+部署步骤见[快速 Docker 部署指南](../wiki/zh-cn/03-quickly-docker-deploy-zh)。
+
+## 延伸阅读
+
+- [ADNC 框架文档](../README_ZH)
+- [Modulith Demo](modulith-zh)

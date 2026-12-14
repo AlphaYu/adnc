@@ -2,7 +2,12 @@
 
 ADNC is a pragmatic .NET 8 framework for modular monoliths to evolve seamlessly into distributed microservices.
 
-This Docsify site is organized by topic. Start with the quick start guides if you want to run the project locally, or jump directly to a specific development area.
+This Docsify site is organized by topic. Start with a demo guide to compare the microservices and Modulith examples, then use the framework guides for setup and development details.
+
+## Demos
+
+- [Microservices Demo](demos/microservices-en)
+- [Modulith Demo](demos/modulith-en)
 
 ## Getting Started
 
