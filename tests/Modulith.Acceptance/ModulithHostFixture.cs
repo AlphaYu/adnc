@@ -237,6 +237,41 @@ public sealed class ModulithHostFixture : IAsyncLifetime
         await command.ExecuteNonQueryAsync();
     }
 
+    public async Task WaitForOperationLogAsync(string logName, long inputId, bool succeed, TimeSpan timeout)
+    {
+        var builder = new MySqlConnectionStringBuilder(_connectionString)
+        {
+            Database = "adnc_syslog"
+        };
+        await using var connection = new MySqlConnection(builder.ConnectionString);
+        await connection.OpenAsync();
+
+        var startedAt = DateTime.UtcNow;
+        while (DateTime.UtcNow - startedAt < timeout)
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = """
+                SELECT COUNT(*)
+                FROM operation_log
+                WHERE LogName = @logName
+                  AND Succeed = @succeed
+                  AND Message LIKE @inputIdPattern
+                """;
+            command.Parameters.AddWithValue("@logName", logName);
+            command.Parameters.AddWithValue("@succeed", succeed);
+            command.Parameters.AddWithValue("@inputIdPattern", $"%{inputId}%");
+
+            if (Convert.ToInt64(await command.ExecuteScalarAsync()) > 0)
+            {
+                return;
+            }
+
+            await Task.Delay(100);
+        }
+
+        throw new TimeoutException($"Operation log '{logName}' with success state '{succeed}' was not persisted.");
+    }
+
     public async Task WaitForSuccessfulDeliveriesAsync<TEvent>(long eventId, int expectedCount, TimeSpan timeout)
         where TEvent : class
     {

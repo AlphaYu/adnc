@@ -1,5 +1,6 @@
 using Adnc.Modulith.Catalog.Application.Contracts.Events;
 using Adnc.Modulith.Customer.Application.Contracts.Events;
+using Adnc.Modulith.Ordering.Application.Contracts.Events;
 
 namespace Adnc.Modulith.AcceptanceTests.TestCases;
 
@@ -49,6 +50,45 @@ public sealed class ModulithAcceptanceTests(ModulithHostFixture fixture) : IClas
         Assert.Equal(8, product.Stock);
         Assert.False(order.CustomerCompensationRequested);
         Assert.False(order.CatalogCompensationRequested);
+    }
+
+    [ModulithMySqlFact]
+    public async Task Order_creation_failure_rolls_back_order_and_cap_event_and_logs_failure()
+    {
+        var customerId = await CreateCustomerAsync("rollback");
+        await RechargeCustomerAsync(customerId, 100m);
+        var productId = await CreateProductAsync("rollback-product", 20m, 5);
+
+        await fixture.ExecuteAsync("""
+            CREATE TRIGGER `test_fail_order_update`
+            BEFORE UPDATE ON `mod_ordering_order`
+            FOR EACH ROW
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Simulated order update failure'
+            """);
+
+        try
+        {
+            using var response = await fixture.Client.PostAsJsonAsync("/api/ordering/orders", new
+            {
+                customerId,
+                productId,
+                quantity = 1
+            });
+
+            Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+            Assert.Equal(0, await fixture.ExecuteScalarAsync(
+                "SELECT COUNT(*) FROM `mod_ordering_order` WHERE `customerid` = @customerId",
+                ("@customerId", customerId)));
+            Assert.Equal(0, await fixture.ExecuteScalarAsync(
+                "SELECT COUNT(*) FROM `cap.published` WHERE `Name` = @eventName AND `Content` LIKE @contentPattern",
+                ("@eventName", nameof(OrderSubmittedEvent)),
+                ("@contentPattern", $"%{customerId}%")));
+            await fixture.WaitForOperationLogAsync("Create order", customerId, succeed: false, TimeSpan.FromSeconds(15));
+        }
+        finally
+        {
+            await fixture.ExecuteAsync("DROP TRIGGER IF EXISTS `test_fail_order_update`");
+        }
     }
 
     [ModulithMySqlFact]
