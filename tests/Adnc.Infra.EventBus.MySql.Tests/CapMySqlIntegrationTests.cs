@@ -379,7 +379,11 @@ public sealed class BusinessEntity : EfEntity
     public string Name { get; set; } = string.Empty;
 }
 
-public sealed record TestEvent(long BusinessId, string Token);
+public sealed record TestEvent(long BusinessId, string Token) : IEvent
+{
+    public long Id { get; set; }
+    public string EventTarget { get; set; } = string.Empty;
+}
 
 internal sealed class RecordingDispatcher : IDispatcher
 {

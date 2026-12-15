@@ -882,97 +882,97 @@ public sealed class ConcreteSubscriberIdempotencyTests
     {
         public List<object> PublishedEvents { get; } = [];
 
-        public Task PublishAsync<T>(T contentObj, string? callbackName = null, CancellationToken cancellationToken = default) where T : class
+        public Task PublishAsync<T>(T contentObj, string? callbackName = null, CancellationToken cancellationToken = default) where T : class, IEvent
         {
             PublishedEvents.Add(contentObj);
             return Task.CompletedTask;
         }
 
-        public Task PublishAsync<T>(T contentObj, IDictionary<string, string?> headers, CancellationToken cancellationToken = default) where T : class
+        public Task PublishAsync<T>(T contentObj, IDictionary<string, string?> headers, CancellationToken cancellationToken = default) where T : class, IEvent
         {
             PublishedEvents.Add(contentObj);
             return Task.CompletedTask;
         }
 
-        public void Publish<T>(T contentObj, string? callbackName = null) where T : class
+        public void Publish<T>(T contentObj, string? callbackName = null) where T : class, IEvent
             => PublishedEvents.Add(contentObj);
 
-        public void Publish<T>(T contentObj, IDictionary<string, string?> headers) where T : class
+        public void Publish<T>(T contentObj, IDictionary<string, string?> headers) where T : class, IEvent
             => PublishedEvents.Add(contentObj);
 
-        public Task PublishDelayAsync<T>(TimeSpan delayTime, T? contentObj, IDictionary<string, string?> headers, CancellationToken cancellationToken = default)
+        public Task PublishDelayAsync<T>(TimeSpan delayTime, T? contentObj, IDictionary<string, string?> headers, CancellationToken cancellationToken = default) where T : class, IEvent
         {
             if (contentObj is not null)
                 PublishedEvents.Add(contentObj);
             return Task.CompletedTask;
         }
 
-        public Task PublishDelayAsync<T>(TimeSpan delayTime, T? contentObj, string? callbackName = null, CancellationToken cancellationToken = default)
+        public Task PublishDelayAsync<T>(TimeSpan delayTime, T? contentObj, string? callbackName = null, CancellationToken cancellationToken = default) where T : class, IEvent
         {
             if (contentObj is not null)
                 PublishedEvents.Add(contentObj);
             return Task.CompletedTask;
         }
 
-        public void PublishDelay<T>(TimeSpan delayTime, T? contentObj, IDictionary<string, string?> headers)
+        public void PublishDelay<T>(TimeSpan delayTime, T? contentObj, IDictionary<string, string?> headers) where T : class, IEvent
         {
             if (contentObj is not null)
                 PublishedEvents.Add(contentObj);
         }
 
-        public void PublishDelay<T>(TimeSpan delayTime, T? contentObj, string? callbackName = null)
+        public void PublishDelay<T>(TimeSpan delayTime, T? contentObj, string? callbackName = null) where T : class, IEvent
         {
             if (contentObj is not null)
                 PublishedEvents.Add(contentObj);
         }
 
-        public Task PublishAsync<T>(string name, T? contentObj, string? callbackName = null, CancellationToken cancellationToken = default)
-        {
-            if (contentObj is not null)
-                PublishedEvents.Add(contentObj);
-            return Task.CompletedTask;
-        }
-
-        public Task PublishAsync<T>(string name, T? contentObj, IDictionary<string, string?> headers, CancellationToken cancellationToken = default)
+        public Task PublishAsync<T>(string name, T? contentObj, string? callbackName = null, CancellationToken cancellationToken = default) where T : class, IEvent
         {
             if (contentObj is not null)
                 PublishedEvents.Add(contentObj);
             return Task.CompletedTask;
         }
 
-        public void Publish<T>(string name, T? contentObj, string? callbackName = null)
-        {
-            if (contentObj is not null)
-                PublishedEvents.Add(contentObj);
-        }
-
-        public void Publish<T>(string name, T? contentObj, IDictionary<string, string?> headers)
-        {
-            if (contentObj is not null)
-                PublishedEvents.Add(contentObj);
-        }
-
-        public Task PublishDelayAsync<T>(TimeSpan delayTime, string name, T? contentObj, IDictionary<string, string?> headers, CancellationToken cancellationToken = default)
+        public Task PublishAsync<T>(string name, T? contentObj, IDictionary<string, string?> headers, CancellationToken cancellationToken = default) where T : class, IEvent
         {
             if (contentObj is not null)
                 PublishedEvents.Add(contentObj);
             return Task.CompletedTask;
         }
 
-        public Task PublishDelayAsync<T>(TimeSpan delayTime, string name, T? contentObj, string? callbackName = null, CancellationToken cancellationToken = default)
+        public void Publish<T>(string name, T? contentObj, string? callbackName = null) where T : class, IEvent
+        {
+            if (contentObj is not null)
+                PublishedEvents.Add(contentObj);
+        }
+
+        public void Publish<T>(string name, T? contentObj, IDictionary<string, string?> headers) where T : class, IEvent
+        {
+            if (contentObj is not null)
+                PublishedEvents.Add(contentObj);
+        }
+
+        public Task PublishDelayAsync<T>(TimeSpan delayTime, string name, T? contentObj, IDictionary<string, string?> headers, CancellationToken cancellationToken = default) where T : class, IEvent
         {
             if (contentObj is not null)
                 PublishedEvents.Add(contentObj);
             return Task.CompletedTask;
         }
 
-        public void PublishDelay<T>(TimeSpan delayTime, string name, T? contentObj, IDictionary<string, string?> headers)
+        public Task PublishDelayAsync<T>(TimeSpan delayTime, string name, T? contentObj, string? callbackName = null, CancellationToken cancellationToken = default) where T : class, IEvent
+        {
+            if (contentObj is not null)
+                PublishedEvents.Add(contentObj);
+            return Task.CompletedTask;
+        }
+
+        public void PublishDelay<T>(TimeSpan delayTime, string name, T? contentObj, IDictionary<string, string?> headers) where T : class, IEvent
         {
             if (contentObj is not null)
                 PublishedEvents.Add(contentObj);
         }
 
-        public void PublishDelay<T>(TimeSpan delayTime, string name, T? contentObj, string? callbackName = null)
+        public void PublishDelay<T>(TimeSpan delayTime, string name, T? contentObj, string? callbackName = null) where T : class, IEvent
         {
             if (contentObj is not null)
                 PublishedEvents.Add(contentObj);
