@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\..\Infrastructures\Repository\Adnc.Infra.Repository.csproj" />
+		<ProjectReference Include="..\..\..\..\Infrastructures\Repository.EfCore\Adnc.Infra.Repository.EfCore.csproj" />
     <ProjectReference Include="..\..\..\..\Infrastructures\Repository.Dapper\Adnc.Infra.Repository.Dapper.csproj" />
-    <ProjectReference Include="..\..\..\..\Infrastructures\Repository.EfCore.Mysql\Adnc.Infra.Repository.EfCore.MySql.csproj" />
+    <PackageReference Include="Microting.EntityFrameworkCore.MySql" />
 		<ProjectReference Include="..\..\..\..\ServiceShared\Repository\Adnc.Shared.Repository.csproj" />
 		<ProjectReference Include="..\..\..\..\ServiceShared\Shared\Adnc.Shared.csproj" />
 	</ItemGroup>

@@ -7,6 +7,5 @@
     <ProjectReference Include="..\..\Infrastructures\EventBus\Adnc.Infra.EventBus.csproj" />
     <ProjectReference Include="..\..\Infrastructures\Repository\Adnc.Infra.Repository.csproj" />
     <ProjectReference Include="..\..\Infrastructures\Repository.EfCore\Adnc.Infra.Repository.EfCore.csproj" />
-		<ProjectReference Include="..\Repository\Adnc.Shared.Repository.csproj" />
 	</ItemGroup>
 </Project>

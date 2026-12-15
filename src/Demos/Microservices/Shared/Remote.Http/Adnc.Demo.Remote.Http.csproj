@@ -3,7 +3,6 @@
 		<Description>This layer is used to define Refit clients (interfaces) and does not need to be published to NuGet.</Description>
 	</PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\..\..\Infrastructures\Core\Adnc.Infra.Core.csproj" />
     <ProjectReference Include="..\..\..\..\ServiceShared\Remote\Adnc.Shared.Remote.csproj" />
   </ItemGroup>
 </Project>

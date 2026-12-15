@@ -3,9 +3,8 @@
     <Description>ADNC modulith migrations entry</Description>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Customer\Repository\Adnc.Modulith.Customer.Repository.csproj" />
-    <ProjectReference Include="..\Catalog\Repository\Adnc.Modulith.Catalog.Repository.csproj" />
-    <ProjectReference Include="..\Ordering\Repository\Adnc.Modulith.Ordering.Repository.csproj" />
+    <ProjectReference Include="..\..\..\Infrastructures\Repository.EfCore\Adnc.Infra.Repository.EfCore.csproj" />
+    <PackageReference Include="Microting.EntityFrameworkCore.MySql" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">

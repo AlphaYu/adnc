@@ -460,17 +460,17 @@ public class ModulithArchitectureTests
                 "Customer",
                 ["Adnc.Modulith.Customer.Application.Contracts", "Adnc.Modulith.Customer.Repository", "Adnc.Modulith.Ordering.Application.Contracts", "Adnc.Shared.Application"],
                 ["Adnc.Infra.EventBus", "Adnc.Shared.Application.Contracts"],
-                ["Adnc.Infra.Repository", "Adnc.Infra.Repository.EfCore.MySql", "Adnc.Shared.Repository"]),
+                ["Adnc.Infra.Repository", "Adnc.Infra.Repository.EfCore", "Adnc.Shared.Repository"]),
             ["Catalog"] = Create(
                 "Catalog",
                 ["Adnc.Modulith.Catalog.Application.Contracts", "Adnc.Modulith.Catalog.Repository", "Adnc.Modulith.Ordering.Application.Contracts", "Adnc.Shared.Application"],
                 ["Adnc.Infra.EventBus", "Adnc.Shared.Application.Contracts"],
-                ["Adnc.Infra.Repository", "Adnc.Infra.Repository.EfCore.MySql", "Adnc.Shared.Repository"]),
+                ["Adnc.Infra.Repository", "Adnc.Infra.Repository.EfCore", "Adnc.Shared.Repository"]),
             ["Ordering"] = Create(
                 "Ordering",
                 ["Adnc.Modulith.Catalog.Application.Contracts", "Adnc.Modulith.Customer.Application.Contracts", "Adnc.Modulith.Ordering.Application.Contracts", "Adnc.Modulith.Ordering.Repository", "Adnc.Shared.Application"],
                 ["Adnc.Infra.Core", "Adnc.Infra.EventBus", "Adnc.Shared.Application.Contracts"],
-                ["Adnc.Infra.Repository", "Adnc.Infra.Repository.EfCore.MySql", "Adnc.Shared.Repository"])
+                ["Adnc.Infra.Repository", "Adnc.Infra.Repository.EfCore", "Adnc.Shared.Repository"])
         };
 
         private static ModuleDefinition Create(

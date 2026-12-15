@@ -11,6 +11,7 @@
     <PackageReference Include="DotNetCore.CAP.RabbitMQ" />
 		<PackageReference Include="EFCore.NamingConventions" />
 		<PackageReference Include="Grpc.Net.ClientFactory" />
+		<PackageReference Include="Refit.HttpClientFactory" />
 		<PackageReference Include="AutoMapper" />
     <PackageReference Include="FluentValidation" />
   </ItemGroup>

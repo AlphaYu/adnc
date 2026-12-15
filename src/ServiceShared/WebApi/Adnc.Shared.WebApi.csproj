@@ -22,9 +22,9 @@
 		<PackageReference Include="MiniProfiler.EntityFrameworkCore" />
 		<!--<PackageReference Include="SkyApm.Diagnostics.MongoDB"/>-->
 		<PackageReference Include="RabbitMQ.Client" />
+		<PackageReference Include="DotNetCore.CAP.RabbitMQ" />
 		<PackageReference Include="MySqlConnector" />
 		<PackageReference Include="Microsoft.Data.SqlClient" />
-		<PackageReference Include="Microsoft.Bcl.Cryptography" />
 		<PackageReference Include="StackExchange.Redis" />
 		<PackageReference Include="prometheus-net.AspNetCore" />
 		<PackageReference Include="prometheus-net.DotNetRuntime" />
@@ -40,12 +40,9 @@
 		<PackageReference Include="SkyAPM.Agent.AspNetCore">
 			<TreatAsUsed>true</TreatAsUsed>
 		</PackageReference>
-		<PackageReference Include="DotNetCore.CAP.Dashboard.K8s" />
 	</ItemGroup>
 	<ItemGroup>
     <ProjectReference Include="..\..\Infrastructures\Consul\Adnc.Infra.Consul.csproj" />
-    <ProjectReference Include="..\..\Infrastructures\EventBus.Cap\Adnc.Infra.EventBus.Cap.csproj" />
-    <ProjectReference Include="..\..\Infrastructures\Helper\Adnc.Infra.Helper.csproj" />
     <ProjectReference Include="..\..\Infrastructures\Redis.Caching\Adnc.Infra.Redis.Caching.csproj" />
 		<ProjectReference Include="..\Application.Contracts\Adnc.Shared.Application.Contracts.csproj" />
 		<ProjectReference Include="..\Remote\Adnc.Shared.Remote.csproj" />

@@ -27,5 +27,6 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <TreatAsUsed>true</TreatAsUsed>
     </PackageReference>
+    <PackageReference Include="DotNetCore.CAP.Dashboard.K8s" />
   </ItemGroup>
 </Project>

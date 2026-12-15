@@ -3,7 +3,4 @@
 		<Description>This library provides general-purpose helper classes such as HashHelper, SecurityHelper, and others.</Description>
 		<PackageTags>adnc,helper</PackageTags>
 	</PropertyGroup>
-	<ItemGroup>
-		<ProjectReference Include="..\Core\Adnc.Infra.Core.csproj" />
-	</ItemGroup>
 </Project>

@@ -24,7 +24,6 @@
     <ProjectReference Include="..\..\src\Infrastructures\Repository.EfCore.Mysql\Adnc.Infra.Repository.EfCore.MySql.csproj" />
     <ProjectReference Include="..\..\src\Infrastructures\Repository.EfCore\Adnc.Infra.Repository.EfCore.csproj" />
     <ProjectReference Include="..\..\src\Infrastructures\Repository\Adnc.Infra.Repository.csproj" />
-    <ProjectReference Include="..\..\src\ServiceShared\Application\Adnc.Shared.Application.csproj" />
   </ItemGroup>
 
   <ItemGroup>
