@@ -23,7 +23,7 @@ public sealed class ModulithAcceptanceTests(ModulithHostFixture fixture) : IClas
         Assert.Contains("Ready — balance:", page);
         Assert.Contains("Ready — stock:", page);
         Assert.Contains("Insufficient stock:", page);
-        Assert.Contains("The order will still be submitted to demonstrate Saga compensation", page);
+        Assert.Contains("If the customer balance is sufficient, the order will still be submitted to demonstrate Saga compensation", page);
         Assert.False(string.IsNullOrWhiteSpace(response.Headers.GetValues("X-Correlation-Id").Single()));
 
         using var request = new HttpRequestMessage(HttpMethod.Get, "/");

@@ -26,7 +26,7 @@ Query an order with `GET /api/ordering/orders/{id}`. The response includes failu
 
 ## Interactive UI
 
-The Host root path (`/`) serves a lightweight English UI for creating customers, recharging balances, creating products, and submitting orders. It refreshes balances and stock and polls order progress. If stock appears insufficient, the UI warns but still allows submission so the compensation flow can be observed; Catalog performs the final stock check. Creating a product with zero stock demonstrates the refund compensation path.
+The Host root path (`/`) serves a lightweight English UI for creating customers, recharging balances, creating products, and submitting orders. It refreshes balances and stock and polls order progress. If stock appears insufficient and the customer has enough balance, the UI still allows submission so the compensation flow can be observed; Catalog performs the final stock check. An insufficient customer balance is rejected before order creation. Creating a product with zero stock demonstrates the refund compensation path.
 
 The CAP dashboard is available at `/host/modulith/cap`.
 

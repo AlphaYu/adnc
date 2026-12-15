@@ -428,7 +428,7 @@
                 if (product.stock < quantity) {
                     showMessage(
                         "stock-warning",
-                        `Insufficient stock: ${product.stock} available, ${quantity} requested. The order will still be submitted to demonstrate Saga compensation; Catalog makes the final decision.`,
+                        `Insufficient stock: ${product.stock} available, ${quantity} requested. If the customer balance is sufficient, the order will still be submitted to demonstrate Saga compensation; Catalog makes the final decision.`,
                         "warning");
                 } else {
                     showMessage(
