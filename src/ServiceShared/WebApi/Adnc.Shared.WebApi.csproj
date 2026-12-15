@@ -25,6 +25,7 @@
 		<PackageReference Include="DotNetCore.CAP.RabbitMQ" />
 		<PackageReference Include="MySqlConnector" />
 		<PackageReference Include="Microsoft.Data.SqlClient" />
+		<PackageReference Include="Microsoft.Bcl.Cryptography" />
 		<PackageReference Include="StackExchange.Redis" />
 		<PackageReference Include="prometheus-net.AspNetCore" />
 		<PackageReference Include="prometheus-net.DotNetRuntime" />

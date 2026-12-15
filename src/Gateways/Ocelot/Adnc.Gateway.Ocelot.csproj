@@ -5,6 +5,8 @@
     <PackageReference Include="Ocelot.Provider.Polly"/>
 		<PackageReference Include="Adnc.Infra.Consul"/>
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer"/>
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" />
+		<PackageReference Include="Microsoft.Bcl.Cryptography" />
 		<PackageReference Include="SkyAPM.Agent.AspNetCore">
 		  <TreatAsUsed>true</TreatAsUsed>
 		</PackageReference>

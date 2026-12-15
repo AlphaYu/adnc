@@ -7,6 +7,7 @@
 		<PackageReference Include="DotNetCore.CAP" />
 		<PackageReference Include="DotNetCore.CAP.SqlServer" />
 		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer"/>
+		<PackageReference Include="Microsoft.Bcl.Cryptography" />
 		<PackageReference Include="EFCore.NamingConventions"  />
 	</ItemGroup>
 	<ItemGroup>
