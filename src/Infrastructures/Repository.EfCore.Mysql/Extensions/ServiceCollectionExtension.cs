@@ -1,7 +1,6 @@
 using System.Reflection;
 using Adnc.Infra.Repository.EfCore;
 using Adnc.Infra.Repository.EfCore.MySql.Transaction;
-using Adnc.Infra.Repository.EfCore.Transaction;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

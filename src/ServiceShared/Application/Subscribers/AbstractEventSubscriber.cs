@@ -1,6 +1,5 @@
 using Adnc.Infra.EventBus;
 using Adnc.Infra.EventBus.Tracker;
-using Adnc.Infra.Repository;
 
 namespace Adnc.Shared.Application.Subscribers;
 

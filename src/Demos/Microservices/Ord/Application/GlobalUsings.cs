@@ -14,7 +14,6 @@ global using Adnc.Shared.Application.Contracts.Attributes;
 global using Adnc.Shared.Application.Contracts.Dtos;
 global using Adnc.Shared.Application.Contracts.Interfaces;
 global using Adnc.Shared.Application.Services;
-global using Adnc.Shared.Application.Trackers;
 global using Adnc.Shared.Domain;
 global using DotNetCore.CAP;
 global using Microsoft.EntityFrameworkCore;

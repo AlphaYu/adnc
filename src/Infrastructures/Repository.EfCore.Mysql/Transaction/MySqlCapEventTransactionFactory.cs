@@ -1,7 +1,3 @@
-using System.Data;
-using Adnc.Infra.Repository.EfCore.Transaction;
-using Microsoft.EntityFrameworkCore.Storage;
-
 namespace Adnc.Infra.Repository.EfCore.MySql.Transaction;
 
 public sealed class MySqlCapEventTransactionFactory(ICapPublisher? publisher = null) : IEventTransactionFactory<MySqlUnitOfWork>

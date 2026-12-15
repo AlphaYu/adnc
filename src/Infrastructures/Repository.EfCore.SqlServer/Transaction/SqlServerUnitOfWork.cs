@@ -1,4 +1,3 @@
-using Adnc.Infra.Repository.EfCore.Transaction;
 using Microsoft.Extensions.Logging;
 
 namespace Adnc.Infra.Repository.EfCore.SqlServer.Transaction;

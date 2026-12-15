@@ -1,7 +1,3 @@
-using System.Data;
-using Adnc.Infra.Repository.EfCore.Transaction;
-using Microsoft.EntityFrameworkCore.Storage;
-
 namespace Adnc.Infra.Repository.EfCore.SqlServer.Transaction;
 
 public sealed class SqlServerCapEventTransactionFactory(ICapPublisher? publisher = null) : IEventTransactionFactory<SqlServerUnitOfWork>

@@ -1,5 +1,5 @@
-using Adnc.Infra.Redis.Core.Internal;
 using System.Diagnostics;
+using Adnc.Infra.Redis.Core.Internal;
 
 namespace StackExchange.Redis;
 

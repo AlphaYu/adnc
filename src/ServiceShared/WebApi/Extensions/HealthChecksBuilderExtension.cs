@@ -1,5 +1,5 @@
-using DotNetCore.CAP;
 using Adnc.Shared.WebApi.HealthChecks;
+using DotNetCore.CAP;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
