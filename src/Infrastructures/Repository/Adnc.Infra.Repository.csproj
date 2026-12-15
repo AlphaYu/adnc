@@ -4,6 +4,7 @@
 		<PackageTags>adnc,repository</PackageTags>
 	</PropertyGroup>
 	<ItemGroup>
+    <ProjectReference Include="..\Core\Adnc.Infra.Core.csproj" />
     <PackageReference Include="Castle.Core.AsyncInterceptor" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
   </ItemGroup>

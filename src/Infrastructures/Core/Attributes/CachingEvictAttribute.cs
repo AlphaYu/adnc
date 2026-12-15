@@ -1,4 +1,4 @@
-namespace Adnc.Infra.Redis.Caching.Core.Interceptor;
+namespace Adnc.Infra.Core.Attributes;
 
 /// <summary>
 /// Removes the specified cache keys after the method completes successfully.

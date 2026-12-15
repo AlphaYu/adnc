@@ -1,4 +1,4 @@
-namespace Adnc.Infra.Redis.Caching.Core.Interceptor;
+namespace Adnc.Infra.Core.Attributes;
 
 /// <summary>
 /// Adnc.Infra.Redis interceptor attribute.

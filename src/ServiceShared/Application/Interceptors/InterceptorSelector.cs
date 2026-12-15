@@ -1,5 +1,4 @@
-using Adnc.Infra.Redis.Caching.Core.Interceptor;
-using Adnc.Infra.Repository.Interceptor;
+using Adnc.Infra.Core.Attributes;
 using Adnc.Infra.Repository.Interceptor.Castle;
 
 namespace Adnc.Shared.Application.Interceptors;

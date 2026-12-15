@@ -15,6 +15,7 @@
     <PackageReference Include="FluentValidation" />
   </ItemGroup>
 	<ItemGroup>
+    <ProjectReference Include="..\..\Infrastructures\Core\Adnc.Infra.Core.csproj" />
     <ProjectReference Include="..\..\Infrastructures\Consul\Adnc.Infra.Consul.csproj" />
     <ProjectReference Include="..\..\Infrastructures\Repository.Dapper\Adnc.Infra.Repository.Dapper.csproj" />
     <ProjectReference Include="..\..\Infrastructures\Repository.EfCore.Mysql\Adnc.Infra.Repository.EfCore.MySql.csproj" />

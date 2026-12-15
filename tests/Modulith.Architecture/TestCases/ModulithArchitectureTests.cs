@@ -469,7 +469,7 @@ public class ModulithArchitectureTests
             ["Ordering"] = Create(
                 "Ordering",
                 ["Adnc.Modulith.Catalog.Application.Contracts", "Adnc.Modulith.Customer.Application.Contracts", "Adnc.Modulith.Ordering.Application.Contracts", "Adnc.Modulith.Ordering.Repository", "Adnc.Shared.Application"],
-                ["Adnc.Infra.EventBus", "Adnc.Infra.Repository", "Adnc.Shared.Application.Contracts"],
+                ["Adnc.Infra.Core", "Adnc.Infra.EventBus", "Adnc.Shared.Application.Contracts"],
                 ["Adnc.Infra.Repository", "Adnc.Infra.Repository.EfCore.MySql", "Adnc.Shared.Repository"])
         };
 

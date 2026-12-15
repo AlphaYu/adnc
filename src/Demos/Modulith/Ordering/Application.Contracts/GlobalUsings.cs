@@ -1,4 +1,4 @@
-global using Adnc.Infra.Repository.Interceptor;
+global using Adnc.Infra.Core.Attributes;
 global using Adnc.Modulith.Ordering.Application.Contracts.Dtos;
 global using Adnc.Shared.Application.Contracts.Dtos;
 global using Adnc.Shared.Application.Contracts.Interfaces;

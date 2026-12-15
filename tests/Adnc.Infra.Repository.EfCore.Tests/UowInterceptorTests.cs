@@ -1,6 +1,6 @@
 using System.Data;
+using Adnc.Infra.Core.Attributes;
 using Adnc.Infra.Repository;
-using Adnc.Infra.Repository.Interceptor;
 using Adnc.Infra.Repository.Interceptor.Castle;
 using Castle.DynamicProxy;
 

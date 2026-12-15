@@ -1,3 +1,4 @@
+using Adnc.Infra.Core.Attributes;
 using Castle.DynamicProxy;
 
 namespace Adnc.Infra.Redis.Caching.Core.Interceptor.Castle;

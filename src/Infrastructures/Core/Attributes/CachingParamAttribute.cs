@@ -1,4 +1,4 @@
-namespace Adnc.Infra.Redis.Caching.Core.Interceptor;
+namespace Adnc.Infra.Core.Attributes;
 
 /// <summary>
 /// Marks a method parameter for inclusion when generating a cache key.

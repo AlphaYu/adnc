@@ -23,6 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Infrastructures\Core\Adnc.Infra.Core.csproj" />
     <ProjectReference Include="..\..\src\Infrastructures\Repository.Dapper\Adnc.Infra.Repository.Dapper.csproj" />
     <ProjectReference Include="..\..\src\Infrastructures\Repository.EfCore\Adnc.Infra.Repository.EfCore.csproj" />
     <ProjectReference Include="..\..\src\Infrastructures\Repository.EfCore.SqlServer\Adnc.Infra.Repository.EfCore.SqlServer.csproj" />

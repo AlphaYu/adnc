@@ -3,7 +3,7 @@
     <Description>Ordering modulith application contracts</Description>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\..\..\Infrastructures\Repository\Adnc.Infra.Repository.csproj" />
+    <ProjectReference Include="..\..\..\..\Infrastructures\Core\Adnc.Infra.Core.csproj" />
     <ProjectReference Include="..\..\..\..\Infrastructures\EventBus\Adnc.Infra.EventBus.csproj" />
     <ProjectReference Include="..\..\..\..\ServiceShared\Application.Contracts\Adnc.Shared.Application.Contracts.csproj" />
   </ItemGroup>

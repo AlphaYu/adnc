@@ -1,4 +1,5 @@
 using System.Reflection;
+using Adnc.Infra.Core.Attributes;
 using Castle.DynamicProxy;
 
 namespace Adnc.Infra.Repository.Interceptor.Castle;

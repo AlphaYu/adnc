@@ -5,6 +5,7 @@
 	  <None Remove="Contracts\Dtos\DtoValidators\**" />
 	</ItemGroup>
 	<ItemGroup>
+    <ProjectReference Include="..\..\..\..\Infrastructures\Core\Adnc.Infra.Core.csproj" />
     <ProjectReference Include="..\..\..\..\Infrastructures\Repository\Adnc.Infra.Repository.csproj" />
     <ProjectReference Include="..\..\..\..\Infrastructures\Repository.EfCore.SqlServer\Adnc.Infra.Repository.EfCore.SqlServer.csproj" />
     <ProjectReference Include="..\..\..\..\ServiceShared\Application\Adnc.Shared.Application.csproj" />

@@ -1,4 +1,5 @@
 using System.Text;
+using Adnc.Infra.Core.Attributes;
 
 namespace Adnc.Infra.Redis.Caching.Core.Interceptor;
 

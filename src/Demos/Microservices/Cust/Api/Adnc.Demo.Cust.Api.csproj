@@ -6,6 +6,7 @@
     <None Include="..\..\Shared\resources\**\*" Link="%(Link)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 	<ItemGroup>
+    <ProjectReference Include="..\..\..\..\Infrastructures\Core\Adnc.Infra.Core.csproj" />
     <ProjectReference Include="..\..\..\..\Infrastructures\Repository\Adnc.Infra.Repository.csproj" />
     <ProjectReference Include="..\..\..\..\ServiceShared\Application\Adnc.Shared.Application.csproj" />
     <ProjectReference Include="..\..\..\..\ServiceShared\WebApi\Adnc.Shared.WebApi.csproj" />

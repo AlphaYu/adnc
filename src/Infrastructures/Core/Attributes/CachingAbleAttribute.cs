@@ -1,4 +1,4 @@
-namespace Adnc.Infra.Redis.Caching.Core.Interceptor;
+namespace Adnc.Infra.Core.Attributes;
 
 /// <summary>
 /// Caches a method's non-null return value. The cache key is explicitly configured
