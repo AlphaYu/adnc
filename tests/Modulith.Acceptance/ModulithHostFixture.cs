@@ -390,7 +390,9 @@ public sealed class ModulithHostFixture : IAsyncLifetime
                         rabbit.Password = rabbitMq.Password;
                     });
                     options.DefaultGroupName = "cap.modulith.test-publisher";
-                    options.Version = typeof(ModulithHostFixture).Assembly.GetName().Version?.ToString() ?? "1.0.0";
+                    var hostAssemblyPath = Path.Combine(AppContext.BaseDirectory, "Adnc.Modulith.Host.dll");
+                    options.Version = System.Reflection.AssemblyName.GetAssemblyName(hostAssemblyPath).Version?.ToString()
+                        ?? throw new InvalidOperationException("Could not determine the Modulith host assembly version.");
                 });
             })
             .Build();
