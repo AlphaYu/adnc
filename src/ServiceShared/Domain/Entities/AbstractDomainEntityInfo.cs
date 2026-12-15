@@ -1,6 +1,6 @@
 namespace Adnc.Shared.Domain.Entities;
 
-public abstract class AbstractDomainEntityInfo : AbstractEntityInfo, IEntityInfo
+public abstract class AbstractDomainEntityInfo : AbstractEntityInfo
 {
     protected override List<Type> GetEntityTypes(Assembly assembly)
     {

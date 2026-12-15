@@ -1,4 +1,6 @@
-namespace Adnc.Infra.Repository;
+using Adnc.Infra.Repository;
+
+namespace Adnc.Infra.Repository.EfCore;
 
 /// <summary>
 /// Simple, basic EF repository interface.

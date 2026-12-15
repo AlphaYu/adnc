@@ -15,6 +15,7 @@ global using Adnc.Infra.Redis.Caching.Configurations;
 global using Adnc.Infra.Redis.Caching.Core.BloomFilter;
 global using Adnc.Infra.Redis.Caching.Core.Preheater;
 global using Adnc.Infra.Repository;
+global using Adnc.Infra.Repository.EfCore;
 global using Adnc.Shared;
 global using Adnc.Shared.Application.Channels;
 global using Adnc.Shared.Application.Contracts.Dtos;

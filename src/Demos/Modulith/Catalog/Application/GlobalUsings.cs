@@ -3,6 +3,7 @@ global using Adnc.Infra.EventBus;
 global using Adnc.Infra.EventBus.Tracker;
 global using Adnc.Infra.IdGenerater.Yitter;
 global using Adnc.Infra.Repository;
+global using Adnc.Infra.Repository.EfCore;
 global using Adnc.Modulith.Catalog.Application.Contracts.Dtos;
 global using Adnc.Modulith.Catalog.Application.Contracts.Events;
 global using Adnc.Modulith.Catalog.Application.Contracts.Facades;

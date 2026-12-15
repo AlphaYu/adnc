@@ -14,7 +14,7 @@ public static class ServiceCollectionExtension
         ArgumentNullException.ThrowIfNull(services, nameof(services));
         ArgumentNullException.ThrowIfNull(assembly, nameof(assembly));
 
-        var serviceType = typeof(IEntityInfo);
+        var serviceType = typeof(IModelConfigurationContributor);
         var implType = assembly.GetTypes().SingleOrDefault(m => serviceType.IsAssignableFrom(m) && m.IsNotAbstractClass(false) && m.IsClass);
         if (implType is not null)
         {

@@ -33,7 +33,7 @@ public static class ServiceCollectionExtension
         var lazyVersion = new Lazy<ServerVersion>(() => ServerVersion.AutoDetect(connString));
         services.TryAdd(new ServiceDescriptor(typeof(AdncDbContext), sp =>
             new AdncDbContext(sp.GetRequiredService<DbContextOptions<AdncDbContext>>(),
-                sp.GetRequiredService<IEntityInfo>(), sp.GetRequiredService<Operater>()), lifetime));
+                sp.GetRequiredService<IModelConfigurationContributor>(), sp.GetRequiredService<Operater>()), lifetime));
         return services.AddDbContext<AdncDbContext>((sp, builder) =>
         {
             dbAction.Invoke(builder);
@@ -74,7 +74,7 @@ public static class ServiceCollectionExtension
         services.Replace(new ServiceDescriptor(typeof(AdncDbContext), sp =>
         {
             var options = sp.GetRequiredService<DbContextOptions<AdncDbContext>>();
-            var entityInfos = sp.GetServices<IEntityInfo>();
+            var entityInfos = sp.GetServices<IModelConfigurationContributor>();
             var operater = sp.GetRequiredService<Operater>();
             return new AdncDbContext(options, entityInfos, operater);
         }, lifetime));

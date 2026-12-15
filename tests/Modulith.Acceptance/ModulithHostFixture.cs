@@ -348,7 +348,7 @@ public sealed class ModulithHostFixture : IAsyncLifetime
                     ServerVersion.AutoDetect(_connectionString),
                     mysql => mysql.MigrationsAssembly("Adnc.Modulith.Migrations"))
                 .Options;
-            var entityInfos = new IEntityInfo[]
+            var entityInfos = new IModelConfigurationContributor[]
             {
                 new Adnc.Modulith.Customer.Repository.EntityInfo(),
                 new Adnc.Modulith.Catalog.Repository.EntityInfo(),

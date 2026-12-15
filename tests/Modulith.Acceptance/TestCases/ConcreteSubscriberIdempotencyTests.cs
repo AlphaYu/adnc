@@ -3,6 +3,7 @@ using System.Linq.Expressions;
 using Adnc.Infra.EventBus;
 using Adnc.Infra.EventBus.Tracker;
 using Adnc.Infra.Repository;
+using Adnc.Infra.Repository.EfCore;
 using Adnc.Modulith.Catalog.Application.Contracts.Events;
 using Adnc.Modulith.Catalog.Application.Subscribers;
 using Adnc.Modulith.Catalog.Repository.Entities;

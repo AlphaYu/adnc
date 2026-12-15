@@ -36,7 +36,7 @@ public sealed class ContextRegistrationTests
             services.AddEfCoreMySqlModule("Server=localhost;Database=test", typeof(MySqlUnitOfWork).Assembly, _ => { }, _ => { });
         }
 
-        services.AddSingleton<IEntityInfo, NullEntityInfo>();
+        services.AddSingleton<IModelConfigurationContributor, NullEntityInfo>();
         services.AddScoped(_ => new DbContextOptionsBuilder<AdncDbContext>().UseSqlite("Data Source=:memory:").Options);
         using var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
@@ -51,8 +51,8 @@ public sealed class ContextRegistrationTests
         var services = new ServiceCollection();
         services.AddSingleton(TestDefaults.CreateOperater());
         services.AddEfCoreSqlServerModule("Server=localhost;Database=test", typeof(SqlServerUnitOfWork).Assembly, _ => { }, _ => { });
-        services.AddSingleton<IEntityInfo>(new FirstEntityInfo());
-        services.AddSingleton<IEntityInfo>(new SecondEntityInfo());
+        services.AddSingleton<IModelConfigurationContributor>(new FirstEntityInfo());
+        services.AddSingleton<IModelConfigurationContributor>(new SecondEntityInfo());
         services.AddScoped(_ => new DbContextOptionsBuilder<AdncDbContext>()
             .UseSqlite("Data Source=:memory:")
             .ReplaceService<IModelCacheKeyFactory, SingleServiceModelCacheKeyFactory>()
@@ -71,8 +71,8 @@ public sealed class ContextRegistrationTests
     {
         var services = new ServiceCollection();
         services.AddSingleton(TestDefaults.CreateOperater());
-        services.AddSingleton<IEntityInfo>(new FirstEntityInfo());
-        services.AddSingleton<IEntityInfo>(new SecondEntityInfo());
+        services.AddSingleton<IModelConfigurationContributor>(new FirstEntityInfo());
+        services.AddSingleton<IModelConfigurationContributor>(new SecondEntityInfo());
         services.AddModulithEFCoreSqlServerDbContext("Server=localhost;Database=test", "Test.Migrations");
         services.AddScoped(_ => new DbContextOptionsBuilder<AdncDbContext>().UseSqlite("Data Source=:memory:").Options);
 
@@ -84,12 +84,12 @@ public sealed class ContextRegistrationTests
         Assert.NotNull(model.FindEntityType(typeof(SecondEntity)));
     }
 
-    private sealed class FirstEntityInfo : IEntityInfo
+    private sealed class FirstEntityInfo : IModelConfigurationContributor
     {
         public void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.Entity<FirstEntity>();
     }
 
-    private sealed class SecondEntityInfo : IEntityInfo
+    private sealed class SecondEntityInfo : IModelConfigurationContributor
     {
         public void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.Entity<SecondEntity>();
     }

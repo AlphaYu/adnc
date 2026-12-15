@@ -2,7 +2,7 @@ using System.Reflection;
 
 namespace Adnc.Infra.Repository.EfCore;
 
-public abstract class AbstractEntityInfo : IEntityInfo
+public abstract class AbstractEntityInfo : IModelConfigurationContributor
 {
     public virtual void OnModelCreating(ModelBuilder modelBuilder)
     {

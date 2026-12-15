@@ -23,10 +23,10 @@ public class ServiceCollectionExtensionTests
 
         using var provider = services.BuildServiceProvider();
 
-        var entityInfo = provider.GetRequiredService<IEntityInfo>();
+        var entityInfo = provider.GetRequiredService<IModelConfigurationContributor>();
 
         Assert.IsType<TestEntityInfo>(entityInfo);
-        Assert.Single(services, d => d.ServiceType == typeof(IEntityInfo));
+        Assert.Single(services, d => d.ServiceType == typeof(IModelConfigurationContributor));
         Assert.Single(services, d => d.ServiceType == typeof(AdncDbContext));
         Assert.Single(services, d => d.ServiceType == typeof(IUnitOfWork));
         Assert.Single(services, d => d.ServiceType == typeof(IEfRepository<>));
@@ -46,7 +46,7 @@ public class ServiceCollectionExtensionTests
 
         using var provider = services.BuildServiceProvider();
 
-        var entityInfo = provider.GetRequiredService<IEntityInfo>();
+        var entityInfo = provider.GetRequiredService<IModelConfigurationContributor>();
 
         Assert.IsType<NullEntityInfo>(entityInfo);
     }
@@ -68,7 +68,7 @@ public class ServiceCollectionExtensionTests
             _ => { },
             _ => { });
 
-        Assert.Single(services, d => d.ServiceType == typeof(IEntityInfo));
+        Assert.Single(services, d => d.ServiceType == typeof(IModelConfigurationContributor));
         Assert.Single(services, d => d.ServiceType == typeof(IUnitOfWork));
         Assert.Single(services, d => d.ServiceType == typeof(UowInterceptor));
         Assert.Single(services, d => d.ServiceType == typeof(UowAsyncInterceptor));

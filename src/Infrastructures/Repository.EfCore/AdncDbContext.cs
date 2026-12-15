@@ -2,15 +2,15 @@ namespace Adnc.Infra.Repository.EfCore;
 
 public class AdncDbContext : DbContext
 {
-    private readonly IEnumerable<IEntityInfo> _entityInfos;
+    private readonly IEnumerable<IModelConfigurationContributor> _entityInfos;
     private readonly Operater _operater;
 
-    public AdncDbContext(DbContextOptions options, IEntityInfo entityInfo, Operater operater)
+    public AdncDbContext(DbContextOptions options, IModelConfigurationContributor entityInfo, Operater operater)
         : this(options, new[] { entityInfo }, operater)
     {
     }
 
-    public AdncDbContext(DbContextOptions options, IEnumerable<IEntityInfo> entityInfos, Operater operater)
+    public AdncDbContext(DbContextOptions options, IEnumerable<IModelConfigurationContributor> entityInfos, Operater operater)
         : base(options)
     {
         _entityInfos = entityInfos ?? throw new ArgumentNullException(nameof(entityInfos));
