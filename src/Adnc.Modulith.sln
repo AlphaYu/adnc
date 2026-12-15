@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
-VisualStudioVersion = 18.13.12503.80 stable
+VisualStudioVersion = 18.13.12503.80
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "02.Infrastructures", "02.Infrastructures", "{42839EED-21F1-9023-D113-2F94ABA2E1A6}"
 EndProject
@@ -9,7 +9,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Infra.Core", "Infrastr
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Infra.Consul", "Infrastructures\Consul\Adnc.Infra.Consul.csproj", "{58C19BC8-71F5-478F-888C-6F38A3C087E3}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Infra.EventBus", "Infrastructures\EventBus\Adnc.Infra.EventBus.csproj", "{64678931-7399-4CF8-BC1C-A171224F973C}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Infra.EventBus.Cap", "Infrastructures\EventBus.Cap\Adnc.Infra.EventBus.Cap.csproj", "{64678931-7399-4CF8-BC1C-A171224F973C}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Infra.Helper", "Infrastructures\Helper\Adnc.Infra.Helper.csproj", "{03E3E6A2-A1AB-4E9B-8784-4E6217755DE0}"
 EndProject
@@ -81,6 +81,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "01.Solution Items", "01.Sol
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "08.Samples", "08.Samples", "{E1A2E4A7-2610-4853-9512-3A91FDFE2A29}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Infra.EventBus", "Infrastructures\EventBus\Adnc.Infra.EventBus.csproj", "{A1E6367F-22BE-4C5C-B5D5-899FD9EB723B}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -440,6 +442,18 @@ Global
 		{E0F3EFEF-312B-B57E-DC89-5930C4C56AEA}.Release|x64.Build.0 = Release|Any CPU
 		{E0F3EFEF-312B-B57E-DC89-5930C4C56AEA}.Release|x86.ActiveCfg = Release|Any CPU
 		{E0F3EFEF-312B-B57E-DC89-5930C4C56AEA}.Release|x86.Build.0 = Release|Any CPU
+		{A1E6367F-22BE-4C5C-B5D5-899FD9EB723B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A1E6367F-22BE-4C5C-B5D5-899FD9EB723B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A1E6367F-22BE-4C5C-B5D5-899FD9EB723B}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{A1E6367F-22BE-4C5C-B5D5-899FD9EB723B}.Debug|x64.Build.0 = Debug|Any CPU
+		{A1E6367F-22BE-4C5C-B5D5-899FD9EB723B}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{A1E6367F-22BE-4C5C-B5D5-899FD9EB723B}.Debug|x86.Build.0 = Debug|Any CPU
+		{A1E6367F-22BE-4C5C-B5D5-899FD9EB723B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A1E6367F-22BE-4C5C-B5D5-899FD9EB723B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A1E6367F-22BE-4C5C-B5D5-899FD9EB723B}.Release|x64.ActiveCfg = Release|Any CPU
+		{A1E6367F-22BE-4C5C-B5D5-899FD9EB723B}.Release|x64.Build.0 = Release|Any CPU
+		{A1E6367F-22BE-4C5C-B5D5-899FD9EB723B}.Release|x86.ActiveCfg = Release|Any CPU
+		{A1E6367F-22BE-4C5C-B5D5-899FD9EB723B}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -478,6 +492,7 @@ Global
 		{511BF36C-FF14-422F-8513-BE5C743B96C0} = {F5D77EEA-5C56-5A85-599A-2EC30DE35364}
 		{615A927B-879D-4AAC-AAF1-D81BABA642B6} = {F5D77EEA-5C56-5A85-599A-2EC30DE35364}
 		{E0F3EFEF-312B-B57E-DC89-5930C4C56AEA} = {42839EED-21F1-9023-D113-2F94ABA2E1A6}
+		{A1E6367F-22BE-4C5C-B5D5-899FD9EB723B} = {42839EED-21F1-9023-D113-2F94ABA2E1A6}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {C09894D1-0607-45FD-A827-F587BABA6940}

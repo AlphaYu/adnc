@@ -21,7 +21,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Infra.EventBus.MySql.T
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "EventBus", "EventBus", "{6E6BCE03-05E3-5F68-E950-E15846EA1D1B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Infra.EventBus", "Infrastructures\EventBus\Adnc.Infra.EventBus.csproj", "{03BEFE13-B37F-472C-86D4-87E67C5DE8AD}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Infra.EventBus.Cap", "Infrastructures\EventBus.Cap\Adnc.Infra.EventBus.Cap.csproj", "{03BEFE13-B37F-472C-86D4-87E67C5DE8AD}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Repository.EfCore.Mysql", "Repository.EfCore.Mysql", "{DFF6C27B-F809-12CD-7C4F-F8BFB188CBC1}"
 EndProject
@@ -160,6 +160,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Modulith.Ordering.Application", "Demos\Modulith\Ordering\Application\Adnc.Modulith.Ordering.Application.csproj", "{B923F460-C7BA-4C12-8562-73B74244FDE6}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Modulith.ArchitectureTests", "..\tests\Modulith.Architecture\Adnc.Modulith.ArchitectureTests.csproj", "{CFC94EB7-BAD5-4574-98FD-35AE04819405}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Adnc.Infra.EventBus", "Infrastructures\EventBus\Adnc.Infra.EventBus.csproj", "{3BEC807B-19F7-4436-A1D3-69AB4D337CF9}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -687,6 +689,18 @@ Global
 		{CFC94EB7-BAD5-4574-98FD-35AE04819405}.Release|x64.Build.0 = Release|Any CPU
 		{CFC94EB7-BAD5-4574-98FD-35AE04819405}.Release|x86.ActiveCfg = Release|Any CPU
 		{CFC94EB7-BAD5-4574-98FD-35AE04819405}.Release|x86.Build.0 = Release|Any CPU
+		{3BEC807B-19F7-4436-A1D3-69AB4D337CF9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3BEC807B-19F7-4436-A1D3-69AB4D337CF9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3BEC807B-19F7-4436-A1D3-69AB4D337CF9}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{3BEC807B-19F7-4436-A1D3-69AB4D337CF9}.Debug|x64.Build.0 = Debug|Any CPU
+		{3BEC807B-19F7-4436-A1D3-69AB4D337CF9}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{3BEC807B-19F7-4436-A1D3-69AB4D337CF9}.Debug|x86.Build.0 = Debug|Any CPU
+		{3BEC807B-19F7-4436-A1D3-69AB4D337CF9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3BEC807B-19F7-4436-A1D3-69AB4D337CF9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3BEC807B-19F7-4436-A1D3-69AB4D337CF9}.Release|x64.ActiveCfg = Release|Any CPU
+		{3BEC807B-19F7-4436-A1D3-69AB4D337CF9}.Release|x64.Build.0 = Release|Any CPU
+		{3BEC807B-19F7-4436-A1D3-69AB4D337CF9}.Release|x86.ActiveCfg = Release|Any CPU
+		{3BEC807B-19F7-4436-A1D3-69AB4D337CF9}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -754,5 +768,6 @@ Global
 		{EA4108F6-C993-49E1-A169-0A2A3F1AC0AB} = {31D3A6B5-14E9-3883-42A2-828456C4D721}
 		{25C2316A-7FEE-F177-F2AE-DA0178E9E75F} = {BB13D58B-1751-180D-7818-C7F412F78FFD}
 		{B923F460-C7BA-4C12-8562-73B74244FDE6} = {25C2316A-7FEE-F177-F2AE-DA0178E9E75F}
+		{3BEC807B-19F7-4436-A1D3-69AB4D337CF9} = {6E6BCE03-05E3-5F68-E950-E15846EA1D1B}
 	EndGlobalSection
 EndGlobal

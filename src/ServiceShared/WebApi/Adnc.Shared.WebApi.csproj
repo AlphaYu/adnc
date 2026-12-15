@@ -44,7 +44,7 @@
 	</ItemGroup>
 	<ItemGroup>
     <ProjectReference Include="..\..\Infrastructures\Consul\Adnc.Infra.Consul.csproj" />
-    <ProjectReference Include="..\..\Infrastructures\EventBus\Adnc.Infra.EventBus.csproj" />
+    <ProjectReference Include="..\..\Infrastructures\EventBus.Cap\Adnc.Infra.EventBus.Cap.csproj" />
     <ProjectReference Include="..\..\Infrastructures\Helper\Adnc.Infra.Helper.csproj" />
     <ProjectReference Include="..\..\Infrastructures\Redis.Caching\Adnc.Infra.Redis.Caching.csproj" />
 		<ProjectReference Include="..\Application.Contracts\Adnc.Shared.Application.Contracts.csproj" />

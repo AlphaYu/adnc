@@ -87,6 +87,7 @@
     <PackageVersion Include="Adnc.Infra.Core" Version="1.0.2" />
     <PackageVersion Include="Adnc.Infra.Consul" Version="1.0.2" />
     <PackageVersion Include="Adnc.Infra.EventBus" Version="1.0.2" />
+    <PackageVersion Include="Adnc.Infra.EventBus.Cap" Version="1.0.2" />
     <PackageVersion Include="Adnc.Infra.Helper" Version="1.0.2" />
     <PackageVersion Include="Adnc.Infra.Redis" Version="1.0.2" />
     <PackageVersion Include="Adnc.Infra.Redis.Caching" Version="1.0.2" />

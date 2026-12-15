@@ -1,6 +1,6 @@
 # CAP MySQL transaction integration tests
 
-These tests exercise `Adnc.Infra.EventBus` and `MySqlUnitOfWork` with the real CAP publisher and MySQL storage. They verify that business rows and CAP outbox records commit or roll back together. The dispatcher is replaced with an in-memory recorder; no message broker is started, and delivery or consumption is not tested.
+These tests exercise `Adnc.Infra.EventBus.Cap` with the `Adnc.Infra.EventBus` contracts and `MySqlUnitOfWork`, using the real CAP publisher and MySQL storage. They verify that business rows and CAP outbox records commit or roll back together. The dispatcher is replaced with an in-memory recorder; no message broker is started, and delivery or consumption is not tested.
 
 Create the dedicated `adnc_infra_efcore_mysql_tests` database and configure a connection with permissions to create and drop tables:
 

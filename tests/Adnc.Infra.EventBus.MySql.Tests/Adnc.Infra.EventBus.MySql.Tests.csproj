@@ -16,6 +16,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Infrastructures\EventBus\Adnc.Infra.EventBus.csproj" />
+    <ProjectReference Include="..\..\src\Infrastructures\EventBus.Cap\Adnc.Infra.EventBus.Cap.csproj" />
     <ProjectReference Include="..\..\src\Infrastructures\Repository.EfCore.Mysql\Adnc.Infra.Repository.EfCore.MySql.csproj" />
   </ItemGroup>
   <ItemGroup>
