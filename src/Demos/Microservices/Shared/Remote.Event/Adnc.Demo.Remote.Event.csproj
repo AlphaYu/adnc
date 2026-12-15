@@ -3,9 +3,6 @@
 		<Description>This layer is used to define events and does not need to be published to NuGet.</Description>
 	</PropertyGroup>
 	<ItemGroup>
-		<ProjectReference Include="..\..\..\..\Infrastructures\Core\Adnc.Infra.Core.csproj" />
     <ProjectReference Include="..\..\..\..\Infrastructures\EventBus\Adnc.Infra.EventBus.csproj" />
-    <ProjectReference Include="..\..\..\..\ServiceShared\Shared\Adnc.Shared.csproj" />
-		<ProjectReference Include="..\..\..\..\ServiceShared\Remote\Adnc.Shared.Remote.csproj" />
   </ItemGroup>
 </Project>
