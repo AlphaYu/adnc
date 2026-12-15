@@ -1,3 +1,5 @@
+using Adnc.Infra.Repository.EfCore;
+
 namespace Adnc.Demo.Ord.Domain.EntityConfig;
 
 public class OrderConfig : AbstractEntityTypeConfiguration<Order>

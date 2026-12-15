@@ -1,4 +1,5 @@
 using Adnc.Demo.Whse.Domain.Aggregates.WarehouseAggregate;
+using Adnc.Infra.Repository.EfCore;
 
 namespace Adnc.Demo.Whse.Domain.EntityConfig;
 

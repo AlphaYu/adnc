@@ -2,7 +2,6 @@ global using System.Reflection;
 global using Adnc.Demo.Ord.Domain.Aggregates.OrderAggregate;
 global using Adnc.Infra.Core.Guard;
 global using Adnc.Infra.IdGenerater.Yitter;
-global using Adnc.Infra.Repository.EfCore;
 global using Adnc.Shared.Domain;
 global using Adnc.Shared.Domain.Entities;
 global using Adnc.Shared.Repository.EfCoreEntities;

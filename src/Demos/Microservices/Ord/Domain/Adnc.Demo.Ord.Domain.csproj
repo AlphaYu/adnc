@@ -2,6 +2,7 @@
 	<ItemGroup>
     <ProjectReference Include="..\..\..\..\Infrastructures\Core\Adnc.Infra.Core.csproj" />
     <ProjectReference Include="..\..\..\..\Infrastructures\IdGenerater\Adnc.Infra.IdGenerater.csproj" />
+    <ProjectReference Include="..\..\..\..\Infrastructures\Repository.EfCore\Adnc.Infra.Repository.EfCore.csproj" />
     <ProjectReference Include="..\..\..\..\ServiceShared\Repository\Adnc.Shared.Repository.csproj" />
     <ProjectReference Include="..\..\..\..\ServiceShared\Domain\Adnc.Shared.Domain.csproj" />
 		<ProjectReference Include="..\..\Shared\Remote.Event\Adnc.Demo.Remote.Event.csproj" />
