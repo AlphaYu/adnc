@@ -1,7 +1,5 @@
 using Microsoft.EntityFrameworkCore.Query;
-using Adnc.Infra.Repository;
-
-namespace Adnc.Infra.Repository.EfCore;
+namespace Adnc.Infra.Repository;
 
 /// <summary>
 /// The default full-featured EF repository interface.

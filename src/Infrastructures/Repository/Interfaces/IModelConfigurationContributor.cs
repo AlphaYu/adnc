@@ -1,4 +1,6 @@
-namespace Adnc.Infra.Repository.EfCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace Adnc.Infra.Repository;
 
 public interface IModelConfigurationContributor
 {
