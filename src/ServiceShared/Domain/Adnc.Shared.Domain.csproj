@@ -4,8 +4,8 @@
 		<PackageTags>Adnc.Shared.Domain</PackageTags>
 	</PropertyGroup>	
 	<ItemGroup>
-    <ProjectReference Include="..\..\Infrastructures\EventBus\Adnc.Infra.EventBus.csproj" />
-    <ProjectReference Include="..\..\Infrastructures\Repository\Adnc.Infra.Repository.csproj" />
-    <ProjectReference Include="..\..\Infrastructures\Repository.EfCore\Adnc.Infra.Repository.EfCore.csproj" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+		<ProjectReference Include="..\..\Infrastructures\EventBus\Adnc.Infra.EventBus.csproj" />
+		<ProjectReference Include="..\..\Infrastructures\Repository\Adnc.Infra.Repository.csproj" />
 	</ItemGroup>
 </Project>
