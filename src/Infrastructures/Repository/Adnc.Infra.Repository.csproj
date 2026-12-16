@@ -5,6 +5,5 @@
 	</PropertyGroup>
 	<ItemGroup>
     <ProjectReference Include="..\Core\Adnc.Infra.Core.csproj" />
-	  <PackageReference Include="Microsoft.EntityFrameworkCore" />
   </ItemGroup>
 </Project>

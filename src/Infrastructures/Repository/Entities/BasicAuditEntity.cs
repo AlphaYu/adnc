@@ -1,6 +1,6 @@
 namespace Adnc.Infra.Repository;
 
-public abstract class EfBasicAuditEntity : EfEntity, IBasicAuditInfo
+public abstract class BasicAuditEntity : Entity, IBasicAuditInfo
 {
     /// <summary>
     /// Creator
