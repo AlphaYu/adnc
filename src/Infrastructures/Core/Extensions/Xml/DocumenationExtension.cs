@@ -1,4 +1,4 @@
-using System.Runtime.Caching;
+using System.Collections.Concurrent;
 using System.Xml;
 
 namespace System.Reflection;
@@ -8,6 +8,8 @@ namespace System.Reflection;
 /// </summary>
 public static class DocumenationExtension
 {
+    private static readonly ConcurrentDictionary<Assembly, XmlDocument> XmlDocumentCache = new();
+
     /// <summary>
     /// Provides the documentation comments for a specific type
     /// </summary>
@@ -150,34 +152,16 @@ public static class DocumenationExtension
             return default;
         }
 
-        var cacheKey = $"XmlDoc.{assemblyName}";
-        var failCahceKey = $"XmlDoc.Fail.{assemblyName}";
-        if (MemoryCache.Default.Contains(failCahceKey))
-        {
-            return default;
-        }
-
         try
         {
-            if (MemoryCache.Default.Contains(cacheKey))
-            {
-                return MemoryCache.Default.Get(cacheKey) as XmlDocument;
-            }
-            else
-            {
-                var xmlDoc = XmlFromAssemblyNonCached(assembly);
-                MemoryCache.Default.Set(cacheKey, xmlDoc, DateTimeOffset.UtcNow.AddMinutes(3));
-                return xmlDoc;
-            }
+            return XmlDocumentCache.GetOrAdd(assembly, XmlFromAssemblyNonCached);
         }
-        catch (FileNotFoundException exception)
+        catch (FileNotFoundException)
         {
-            MemoryCache.Default.Set(failCahceKey, exception.Message, DateTimeOffset.UtcNow.AddMinutes(3));
             return default;
         }
-        catch (DirectoryNotFoundException exception)
+        catch (DirectoryNotFoundException)
         {
-            MemoryCache.Default.Set(failCahceKey, exception.Message, DateTimeOffset.UtcNow.AddMinutes(3));
             return default;
         }
     }
