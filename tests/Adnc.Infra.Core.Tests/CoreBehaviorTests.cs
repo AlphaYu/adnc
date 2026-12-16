@@ -3,10 +3,7 @@ using Adnc.Infra.Core.DependencyInjection;
 using Adnc.Infra.Core.Json;
 using System.Globalization;
 using System.Linq.Expressions;
-using System.Reflection;
-using System.Runtime.Caching;
 using System.Text.Json;
-using System.Xml;
 
 namespace Adnc.Infra.Core.Tests;
 
@@ -423,51 +420,6 @@ public sealed class CoreBehaviorTests
     }
 
     [Fact]
-    public void Xml_documentation_only_treats_missing_files_as_unavailable()
-    {
-        var directory = Path.Combine(Path.GetTempPath(), $"adnc-core-test-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(directory);
-        var name = $"AdncCoreTest{Guid.NewGuid():N}";
-        var assembly = new TestAssembly(name, Path.Combine(directory, name + ".dll"));
-        var xmlPath = Path.ChangeExtension(assembly.Location, ".xml");
-
-        try
-        {
-            File.WriteAllText(xmlPath, "<doc>");
-            Assert.Throws<XmlException>(() => assembly.XmlFromAssembly());
-            Assert.Throws<XmlException>(() => assembly.XmlFromAssembly());
-
-            File.WriteAllText(xmlPath, "<doc><members /></doc>");
-            Assert.NotNull(assembly.XmlFromAssembly());
-        }
-        finally
-        {
-            MemoryCache.Default.Remove($"XmlDoc.{name}");
-            MemoryCache.Default.Remove($"XmlDoc.Fail.{name}");
-            File.Delete(xmlPath);
-            Directory.Delete(directory);
-        }
-    }
-
-    [Fact]
-    public void Xml_documentation_returns_null_when_file_is_missing()
-    {
-        var name = $"AdncCoreMissing{Guid.NewGuid():N}";
-        var assembly = new TestAssembly(name, Path.Combine(Path.GetTempPath(), name + ".dll"));
-
-        try
-        {
-            Assert.Null(assembly.XmlFromAssembly());
-            Assert.Null(assembly.XmlFromAssembly());
-        }
-        finally
-        {
-            MemoryCache.Default.Remove($"XmlDoc.{name}");
-            MemoryCache.Default.Remove($"XmlDoc.Fail.{name}");
-        }
-    }
-
-    [Fact]
     public void DateTime_timestamp_extensions_use_the_unix_epoch()
     {
         var value = new DateTime(2020, 1, 2, 3, 4, 5, 123, DateTimeKind.Utc).AddTicks(4567);
@@ -698,12 +650,6 @@ public sealed class CoreBehaviorTests
     private sealed class FieldModel : PropertyModel
     {
         public new string Name = string.Empty;
-    }
-
-    private sealed class TestAssembly(string name, string location) : Assembly
-    {
-        public override string Location => location;
-        public override AssemblyName GetName() => new(name);
     }
 
     private sealed class TestServiceProvider : IServiceProvider

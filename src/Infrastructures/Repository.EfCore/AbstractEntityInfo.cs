@@ -1,4 +1,5 @@
 using System.Reflection;
+using Adnc.Infra.Repository.EfCore.Internal;
 
 namespace Adnc.Infra.Repository.EfCore;
 
@@ -15,14 +16,15 @@ public abstract class AbstractEntityInfo : IModelConfigurationContributor
         entityTypes.ForEach(entityType => modelBuilder.Entity(entityType, entityTypeBuilder =>
         {
             var metadata = entityTypeBuilder.Metadata;
-            var tableComment = metadata.ClrType.GetSummary();
+            var tableComment = XmlDocumentationReader.GetSummary(metadata.ClrType);
             entityTypeBuilder.ToTable(t => t.HasComment(tableComment));
 
             var properties = metadata.GetProperties();
             properties.ForEach(property =>
              {
                  var propertyName = property.Name;
-                 var memberComment = metadata.ClrType?.GetMember(propertyName)?.FirstOrDefault()?.GetSummary();
+                 var memberComment = XmlDocumentationReader.GetSummary(
+                     metadata.ClrType?.GetMember(propertyName)?.FirstOrDefault());
                  entityTypeBuilder.Property(propertyName).HasComment(memberComment);
              });
         }));
