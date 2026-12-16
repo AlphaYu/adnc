@@ -34,7 +34,7 @@ Contracts/
 
 ## 4. DTO 映射
 
-- 推荐使用 Mapster/AutoMapper 完成实体与 DTO 的转换。
+- 推荐使用 Mapster 完成实体与 DTO 的转换。
 - DTO 仅用于数据承载，不应包含业务逻辑。
 
 ## 5. 事务控制

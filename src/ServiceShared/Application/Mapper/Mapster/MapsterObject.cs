@@ -1,14 +1,14 @@
 using Adnc.Infra.Core.Guard;
-using AutoMapper;
+using Mapster;
 
-namespace Adnc.Shared.Application.Mapper.AutoMapper;
+namespace Adnc.Shared.Application.Mapper.Mapster;
 
-public sealed class AutoMapperObject(IMapper mapper) : IObjectMapper
+public sealed class MapsterObject(TypeAdapterConfig config) : IObjectMapper
 {
     public TDestination Map<TDestination>(object source)
     {
         ArgumentNullException.ThrowIfNull(source, nameof(source));
-        return mapper.Map<TDestination>(source);
+        return source.Adapt<TDestination>(config);
     }
 
     public TDestination Map<TSource, TDestination>(TSource source)
@@ -16,16 +16,16 @@ public sealed class AutoMapperObject(IMapper mapper) : IObjectMapper
         where TDestination : class
     {
         ArgumentNullException.ThrowIfNull(source, nameof(source));
-        return mapper.Map<TSource, TDestination>(source);
+        return source.Adapt<TSource, TDestination>(config);
     }
 
     public TDestination Map<TSource, TDestination>(TSource source, TDestination destination)
-      where TSource : class
-      where TDestination : class
+        where TSource : class
+        where TDestination : class
     {
         ArgumentNullException.ThrowIfNull(source, nameof(source));
         ArgumentNullException.ThrowIfNull(destination, nameof(destination));
-        return mapper.Map(source, destination);
+        return source.Adapt(destination, config);
     }
 
     public TDestination Map<TDestination>(object source, long id)
@@ -33,7 +33,7 @@ public sealed class AutoMapperObject(IMapper mapper) : IObjectMapper
     {
         ArgumentNullException.ThrowIfNull(source, nameof(source));
         Checker.Argument.ThrowIfLEZero(id, nameof(id));
-        var destination = mapper.Map<TDestination>(source);
+        var destination = source.Adapt<TDestination>(config);
         destination.Id = id;
         return destination;
     }

@@ -148,7 +148,7 @@ The `src/ServiceShared` directory contains reusable service-level building block
 | Logging and tracing        | NLog, Loki, SkyAPM, SkyWalking               |
 | Metrics and health         | Prometheus packages, AspNetCore HealthChecks |
 | API and validation         | Swashbuckle, FluentValidation                |
-| Mapping                    | AutoMapper                                   |
+| Mapping                    | Mapster                                      |
 
 ## Repository Structure
 

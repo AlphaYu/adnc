@@ -1,9 +1,9 @@
 namespace Adnc.Modulith.Ordering.Application;
 
-internal class MapperProfile : Profile
+internal class MapperProfile : IRegister
 {
-    public MapperProfile()
+    public void Register(TypeAdapterConfig config)
     {
-        CreateMap<Order, OrderDto>();
+        config.NewConfig<Order, OrderDto>();
     }
 }

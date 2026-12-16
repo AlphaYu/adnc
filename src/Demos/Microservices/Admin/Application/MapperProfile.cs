@@ -4,69 +4,64 @@ using Adnc.Demo.Admin.Application.Contracts.Dtos.Organization;
 using Adnc.Demo.Admin.Application.Contracts.Dtos.Role;
 using Adnc.Demo.Admin.Application.Contracts.Dtos.SysConfig;
 using Adnc.Demo.Admin.Application.Contracts.Dtos.User;
-using AutoMapper;
+using Mapster;
 
 namespace Adnc.Demo.Admin.Application;
 
-public sealed class MapperProfile : Profile
+public sealed class MapperProfile : IRegister
 {
-    public MapperProfile()
+    public void Register(TypeAdapterConfig config)
     {
-        CreateMap(typeof(PagedModel<>), typeof(PageModelDto<>)).ForMember("XData", opt => opt.Ignore());
-        CreateMap<MenuCreationDto, Menu>().ForMember(dest => dest.Params, opt => opt.MapFrom<KeyValuesToStringResolver>());
-        CreateMap<MenuUpdationDto, Menu>().ForMember(dest => dest.Params, opt => opt.MapFrom<KeyValuesToStringResolver>());
-        CreateMap<Menu, MenuDto>().ForMember(dest => dest.Params, opt => opt.MapFrom<StringToKeyValuesResolver>());
-        CreateMap<MenuDto, MenuTreeDto>();
-        CreateMap<RoleCreationDto, Role>();
-        CreateMap<RoleUpdationDto, Role>();
-        CreateMap<Role, RoleDto>().ReverseMap();
-        CreateMap<RoleMenuRelation, RoleMenuRelationDto>();
-        CreateMap<User, UserProfileDto>();
-        CreateMap<UserCreationDto, User>();
-        CreateMap<UserUpdationDto, User>();
-        CreateMap<User, UserDto>();
-        CreateMap<OrganizationCreationDto, Organization>();
-        CreateMap<OrganizationUpdationDto, Organization>();
-        CreateMap<Organization, OrganizationDto>();
-        CreateMap<OrganizationDto, OrganizationTreeDto>();
-        CreateMap<OrganizationTreeDto, OptionTreeDto>()
-            .ForMember(dest => dest.Label, opt => opt.MapFrom(x => x.Name))
-            .ForMember(dest => dest.Value, opt => opt.MapFrom(x => x.Id));
-        CreateMap<DictCreationDto, Dict>();
-        CreateMap<DictUpdationDto, Dict>();
-        CreateMap<Dict, DictDto>();
-        CreateMap<DictDataCreationDto, DictData>();
-        CreateMap<DictDataUpdationDto, DictData>();
-        CreateMap<DictData, DictDataDto>();
-        CreateMap<SysConfigCreationDto, SysConfig>();
-        CreateMap<SysConfigUpdationDto, SysConfig>();
-        CreateMap<SysConfig, SysConfigDto>();
-
-        CreateMap<SysConfigSimpleDto, SysConfigSimpleReply>();
-        CreateMap<DictOptionDto, DictOptionReply>();
-
+        config.NewConfig<MenuCreationDto, Menu>()
+            .Map(destination => destination.Params, source => SerializeParams(source.Params));
+        config.NewConfig<MenuUpdationDto, Menu>()
+            .Map(destination => destination.Params, source => SerializeParams(source.Params));
+        config.NewConfig<Menu, MenuDto>()
+            .Map(destination => destination.Params, source => DeserializeParams(source.Params));
+        config.NewConfig<MenuDto, MenuTreeDto>();
+        config.NewConfig<RoleCreationDto, Role>();
+        config.NewConfig<RoleUpdationDto, Role>();
+        config.NewConfig<Role, RoleDto>();
+        config.NewConfig<RoleDto, Role>();
+        config.NewConfig<RoleMenuRelation, RoleMenuRelationDto>();
+        config.NewConfig<User, UserProfileDto>();
+        config.NewConfig<UserCreationDto, User>();
+        config.NewConfig<UserUpdationDto, User>();
+        config.NewConfig<User, UserDto>();
+        config.NewConfig<OrganizationCreationDto, Organization>();
+        config.NewConfig<OrganizationUpdationDto, Organization>();
+        config.NewConfig<Organization, OrganizationDto>();
+        config.NewConfig<OrganizationDto, OrganizationTreeDto>();
+        config.NewConfig<OrganizationTreeDto, OptionTreeDto>()
+            .Map(destination => destination.Label, source => source.Name)
+            .Map(destination => destination.Value, source => source.Id);
+        config.NewConfig<DictCreationDto, Dict>();
+        config.NewConfig<DictUpdationDto, Dict>();
+        config.NewConfig<Dict, DictDto>();
+        config.NewConfig<DictDataCreationDto, DictData>();
+        config.NewConfig<DictDataUpdationDto, DictData>();
+        config.NewConfig<DictData, DictDataDto>();
+        config.NewConfig<SysConfigCreationDto, SysConfig>();
+        config.NewConfig<SysConfigUpdationDto, SysConfig>();
+        config.NewConfig<SysConfig, SysConfigDto>();
+        config.NewConfig<SysConfigSimpleDto, SysConfigSimpleReply>();
+        config.NewConfig<DictOptionDto, DictOptionReply>();
     }
-}
 
-public class KeyValuesToStringResolver : IValueResolver<MenuCreationDto, Menu, string>
-{
-    public string Resolve(MenuCreationDto source, Menu destination, string member, ResolutionContext context)
+    private static string SerializeParams(List<KeyValuePair<string, string>> parameters)
     {
-        return source.Params.Select(x => $"{x.Key}={x.Value}").ToString("&");
+        return parameters.Select(x => $"{x.Key}={x.Value}").ToString("&");
     }
-}
 
-public class StringToKeyValuesResolver : IValueResolver<Menu, MenuDto, List<KeyValuePair<string, string>>>
-{
-    public List<KeyValuePair<string, string>> Resolve(Menu source, MenuDto destination, List<KeyValuePair<string, string>> member, ResolutionContext context)
+    private static List<KeyValuePair<string, string>> DeserializeParams(string parameters)
     {
-        if (source.Params.IsNullOrEmpty())
+        if (parameters.IsNullOrEmpty())
         {
             return [];
         }
 
         var keyValues = new List<KeyValuePair<string, string>>();
-        foreach (var item in source.Params.Split("&"))
+        foreach (var item in parameters.Split("&"))
         {
             var array = item.Split("=");
             keyValues.Add(new KeyValuePair<string, string>(array[0], array[1]));

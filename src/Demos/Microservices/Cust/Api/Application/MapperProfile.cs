@@ -1,15 +1,14 @@
 using Adnc.Demo.Cust.Api.Application.Contracts.Dtos.Customer;
-using AutoMapper;
+using Mapster;
 
 namespace Adnc.Demo.Cust.Api.Application;
 
-public class CustProfile : Profile
+public class CustProfile : IRegister
 {
-    public CustProfile()
+    public void Register(TypeAdapterConfig config)
     {
-        CreateMap(typeof(PagedModel<>), typeof(PageModelDto<>)).ForMember("XData", opt => opt.Ignore());
-        CreateMap<CustomerCreationDto, Customer>();
-        CreateMap<Customer, CustomerDto>();
-        CreateMap<TransactionLog, TransactionLogDto>();
+        config.NewConfig<CustomerCreationDto, Customer>();
+        config.NewConfig<Customer, CustomerDto>();
+        config.NewConfig<TransactionLog, TransactionLogDto>();
     }
 }

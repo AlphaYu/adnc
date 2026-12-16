@@ -41,7 +41,7 @@
     <PackageVersion Include="Oracle.ManagedDataAccess.Core" Version="23.26.401" />
     <PackageVersion Include="Dapper" Version="2.1.100" />
     <!--Other-->
-    <PackageVersion Include="AutoMapper" Version="15.1.4" />
+    <PackageVersion Include="Mapster" Version="7.4.0" />
     <PackageVersion Include="Consul" Version="1.8.0" />
     <PackageVersion Include="Grpc.Net.Client" Version="2.85.0" />
     <PackageVersion Include="Grpc.Core.Api" Version="2.85.0" />

@@ -1,9 +1,9 @@
 namespace Adnc.Modulith.Catalog.Application;
 
-internal class MapperProfile : Profile
+internal class MapperProfile : IRegister
 {
-    public MapperProfile()
+    public void Register(TypeAdapterConfig config)
     {
-        CreateMap<Product, ProductDto>();
+        config.NewConfig<Product, ProductDto>();
     }
 }

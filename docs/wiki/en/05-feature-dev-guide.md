@@ -1,7 +1,7 @@
 # ADNC The complete development process using Student as an example
 [GitHub repository](https://github.com/alphayu/adnc)
 
-This article takes the Student entity as an example, combined with the project code style, to systematically explain the standard process for implementing the complete CRUD function from Entity definition to Controller layer in the ADNC project. The content covers key links such as Entity, EntityConfig, DTO, Validator, Service, AutoMapper, and Controller, aiming to standardize development practices and improve code consistency and maintainability.
+This article takes the Student entity as an example, combined with the project code style, to systematically explain the standard process for implementing the complete CRUD function from Entity definition to Controller layer in the ADNC project. The content covers key links such as Entity, EntityConfig, DTO, Validator, Service, Mapster, and Controller, aiming to standardize development practices and improve code consistency and maintainability.
 
 ---
 
@@ -79,13 +79,21 @@ dotnet ef database update --project Repository\Adnc.Demo.Admin.Repository.csproj
 
 ## 2. Application/Application.Contracts layer
 
-### 2.1 Configure AutoMapper
+### 2.1 Configure Mapster
 
-Add mapping configuration in `Application\AutoMapper\MapperProfile.cs`:
+Add mapping configuration in `Application\MapperProfile.cs`:
 
 ```csharp
-CreateMap<Student, StudentDto>();
-CreateMap<StudentCreationDto, Student>();
+using Mapster;
+
+public sealed class MapperProfile : IRegister
+{
+    public void Register(TypeAdapterConfig config)
+    {
+        config.NewConfig<Student, StudentDto>();
+        config.NewConfig<StudentCreationDto, Student>();
+    }
+}
 ```
 
 ### 2.2 Create DTOs

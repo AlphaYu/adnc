@@ -14,7 +14,7 @@
 		<PackageReference Include="EFCore.NamingConventions" />
 		<PackageReference Include="Grpc.Net.ClientFactory" />
 		<PackageReference Include="Refit.HttpClientFactory" />
-		<PackageReference Include="AutoMapper" />
+		<PackageReference Include="Mapster" />
     <PackageReference Include="FluentValidation" />
   </ItemGroup>
 	<ItemGroup>

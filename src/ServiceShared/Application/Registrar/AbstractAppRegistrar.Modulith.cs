@@ -1,6 +1,7 @@
 using Adnc.Infra.EventBus.Tracker;
-using Adnc.Shared.Application.Mapper.AutoMapper;
+using Adnc.Shared.Application.Mapper.Mapster;
 using Adnc.Shared.Application.Trackers;
+using Mapster;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Adnc.Shared.Application.Registrar;
@@ -23,7 +24,8 @@ public abstract partial class AbstractAppRegistrar
                          .AddDapperModule(Lifetime)
                          .AddConsulModule(enableConsul, consulSection, null, Lifetime);
 
-            Services.TryAddSingleton<IObjectMapper, AutoMapperObject>();
+            Services.TryAddSingleton(TypeAdapterConfig.GlobalSettings);
+            Services.TryAddSingleton<IObjectMapper, MapsterObject>();
             Services.TryAddSingleton(ServiceInfo);
             Services.TryAddSingleton(typeof(Lazy<>));
             Services.TryAdd(new ServiceDescriptor(typeof(UserContext), typeof(UserContext), Lifetime));
@@ -35,9 +37,9 @@ public abstract partial class AbstractAppRegistrar
             AddOperater();
         }
 
-        // Each module must register its own validators and AutoMapper profiles.
+        // Each module must register its own validators and Mapster mappings.
         Services.AddValidatorsFromAssembly(ApplicationLayerAssembly, Lifetime, includeInternalTypes: true);
-        Services.AddAutoMapper(cfg => { }, ApplicationLayerAssembly);
+        TypeAdapterConfig.GlobalSettings.Scan(ApplicationLayerAssembly);
 
         Services.AddEfRepository(Lifetime);
         Services.AddEntityInfo(RepositoryOrDomainLayerAssembly);

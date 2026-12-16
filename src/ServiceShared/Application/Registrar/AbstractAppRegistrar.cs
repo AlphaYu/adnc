@@ -1,7 +1,8 @@
 using Adnc.Infra.EventBus.Tracker;
-using Adnc.Shared.Application.Mapper.AutoMapper;
+using Adnc.Shared.Application.Mapper.Mapster;
 using Adnc.Shared.Application.Trackers;
 using Castle.DynamicProxy.Internal;
+using Mapster;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Adnc.Shared.Application.Registrar;
@@ -55,8 +56,9 @@ public abstract partial class AbstractAppRegistrar
         AddEFCoreModule();
 
         Services.AddValidatorsFromAssembly(ApplicationLayerAssembly, Lifetime, includeInternalTypes: true);
-        Services.AddAutoMapper(cfg => { }, ApplicationLayerAssembly);
-        Services.TryAddSingleton<IObjectMapper, AutoMapperObject>();
+        Services.TryAddSingleton(TypeAdapterConfig.GlobalSettings);
+        TypeAdapterConfig.GlobalSettings.Scan(ApplicationLayerAssembly);
+        Services.TryAddSingleton<IObjectMapper, MapsterObject>();
         Services.TryAddSingleton(ServiceInfo);
         Services.TryAddSingleton(typeof(Lazy<>));
         Services.TryAdd(new ServiceDescriptor(typeof(UserContext), typeof(UserContext), Lifetime));

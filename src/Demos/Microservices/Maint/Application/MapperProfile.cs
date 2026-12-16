@@ -1,14 +1,13 @@
 using Adnc.Demo.Maint.Application.Contracts.Dtos.Log;
-using AutoMapper;
+using Mapster;
 
 namespace Adnc.Demo.Maint.Application;
 
-public class MaintProfile : Profile
+public class MaintProfile : IRegister
 {
-    public MaintProfile()
+    public void Register(TypeAdapterConfig config)
     {
-        CreateMap(typeof(PagedModel<>), typeof(PageModelDto<>)).ForMember("XData", opt => opt.Ignore());
-        CreateMap<OperationLog, OperationLogDto>();
-        CreateMap<LoginLog, LoginLogDto>();
+        config.NewConfig<OperationLog, OperationLogDto>();
+        config.NewConfig<LoginLog, LoginLogDto>();
     }
 }

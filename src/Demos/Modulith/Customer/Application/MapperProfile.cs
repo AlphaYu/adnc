@@ -1,9 +1,9 @@
 namespace Adnc.Modulith.Customer.Application;
 
-internal class MapperProfile : Profile
+internal class MapperProfile : IRegister
 {
-    public MapperProfile()
+    public void Register(TypeAdapterConfig config)
     {
-        CreateMap<Repository.Entities.Customer, CustomerDto>();
+        config.NewConfig<Repository.Entities.Customer, CustomerDto>();
     }
 }
