@@ -3,7 +3,7 @@ namespace Adnc.Demo.Cust.Api.Repository.Entities;
 /// <summary>
 /// Customer finance table
 /// </summary>
-public class Finance : EfFullAuditEntity, IConcurrency
+public class Finance : FullAuditEntity, IConcurrency
 {
     public static readonly int Account_MaxLength = 16;
 

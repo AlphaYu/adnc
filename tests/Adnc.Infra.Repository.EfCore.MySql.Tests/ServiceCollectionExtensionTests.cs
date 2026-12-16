@@ -103,4 +103,4 @@ public sealed class TestEntityInfo : AbstractEntityInfo
     protected override Assembly GetEntityAssembly() => typeof(TestEfEntity).Assembly;
 }
 
-public sealed class TestEfEntity : EfEntity;
+public sealed class TestEfEntity : Entity;

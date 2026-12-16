@@ -41,31 +41,66 @@ public class AdncDbContext : DbContext
 
     protected virtual void SetAuditFields()
     {
-        var allBasicAuditEntities = ChangeTracker.Entries<IBasicAuditInfo>().Where(x => x.State == EntityState.Added);
-        allBasicAuditEntities.ForEach(entry =>
+        foreach (var entry in ChangeTracker.Entries())
         {
-            entry.Entity.CreateBy = _operater.Id;
-            entry.Entity.CreateTime = DateTime.Now;
-        });
+            if (entry.State == EntityState.Added
+                && HasPropertyPair(entry, nameof(IBasicAuditInfo.CreateBy), typeof(long), nameof(IBasicAuditInfo.CreateTime), typeof(DateTime)))
+            {
+                entry.Property(nameof(IBasicAuditInfo.CreateBy)).CurrentValue = _operater.Id;
+                entry.Property(nameof(IBasicAuditInfo.CreateTime)).CurrentValue = DateTime.Now;
+            }
 
-        var auditFullEntities = ChangeTracker.Entries<IFullAuditInfo>().Where(x => x.State == EntityState.Modified || x.State == EntityState.Added);
-        auditFullEntities.ForEach(entry =>
-        {
-            entry.Entity.ModifyBy = _operater.Id;
-            entry.Entity.ModifyTime = DateTime.Now;
-        });
+            if ((entry.State == EntityState.Modified || entry.State == EntityState.Added)
+                && HasPropertyPair(entry, nameof(IFullAuditInfo.ModifyBy), typeof(long), nameof(IFullAuditInfo.ModifyTime), typeof(DateTime)))
+            {
+                entry.Property(nameof(IFullAuditInfo.ModifyBy)).CurrentValue = _operater.Id;
+                entry.Property(nameof(IFullAuditInfo.ModifyTime)).CurrentValue = DateTime.Now;
+            }
+        }
     }
 
     protected virtual void SetSoftDeleteStates()
     {
-        var deletedSoftDeleteEntities = ChangeTracker
-            .Entries<ISoftDelete>()
-            .Where(x => x.State == EntityState.Deleted);
-
-        deletedSoftDeleteEntities.ForEach(entry =>
+        foreach (var entry in ChangeTracker.Entries().Where(x => x.State == EntityState.Deleted))
         {
-            entry.Entity.IsDeleted = true;
+            var property = entry.Metadata.FindProperty(nameof(ISoftDelete.IsDeleted));
+            if (property is null)
+            {
+                continue;
+            }
+
+            EnsurePropertyType(entry, property.Name, typeof(bool));
+            entry.Property(property.Name).CurrentValue = true;
             entry.State = EntityState.Modified;
-        });
+        }
+    }
+
+    private static bool HasPropertyPair(EntityEntry entry, string firstProperty, Type firstType, string secondProperty, Type secondType)
+    {
+        var hasFirst = entry.Metadata.FindProperty(firstProperty) is not null;
+        var hasSecond = entry.Metadata.FindProperty(secondProperty) is not null;
+        if (hasFirst != hasSecond)
+        {
+            throw new InvalidOperationException($"Entity type '{entry.Metadata.DisplayName()}' must define both '{firstProperty}' and '{secondProperty}'.");
+        }
+
+        if (!hasFirst)
+        {
+            return false;
+        }
+
+        EnsurePropertyType(entry, firstProperty, firstType);
+        EnsurePropertyType(entry, secondProperty, secondType);
+        return true;
+    }
+
+    private static void EnsurePropertyType(EntityEntry entry, string propertyName, Type expectedType)
+    {
+        var property = entry.Metadata.FindProperty(propertyName)
+            ?? throw new InvalidOperationException($"Entity type '{entry.Metadata.DisplayName()}' does not define '{propertyName}'.");
+        if (property.ClrType != expectedType)
+        {
+            throw new InvalidOperationException($"Property '{propertyName}' on '{entry.Metadata.DisplayName()}' must be '{expectedType.Name}'.");
+        }
     }
 }

@@ -162,7 +162,7 @@ public sealed class MySqlIntegrationDbContext(DbContextOptions options)
     }
 }
 
-public sealed class MySqlIntegrationEntity : EfEntity
+public sealed class MySqlIntegrationEntity : Entity
 {
     public string Name { get; set; } = string.Empty;
 }

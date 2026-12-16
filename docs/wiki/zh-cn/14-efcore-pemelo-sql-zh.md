@@ -7,7 +7,7 @@
 下面以 EF Core 仓储接口为例，说明与 SQL 相关的一个属性与两个方法：
 ```csharp
 public interface IEfRepository<TEntity> : IEfBaseRepository<TEntity>
-where TEntity : EfEntity
+where TEntity : class
 {
     /// <summary>
     /// 执行原生Sql查询

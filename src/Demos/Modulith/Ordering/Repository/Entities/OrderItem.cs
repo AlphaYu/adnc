@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Ordering.Repository.Entities;
 
-internal class OrderItem : EfEntity
+internal class OrderItem : Entity
 {
     public long OrderId { get; set; }
 

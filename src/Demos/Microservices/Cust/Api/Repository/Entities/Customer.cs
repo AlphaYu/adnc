@@ -3,7 +3,7 @@ namespace Adnc.Demo.Cust.Api.Repository.Entities;
 /// <summary>
 /// Customer table
 /// </summary>
-public class Customer : EfFullAuditEntity
+public class Customer : FullAuditEntity
 {
     public static readonly int Account_MaxLength = 16;
     public static readonly int Password_Maxlength = 32;

@@ -981,7 +981,7 @@ public sealed class ConcreteSubscriberIdempotencyTests
     }
 
     private sealed class TrackingEfRepository<TEntity> : IEfRepository<TEntity>
-        where TEntity : EfEntity
+        where TEntity : class
     {
         private readonly TEntity _entity;
         private readonly Queue<int> _sqlResults;
@@ -1013,7 +1013,7 @@ public sealed class ConcreteSubscriberIdempotencyTests
         }
         public Task<int> ExecuteSqlRawAsync(string sql, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public IQueryable<TEntity> GetQueryable(bool writeDb = false, bool noTracking = true) => new[] { _entity }.AsQueryable();
-        public IQueryable<TrdEntity> GetQueryable<TrdEntity>(bool writeDb = false, bool noTracking = true) where TrdEntity : EfEntity => throw new NotSupportedException();
+        public IQueryable<TrdEntity> GetQueryable<TrdEntity>(bool writeDb = false, bool noTracking = true) where TrdEntity : class => throw new NotSupportedException();
 
         public Task<TEntity?> FetchAsync(Expression<Func<TEntity, bool>> whereExpression, Expression<Func<TEntity, dynamic>>? navigationPropertyPath = null, Expression<Func<TEntity, object>>? orderByExpression = null, bool ascending = false, bool writeDb = false, bool noTracking = true, CancellationToken cancellationToken = default)
         {

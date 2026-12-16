@@ -3,7 +3,7 @@ namespace Adnc.Demo.Admin.Repository.Entities;
 /// <summary>
 /// Dictionary
 /// </summary>
-public class Dict : EfFullAuditEntity
+public class Dict : FullAuditEntity
 {
     public static readonly int Code_MaxLength = 32;
     public static readonly int Name_MaxLength = 32;
@@ -21,7 +21,7 @@ public class Dict : EfFullAuditEntity
 /// <summary>
 /// Dictionary data
 /// </summary>
-public class DictData : EfFullAuditEntity
+public class DictData : FullAuditEntity
 {
     public const int Label_MaxLength = 32;
     public const int Value_MaxLength = 32;

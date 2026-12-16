@@ -3,7 +3,7 @@ namespace Adnc.Demo.Admin.Repository.Entities;
 /// <summary>
 /// System parameter
 /// </summary>
-public class SysConfig : EfFullAuditEntity
+public class SysConfig : FullAuditEntity
 {
     public static readonly int Key_MaxLength = 64;
     public static readonly int Name_MaxLength = 64;

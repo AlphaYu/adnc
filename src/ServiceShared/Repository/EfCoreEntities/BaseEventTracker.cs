@@ -7,7 +7,7 @@ namespace Adnc.Shared.Repository.EfCoreEntities;
 /// EventId and TrackerName require a composite unique index
 /// CREATE UNIQUE INDEX UK_EventId_TrackerNam ON EventTracker(EventId, TrackerName);
 /// </remarks>
-public abstract class BaseEventTracker : EfBasicAuditEntity
+public abstract class BaseEventTracker : BasicAuditEntity
 {
     public static readonly int TrackerName_MaxLength = 50;
 

@@ -3,7 +3,7 @@ namespace Adnc.Demo.Admin.Repository.Entities;
 /// <summary>
 /// Role
 /// </summary>
-public class Role : EfFullAuditEntity
+public class Role : FullAuditEntity
 {
     public static readonly int Name_MaxLength = 32;
     public static readonly int Code_MaxLength = 32;

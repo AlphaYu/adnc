@@ -8,26 +8,27 @@ This article mainly introduces how to map entities to the database in the`ADNC`f
 
 ## How to map
 ## The first step is to create an entity
-Create an entity (for example,`Customer`) in the`Repository/Entities`directory of the`Adnc.Demo.Cust.Api`project. If using DDD mode, the entity is usually located in the`Adnc.Demo.Xxx.Domain`project.> If developed using the classic three-tier model, the entity needs to directly or indirectly inherit the`EfEntity`class.
-> If developed using the DDD architecture model, the entity needs to directly or indirectly inherit`AggregateRoot`or`DomainEntity`.`EfEntity`The base class of all entity classes in the classic three-tier development model
+Create an entity (for example,`Customer`) in the`Repository/Entities`directory of the`Adnc.Demo.Cust.Api`project. If using DDD mode, the entity is usually located in the`Adnc.Demo.Xxx.Domain`project.> If developed using the classic three-tier model, the entity needs to directly or indirectly inherit the`Entity`class.
+> If developed using the DDD architecture model, the entity needs to directly or indirectly inherit`AggregateRoot`or`DomainEntity`. `Entity` is the infrastructure base class for classic three-tier entities.
 
 ```csharp
-public abstract class EfEntity : Entity, IEfEntity<long>
-{ 
+public abstract class Entity : IEntity<long>
+{
+    public long Id { get; set; }
 }
 
-public abstract class EfBasicAuditEntity : EfEntity, IBasicAuditInfo
+public abstract class BasicAuditEntity : Entity, IBasicAuditInfo
 {
 }
 
-public abstract class EfFullAuditEntity : EfEntity, IFullAuditInfo
+public abstract class FullAuditEntity : Entity, IFullAuditInfo
 {
 }
 ```
 The complete code to create an entity class is as follows:
 
 ```csharp
-public class Customer : EfFullAuditEntity
+public class Customer : FullAuditEntity
 {
     public static readonly int Account_MaxLength = 16;
     public static readonly int Password_Maxlength = 32;
@@ -78,7 +79,7 @@ public abstract class AbstractEntityTypeConfiguration<TEntity> : IEntityTypeConf
 }
 ```
 ## The third step is to create the EntityInfo class
-Create a`EntityInfo`class and inherit the`AbstractEntityInfo`abstract class. The GetEntityAssemblies() method is to find the class that inherits`EfEntity`in the current assembly and put it into the collection.
+Create a`EntityInfo`class and inherit the`AbstractEntityInfo`abstract class. It scans the current assembly for concrete classes inheriting`Entity`and adds them to the EF model.
 
 ```csharp
 public class EntityInfo : AbstractEntityInfo

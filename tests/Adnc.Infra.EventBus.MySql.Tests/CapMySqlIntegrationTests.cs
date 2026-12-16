@@ -374,7 +374,7 @@ public sealed class BusinessModelCacheKeyFactory : IModelCacheKeyFactory
         => context is BusinessContext business ? (context.GetType(), business.TableName, designTime) : (object)(context.GetType(), designTime);
 }
 
-public sealed class BusinessEntity : EfEntity
+public sealed class BusinessEntity : Entity
 {
     public string Name { get; set; } = string.Empty;
 }

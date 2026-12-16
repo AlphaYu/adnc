@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Customer.Repository.Entities;
 
-internal class TransactionLog : EfFullAuditEntity
+internal class TransactionLog : FullAuditEntity
 {
     public const int Account_MaxLength = 32;
     public const int Remark_MaxLength = 128;

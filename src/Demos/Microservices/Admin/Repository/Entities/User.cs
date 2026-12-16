@@ -3,7 +3,7 @@ namespace Adnc.Demo.Admin.Repository.Entities;
 /// <summary>
 /// Administrator
 /// </summary>
-public class User : EfFullAuditEntity, ISoftDelete
+public class User : FullAuditEntity, ISoftDelete
 {
     public static readonly int Account_MaxLength = 32;
     public static readonly int Avatar_MaxLength = 128;

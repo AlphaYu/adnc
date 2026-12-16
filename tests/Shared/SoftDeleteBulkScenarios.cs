@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Adnc.Infra.Repository.TestSupport;
 
-public sealed class BulkAuditedSoftEntity : EfEntity, ISoftDelete, IFullAuditInfo
+public sealed class BulkAuditedSoftEntity : Entity, ISoftDelete, IFullAuditInfo
 {
     public string Name { get; set; } = string.Empty;
     public bool IsDeleted { get; set; }
@@ -15,7 +15,7 @@ public sealed class BulkAuditedSoftEntity : EfEntity, ISoftDelete, IFullAuditInf
     public DateTime ModifyTime { get; set; }
 }
 
-public sealed class BulkSoftEntity : EfEntity, ISoftDelete
+public sealed class BulkSoftEntity : Entity, ISoftDelete
 {
     public string Name { get; set; } = string.Empty;
     public bool IsDeleted { get; set; }

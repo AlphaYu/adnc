@@ -117,6 +117,12 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
             {
                 try
                 {
+                    var cachedAfterLock = await BaseGetAsync<T>(cacheKey);
+                    if (cachedAfterLock.HasValue)
+                    {
+                        return cachedAfterLock;
+                    }
+
                     var item = await dataRetriever();
                     if (item != null)
                     {

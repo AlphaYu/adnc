@@ -5,7 +5,7 @@ namespace Adnc.Infra.Repository.EfCore.Repositories;
 /// </summary>
 /// <typeparam name="TEntity"></typeparam>
 public abstract class AbstractEfRepository<TEntity>(AdncDbContext dbContext) : IRepository<TEntity>,IEfBaseRepository<TEntity>
-   where TEntity : Entity, IEfEntity<long>
+   where TEntity : class
 {
     protected virtual AdncDbContext DbContext { get; } = dbContext;
 
@@ -101,7 +101,7 @@ public abstract class AbstractEfRepository<TEntity>(AdncDbContext dbContext) : I
         => GetDbSet<TEntity>(writeDb, noTracking);
 
     protected virtual IQueryable<TSource> GetDbSet<TSource>(bool writeDb, bool noTracking)
-        where TSource : Entity, IEfEntity<long>
+        where TSource : class
     {
         if (noTracking && writeDb)
         {
@@ -123,4 +123,31 @@ public abstract class AbstractEfRepository<TEntity>(AdncDbContext dbContext) : I
 
     protected async Task<int> UpdateInternalAsync(CancellationToken cancellationToken = default) =>
         await DbContext.SaveChangesAsync(cancellationToken);
+
+    protected virtual Expression<Func<TEntity, bool>> CreateKeyPredicate(long keyValue)
+    {
+        var keyPropertyName = GetLongPrimaryKeyName();
+        var parameter = Expression.Parameter(typeof(TEntity), "entity");
+        var keyProperty = Expression.Call(
+            typeof(EF),
+            nameof(EF.Property),
+            [typeof(long)],
+            parameter,
+            Expression.Constant(keyPropertyName));
+        var equality = Expression.Equal(keyProperty, Expression.Constant(keyValue));
+        return Expression.Lambda<Func<TEntity, bool>>(equality, parameter);
+    }
+
+    private string GetLongPrimaryKeyName()
+    {
+        var entityType = DbContext.Model.FindEntityType(typeof(TEntity))
+            ?? throw new InvalidOperationException($"Entity type '{typeof(TEntity).FullName}' is not part of the EF model.");
+        var key = entityType.FindPrimaryKey();
+        if (key is null || key.Properties.Count != 1 || key.Properties[0].ClrType != typeof(long))
+        {
+            throw new InvalidOperationException($"Entity type '{entityType.DisplayName()}' must have a single long primary key.");
+        }
+
+        return key.Properties[0].Name;
+    }
 }

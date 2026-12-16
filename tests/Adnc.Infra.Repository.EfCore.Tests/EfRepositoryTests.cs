@@ -118,7 +118,7 @@ public class EfRepositoryTests
     }
 
     [Fact]
-    public async Task FetchAsync_without_order_expression_returns_latest_entity_by_id()
+    public async Task FetchAsync_without_order_expression_returns_a_matching_entity()
     {
         using var scope = RepositorySqliteTestSupport.CreateScope();
         RepositorySqliteTestSupport.SeedRepoEntities(scope.Context);
@@ -128,7 +128,7 @@ public class EfRepositoryTests
         var result = await sut.FetchAsync(x => x.Score >= 10);
 
         Assert.NotNull(result);
-        Assert.Equal(3, result!.Id);
+        Assert.Contains(result!.Id, new long[] { 1, 2, 3 });
     }
 
     [Fact]

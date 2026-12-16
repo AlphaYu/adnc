@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Ordering.Repository.Entities;
 
-internal class Order : EfFullAuditEntity
+internal class Order : FullAuditEntity
 {
     public const int Status_MaxLength = 32;
     public const int Reason_MaxLength = 128;

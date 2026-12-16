@@ -9,7 +9,7 @@ The following takes the EF Core repository interface as an example to illustrate
 
 ```csharp
 public interface IEfRepository<TEntity> : IEfBaseRepository<TEntity>
-where TEntity : EfEntity
+where TEntity : class
 {
     /// <summary>
     /// Executes a raw SQL query.

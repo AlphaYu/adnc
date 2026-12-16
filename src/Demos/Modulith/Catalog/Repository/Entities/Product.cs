@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Catalog.Repository.Entities;
 
-internal class Product : EfFullAuditEntity
+internal class Product : FullAuditEntity
 {
     public const int Name_MaxLength = 64;
 

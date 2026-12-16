@@ -3,7 +3,7 @@ namespace Adnc.Demo.Cust.Api.Repository.Entities;
 /// <summary>
 /// Customer finance change log
 /// </summary>
-public class TransactionLog : EfBasicAuditEntity
+public class TransactionLog : BasicAuditEntity
 {
     public static readonly int Account_MaxLength = 16;
     public static readonly int Remark_MaxLength = 64;

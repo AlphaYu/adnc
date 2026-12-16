@@ -149,7 +149,7 @@ public sealed class AuditSaveChangesTests
         }
     }
 
-    private sealed class BasicAuditTestEntity : EfEntity, IBasicAuditInfo
+    private sealed class BasicAuditTestEntity : Entity, IBasicAuditInfo
     {
         public string Name { get; set; } = string.Empty;
         public long CreateBy { get; set; }

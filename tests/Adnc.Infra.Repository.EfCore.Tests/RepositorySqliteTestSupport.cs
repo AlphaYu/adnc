@@ -23,7 +23,7 @@ internal static class RepositorySqliteTestSupport
     }
 
     public static EfRepository<TEntity> CreateEfRepository<TEntity>(AdncDbContext dbContext, IAdoQuerierRepository? adoQuerier = null)
-        where TEntity : EfEntity, new()
+        where TEntity : class
         => new(dbContext, TestDefaults.CreateOperater(), adoQuerier);
 
     public static EfBasicRepository<RepoEntity> CreateEfBasicRepository(AdncDbContext dbContext) => new(dbContext);
@@ -129,7 +129,7 @@ internal class RepositorySqliteDbContext(DbContextOptions options)
     }
 }
 
-public sealed class RepoEntity : EfEntity
+public sealed class RepoEntity : Entity
 {
     public string Name { get; set; } = string.Empty;
 
@@ -140,26 +140,26 @@ public sealed class RepoEntity : EfEntity
     public RepoCategory? Category { get; set; }
 }
 
-public sealed class RepoCategory : EfEntity
+public sealed class RepoCategory : Entity
 {
     public string Name { get; set; } = string.Empty;
 
     public List<RepoEntity> Entities { get; set; } = [];
 }
 
-public sealed class OtherRepoEntity : EfEntity
+public sealed class OtherRepoEntity : Entity
 {
     public string Name { get; set; } = string.Empty;
 }
 
-public sealed class SoftDeleteRepoEntity : EfEntity, ISoftDelete
+public sealed class SoftDeleteRepoEntity : Entity, ISoftDelete
 {
     public string Name { get; set; } = string.Empty;
 
     public bool IsDeleted { get; set; }
 }
 
-public sealed class AuditedSoftDeleteRepoEntity : EfEntity, ISoftDelete, IFullAuditInfo
+public sealed class AuditedSoftDeleteRepoEntity : Entity, ISoftDelete, IFullAuditInfo
 {
     public string Name { get; set; } = string.Empty;
 
@@ -174,7 +174,7 @@ public sealed class AuditedSoftDeleteRepoEntity : EfEntity, ISoftDelete, IFullAu
     public DateTime ModifyTime { get; set; }
 }
 
-public sealed class ConcurrencySoftDeleteRepoEntity : EfEntity, ISoftDelete, IConcurrency
+public sealed class ConcurrencySoftDeleteRepoEntity : Entity, ISoftDelete, IConcurrency
 {
     public string Name { get; set; } = string.Empty;
 
@@ -183,7 +183,7 @@ public sealed class ConcurrencySoftDeleteRepoEntity : EfEntity, ISoftDelete, ICo
     public byte[] RowVersion { get; set; } = [];
 }
 
-public sealed class AuditedRepoEntity : EfEntity, IFullAuditInfo
+public sealed class AuditedRepoEntity : Entity, IFullAuditInfo
 {
     public string Name { get; set; } = string.Empty;
 

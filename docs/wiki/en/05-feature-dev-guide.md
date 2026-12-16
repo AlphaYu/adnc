@@ -11,10 +11,10 @@ This article takes the Student entity as an example, combined with the project c
 
 Create a new Student entity in the `Repository\Entities` directory:
 
-1. The entity class must directly or indirectly inherit`EfEntity`.
-2. If the entity contains fields`CreateBy`,`CreateByTime`,`ModifyBy`, and`ModifyTime`, it needs to inherit`EfFullAuditEntity`.
-3. If the entity only contains`CreateBy`and`CreateByTime`fields, it needs to inherit`EfBasicAuditEntity`.
-4. If the entity does not contain the above audit fields, it will inherit`EfEntity`.
+1. The entity class must directly or indirectly inherit`Entity`.
+2. If the entity contains fields`CreateBy`,`CreateByTime`,`ModifyBy`, and`ModifyTime`, it needs to inherit`FullAuditEntity`.
+3. If the entity only contains`CreateBy`and`CreateByTime`fields, it needs to inherit`BasicAuditEntity`.
+4. If the entity does not contain the above audit fields, it will inherit`Entity`.
 5. If the entity needs to support soft deletion, implement the `ISoftDelete` interface.
 6. If the entity needs to support optimistic locking (row concurrency control), implement the `IConcurrency` interface.
 
@@ -24,7 +24,7 @@ namespace Adnc.Demo.Admin.Repository.Entities;
 /// <summary>
 /// Student
 /// </summary>
-public class Student : EfBasicAuditEntity, ISoftDelete
+public class Student : BasicAuditEntity, ISoftDelete
 {
     public static readonly int Name_MaxLength = 50;
 

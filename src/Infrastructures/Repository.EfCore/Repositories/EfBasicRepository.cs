@@ -5,11 +5,11 @@ namespace Adnc.Infra.Repository.EfCore.Repositories;
 /// </summary>
 /// <typeparam name="TEntity"></typeparam>
 public class EfBasicRepository<TEntity>(AdncDbContext dbContext) : AbstractEfRepository<TEntity>(dbContext), IRepository<TEntity>,IEfBasicRepository<TEntity>
-        where TEntity : Entity, IEfEntity<long>
+        where TEntity : class
 {
     public virtual async Task<TEntity?> GetAsync(long keyValue, Expression<Func<TEntity, dynamic>>? navigationPropertyPath = null, bool writeDb = false, CancellationToken cancellationToken = default)
     {
-        var query = GetDbSet(writeDb, false).Where(t => t.Id == keyValue);
+        var query = GetDbSet(writeDb, false).Where(CreateKeyPredicate(keyValue));
         if (navigationPropertyPath is null)
         {
             return await query.FirstOrDefaultAsync(cancellationToken);
@@ -39,7 +39,7 @@ public class EfBasicRepository<TEntity>(AdncDbContext dbContext) : AbstractEfRep
             return await GetAsync(keyValue, navigationPaths[0], writeDb, cancellationToken);
         }
 
-        var query = GetDbSet(writeDb, false).Where(t => t.Id == keyValue);
+        var query = GetDbSet(writeDb, false).Where(CreateKeyPredicate(keyValue));
         foreach (var navigationPath in navigationPaths)
         {
             query = query.Include(navigationPath);

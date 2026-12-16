@@ -3,7 +3,7 @@ namespace Adnc.Demo.Admin.Repository.Entities;
 /// <summary>
 /// Menu
 /// </summary>
-public class Menu : EfFullAuditEntity
+public class Menu : FullAuditEntity
 {
     public static readonly int Code_MaxLength = 32;
     public static readonly int ParentIds_MaxLength = 128;

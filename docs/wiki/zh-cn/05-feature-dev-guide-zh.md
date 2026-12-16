@@ -12,10 +12,10 @@
 
 在 `Repository\Entities` 目录下新建 Student 实体：
 
-1. 实体类必须直接或间接继承 `EfEntity`。
-2. 若实体包含 `CreateBy`、`CreateByTime`、`ModifyBy`、`ModifyTime` 字段，则需继承 `EfFullAuditEntity`。
-3. 若实体仅包含 `CreateBy`、`CreateByTime` 字段，则需继承 `EfBasicAuditEntity`。
-4. 若实体不包含上述审计字段，则继承 `EfEntity`。
+1. 实体类必须直接或间接继承 `Entity`。
+2. 若实体包含 `CreateBy`、`CreateByTime`、`ModifyBy`、`ModifyTime` 字段，则需继承 `FullAuditEntity`。
+3. 若实体仅包含 `CreateBy`、`CreateByTime` 字段，则需继承 `BasicAuditEntity`。
+4. 若实体不包含上述审计字段，则继承 `Entity`。
 5. 若实体需要支持软删除，则实现 `ISoftDelete` 接口。
 6. 若实体需要支持乐观锁（行并发控制），则实现 `IConcurrency` 接口。
 
@@ -25,7 +25,7 @@ namespace Adnc.Demo.Admin.Repository.Entities;
 /// <summary>
 /// Student
 /// </summary>
-public class Student : EfBasicAuditEntity, ISoftDelete
+public class Student : BasicAuditEntity, ISoftDelete
 {
     public static readonly int Name_MaxLength = 50;
 

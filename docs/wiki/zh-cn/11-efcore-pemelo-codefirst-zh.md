@@ -10,27 +10,28 @@
 ### 第一步，创建实体
 在 `Adnc.Demo.Cust.Api` 工程的 `Repository/Entities` 目录下创建实体（例如 `Customer`）。如果采用 DDD 模式，则实体通常位于 `Adnc.Demo.Xxx.Domain` 工程中。
 
-> 若采用经典三层模式开发，实体需直接或间接继承 `EfEntity` 类。
+> 若采用经典三层模式开发，实体需直接或间接继承 `Entity` 类。
 > 若采用 DDD 架构模式开发，实体需直接或间接继承 `AggregateRoot` 或 `DomainEntity`。
 
-`EfEntity` 经典三层开发模式中所有实体类的基类 
+`Entity` 是经典三层开发模式中实体类的基础类。
 
 ```csharp
-public abstract class EfEntity : Entity, IEfEntity<long>
-{ 
+public abstract class Entity : IEntity<long>
+{
+    public long Id { get; set; }
 }
 
-public abstract class EfBasicAuditEntity : EfEntity, IBasicAuditInfo
+public abstract class BasicAuditEntity : Entity, IBasicAuditInfo
 {
 }
 
-public abstract class EfFullAuditEntity : EfEntity, IFullAuditInfo
+public abstract class FullAuditEntity : Entity, IFullAuditInfo
 {
 }
 ```
 创建一个实体类完整代码如下：
 ```csharp
-public class Customer : EfFullAuditEntity
+public class Customer : FullAuditEntity
 {
     public static readonly int Account_MaxLength = 16;
     public static readonly int Password_Maxlength = 32;
@@ -81,7 +82,7 @@ public abstract class AbstractEntityTypeConfiguration<TEntity> : IEntityTypeConf
 }
 ```
 ### 第三步，创建EntityInfo类
-创建一个`EntityInfo`类，并继承`AbstractEntityInfo`抽象类，GetEntityAssemblies()方法就是在当前程序集中查找继承了`EfEntity`的类，并放入集合中。
+创建一个`EntityInfo`类，并继承`AbstractEntityInfo`抽象类。它会在当前程序集中查找继承了`Entity`的具体类，并将其加入 EF 模型。
 
 ```csharp
 public class EntityInfo : AbstractEntityInfo

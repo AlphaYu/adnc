@@ -40,7 +40,7 @@ public abstract class AbstractEntityInfo : IModelConfigurationContributor
     {
         var typeList = assembly.GetTypes()
                                                  .Where(m => m.FullName != null
-                                                 && typeof(EfEntity).IsAssignableFrom(m)
+                                                 && typeof(Entity).IsAssignableFrom(m)
                                                  && !m.IsAbstract);
 
         return typeList?.ToList() ?? [];

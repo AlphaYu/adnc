@@ -1,6 +1,6 @@
 namespace Adnc.Modulith.Customer.Repository.Entities;
 
-internal class Customer : EfFullAuditEntity
+internal class Customer : FullAuditEntity
 {
     public const int Account_MaxLength = 32;
     public const int Nickname_MaxLength = 32;
