@@ -7,7 +7,7 @@ public abstract partial class AbstractAppRegistrar
     /// <summary>
     /// Registers domain services.
     /// </summary>
-    protected virtual void AddDomainSerivces<TDomainService>()
+    protected virtual void AddDomainSerivces<TDomainService>(Action<IServiceCollection>? action = null)
         where TDomainService : class
     {
         var serviceType = typeof(TDomainService);
@@ -16,5 +16,6 @@ public abstract partial class AbstractAppRegistrar
         {
             Services.TryAdd(new ServiceDescriptor(implType, implType, Lifetime));
         });
+        action?.Invoke(Services);
     }
 }
