@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 
-namespace Adnc.Shared.Application.Interceptors;
+namespace System.Reflection;
 
 public static class TypeExtensions
 {
