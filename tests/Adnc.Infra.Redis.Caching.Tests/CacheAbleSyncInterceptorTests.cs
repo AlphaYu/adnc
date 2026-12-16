@@ -1,7 +1,6 @@
 using System.Reflection;
 using Adnc.Infra.Redis.Caching.Core;
-using Adnc.Infra.Redis.Caching.Core.Interceptor;
-using Adnc.Infra.Redis.Caching.Core.Interceptor.Castle;
+using Adnc.Shared.Application.Interceptors;
 using Castle.DynamicProxy;
 
 namespace Adnc.Infra.Redis.Caching.Tests;

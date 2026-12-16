@@ -1,7 +1,9 @@
-using Adnc.Infra.Core.Attributes;
+using Adnc.Infra.Redis.Caching;
+using Adnc.Infra.Redis.Caching.Core;
 using Castle.DynamicProxy;
+using StackExchange.Redis;
 
-namespace Adnc.Infra.Redis.Caching.Core.Interceptor.Castle;
+namespace Adnc.Shared.Application.Interceptors;
 
 /// <summary>
 /// caching async interceptor

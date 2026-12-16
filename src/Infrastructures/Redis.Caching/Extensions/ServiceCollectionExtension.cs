@@ -2,8 +2,6 @@ using Adnc.Infra.Redis.Caching;
 using Adnc.Infra.Redis.Caching.Configurations;
 using Adnc.Infra.Redis.Caching.Core.BloomFilter;
 using Adnc.Infra.Redis.Caching.Core.Diagnostics.SkyApm;
-using Adnc.Infra.Redis.Caching.Core.Interceptor;
-using Adnc.Infra.Redis.Caching.Core.Interceptor.Castle;
 using Adnc.Infra.Redis.Caching.Core.Preheater;
 using Adnc.Infra.Redis.Caching.Provider;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -57,11 +55,7 @@ public static class ServiceCollectionExtension
         services.AddRedisModule(redisSection)
                 .Configure<CacheOptions>(cachingSection);
         services.TryAddSingleton<ICacheProvider, DefaultCachingProvider>();
-        services.TryAddSingleton<ICachingKeyGenerator, DefaultCachingKeyGenerator>();
         services.AddHostedService<CacheEvictionHostedService>();
-
-        services.TryAdd(new ServiceDescriptor(typeof(CachingInterceptor), typeof(CachingInterceptor), lifetime));
-        services.TryAdd(new ServiceDescriptor(typeof(CachingAsyncInterceptor), typeof(CachingAsyncInterceptor), lifetime));
 
         return services;
     }

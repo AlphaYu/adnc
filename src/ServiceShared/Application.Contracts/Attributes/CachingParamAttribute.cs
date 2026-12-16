@@ -1,4 +1,4 @@
-namespace Adnc.Infra.Core.Attributes;
+namespace Adnc.Shared.Application.Contracts.Attributes;
 
 /// <summary>
 /// Marks a method parameter for inclusion when generating a cache key.

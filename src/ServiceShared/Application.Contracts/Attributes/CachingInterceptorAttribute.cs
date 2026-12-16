@@ -1,4 +1,4 @@
-namespace Adnc.Infra.Core.Attributes;
+namespace Adnc.Shared.Application.Contracts.Attributes;
 
 /// <summary>
 /// Adnc.Infra.Redis interceptor attribute.

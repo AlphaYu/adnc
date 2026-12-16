@@ -1,6 +1,3 @@
-using Adnc.Infra.Core.Attributes;
-using Adnc.Infra.Repository.Interceptor.Castle;
-
 namespace Adnc.Shared.Application.Interceptors;
 
 public class InterceptorSelector : IInterceptorSelector

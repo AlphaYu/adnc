@@ -2,7 +2,6 @@ using System.Reflection;
 using Adnc.Infra.Repository;
 using Adnc.Infra.Repository.EfCore;
 using Adnc.Infra.Repository.EfCore.MySql.Transaction;
-using Adnc.Infra.Repository.Interceptor.Castle;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -52,7 +51,7 @@ public class ServiceCollectionExtensionTests
     }
 
     [Fact]
-    public void AddEfCoreMySqlModule_adds_uow_infrastructure_once_for_multiple_modules()
+    public void AddEfCoreMySqlModule_registers_unit_of_work_and_context_once_for_multiple_modules()
     {
         var services = CreateServices();
 
@@ -70,8 +69,6 @@ public class ServiceCollectionExtensionTests
 
         Assert.Single(services, d => d.ServiceType == typeof(IModelConfigurationContributor));
         Assert.Single(services, d => d.ServiceType == typeof(IUnitOfWork));
-        Assert.Single(services, d => d.ServiceType == typeof(UowInterceptor));
-        Assert.Single(services, d => d.ServiceType == typeof(UowAsyncInterceptor));
         Assert.Single(services, d => d.ServiceType == typeof(AdncDbContext));
     }
 
@@ -89,8 +86,6 @@ public class ServiceCollectionExtensionTests
             "Test.Migrations");
 
         Assert.Single(services, d => d.ServiceType == typeof(IUnitOfWork));
-        Assert.Single(services, d => d.ServiceType == typeof(UowInterceptor));
-        Assert.Single(services, d => d.ServiceType == typeof(UowAsyncInterceptor));
         Assert.Single(services, d => d.ServiceType == typeof(AdncDbContext));
         Assert.Single(services, d => d.ServiceType == typeof(DbContextOptions<AdncDbContext>));
     }

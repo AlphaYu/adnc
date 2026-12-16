@@ -5,7 +5,6 @@
 	</PropertyGroup>
 	<ItemGroup>
     <ProjectReference Include="..\Core\Adnc.Infra.Core.csproj" />
-    <PackageReference Include="Castle.Core.AsyncInterceptor" />
 	  <PackageReference Include="Microsoft.EntityFrameworkCore" />
   </ItemGroup>
 </Project>

@@ -1,4 +1,4 @@
-namespace Adnc.Infra.Core.Attributes;
+namespace Adnc.Shared.Application.Contracts.Attributes;
 
 /// <summary>
 /// Removes the specified cache keys after the method completes successfully.

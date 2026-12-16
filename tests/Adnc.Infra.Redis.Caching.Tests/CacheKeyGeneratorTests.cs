@@ -1,5 +1,5 @@
 using System.Reflection;
-using Adnc.Infra.Redis.Caching.Core.Interceptor;
+using Adnc.Shared.Application.Interceptors;
 
 namespace Adnc.Infra.Redis.Caching.Tests;
 

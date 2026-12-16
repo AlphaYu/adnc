@@ -25,7 +25,6 @@ public static class ServiceCollectionExtension
         }
 
         services.AddSqlServerUnitOfWork(lifetime);
-        services.AddUowInterceptor(lifetime);
         services.AddEfRepository(lifetime);
         services.AddEntityInfo(assembly);
 
@@ -52,7 +51,6 @@ public static class ServiceCollectionExtension
         }
 
         services.AddSqlServerUnitOfWork(lifetime);
-        services.AddUowInterceptor(lifetime);
 
         var dbAction = new Action<DbContextOptionsBuilder>(dbBuilder => dbBuilder.UseLowerCaseNamingConvention());
         var sqlServerAction = new Action<SqlServerDbContextOptionsBuilder>(sqlServerBuilder =>

@@ -1,4 +1,4 @@
-namespace Adnc.Infra.Core.Attributes;
+namespace Adnc.Shared.Application.Contracts.Attributes;
 
 /// <summary>
 /// Caches a method's non-null return value. The cache key is explicitly configured

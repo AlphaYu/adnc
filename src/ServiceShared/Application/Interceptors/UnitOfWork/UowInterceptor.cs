@@ -1,6 +1,6 @@
 using Castle.DynamicProxy;
 
-namespace Adnc.Infra.Repository.Interceptor.Castle;
+namespace Adnc.Shared.Application.Interceptors;
 
 /// <summary>
 /// Unit of work interceptor

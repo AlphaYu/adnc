@@ -9,7 +9,6 @@ global using Adnc.Demo.Whse.Domain.Services;
 global using Adnc.Infra.Redis.Caching;
 global using Adnc.Infra.Repository;
 global using Adnc.Infra.Repository.EfCore;
-global using Adnc.Infra.Core.Attributes;
 global using Adnc.Shared.Application.Contracts.Attributes;
 global using Adnc.Shared.Application.Contracts.Dtos;
 global using Adnc.Shared.Application.Contracts.Interfaces;

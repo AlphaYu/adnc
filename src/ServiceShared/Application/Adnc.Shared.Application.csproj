@@ -4,6 +4,7 @@
 		<PackageTags>Adnc.Shared.Application</PackageTags>
 	</PropertyGroup>
 	<ItemGroup>
+		<PackageReference Include="Castle.Core.AsyncInterceptor" />
 		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
 		<PackageReference Include="Microsoft.Bcl.Cryptography" />
 		<PackageReference Include="Microsoft.Extensions.Http.Polly" />

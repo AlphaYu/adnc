@@ -2,7 +2,6 @@ using System.Reflection;
 using Adnc.Infra.Repository;
 using Adnc.Infra.Repository.EfCore;
 using Adnc.Infra.Repository.EfCore.Repositories;
-using Adnc.Infra.Repository.Interceptor.Castle;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -24,15 +23,6 @@ public static class ServiceCollectionExtension
         {
             services.TryAddEnumerable(ServiceDescriptor.Singleton(serviceType, typeof(NullEntityInfo)));
         }
-        return services;
-    }
-
-    public static IServiceCollection AddUowInterceptor(this IServiceCollection services, ServiceLifetime lifetime)
-    {
-        ArgumentNullException.ThrowIfNull(services, nameof(services));
-
-        services.TryAdd(new ServiceDescriptor(typeof(UowInterceptor), typeof(UowInterceptor), lifetime));
-        services.TryAdd(new ServiceDescriptor(typeof(UowAsyncInterceptor), typeof(UowAsyncInterceptor), lifetime));
         return services;
     }
 

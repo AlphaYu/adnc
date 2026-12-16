@@ -64,6 +64,11 @@ public abstract partial class AbstractAppRegistrar
         Services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, Channels.LogConsumersHostedService>());
         Services.TryAdd(new ServiceDescriptor(typeof(OperateLogInterceptor), typeof(OperateLogInterceptor), Lifetime));
         Services.TryAdd(new ServiceDescriptor(typeof(OperateLogAsyncInterceptor), typeof(OperateLogAsyncInterceptor), Lifetime));
+        Services.TryAddSingleton<ICachingKeyGenerator, DefaultCachingKeyGenerator>();
+        Services.TryAdd(new ServiceDescriptor(typeof(CachingInterceptor), typeof(CachingInterceptor), Lifetime));
+        Services.TryAdd(new ServiceDescriptor(typeof(CachingAsyncInterceptor), typeof(CachingAsyncInterceptor), Lifetime));
+        Services.TryAdd(new ServiceDescriptor(typeof(UowInterceptor), typeof(UowInterceptor), Lifetime));
+        Services.TryAdd(new ServiceDescriptor(typeof(UowAsyncInterceptor), typeof(UowAsyncInterceptor), Lifetime));
         AddAppService();
     }
 

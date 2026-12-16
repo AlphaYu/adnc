@@ -1,4 +1,4 @@
-namespace Adnc.Infra.Redis.Caching.Core.Interceptor;
+namespace Adnc.Shared.Application.Interceptors;
 
 /// <summary>
 /// Adnc.Infra.Redis key generator.

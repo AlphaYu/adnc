@@ -1,7 +1,7 @@
 using System.Data;
-using Adnc.Infra.Core.Attributes;
 using Adnc.Infra.Repository;
-using Adnc.Infra.Repository.Interceptor.Castle;
+using Adnc.Shared.Application.Contracts.Attributes;
+using Adnc.Shared.Application.Interceptors;
 using Castle.DynamicProxy;
 
 namespace Adnc.Infra.Repository.EfCore.Tests;

@@ -1,6 +1,6 @@
 using Castle.DynamicProxy;
 
-namespace Adnc.Infra.Redis.Caching.Core.Interceptor.Castle;
+namespace Adnc.Shared.Application.Interceptors;
 
 /// <summary>
 /// caching interceptor

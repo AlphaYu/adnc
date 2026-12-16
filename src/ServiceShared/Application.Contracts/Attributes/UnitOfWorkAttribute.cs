@@ -1,4 +1,4 @@
-namespace Adnc.Infra.Core.Attributes;
+namespace Adnc.Shared.Application.Contracts.Attributes;
 
 [AttributeUsage(AttributeTargets.Method, Inherited = true)]
 public class UnitOfWorkAttribute : Attribute

@@ -1,4 +1,6 @@
-namespace Adnc.Infra.Redis.Caching.Core.Interceptor.Castle;
+using System.Collections.Concurrent;
+
+namespace Adnc.Shared.Application.Interceptors;
 
 public static class TypeExtensions
 {

@@ -25,7 +25,6 @@ public static class ServiceCollectionExtension
         }
 
         services.AddMySqlUnitOfWork(lifetime);
-        services.AddUowInterceptor(lifetime);
         services.AddEfRepository(lifetime);
         services.AddEntityInfo(assembly);
 
@@ -53,7 +52,6 @@ public static class ServiceCollectionExtension
         }
 
         services.AddMySqlUnitOfWork(lifetime);
-        services.AddUowInterceptor(lifetime);
 
         var dbAction = new Action<DbContextOptionsBuilder>(dbBuilder => dbBuilder.UseLowerCaseNamingConvention());
         var mysqlAction = new Action<MySqlDbContextOptionsBuilder>(mySqlbuilder =>
