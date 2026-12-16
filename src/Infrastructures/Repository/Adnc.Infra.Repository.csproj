@@ -3,7 +3,4 @@
 		<Description>Defines the base classes for Entity objects, the UnitOfWork interface, and repository interfaces.</Description>
 		<PackageTags>adnc,repository</PackageTags>
 	</PropertyGroup>
-	<ItemGroup>
-    <ProjectReference Include="..\Core\Adnc.Infra.Core.csproj" />
-  </ItemGroup>
 </Project>
