@@ -1,3 +1,4 @@
+using Adnc.Shared;
 using Adnc.Infra.Core.Exceptions;
 
 namespace Microsoft.AspNetCore.Mvc.Filters;
@@ -27,6 +28,18 @@ public sealed class CustomExceptionFilterAttribute(ILogger<CustomExceptionFilter
         {
             title = "Business exception";
             status = adncException.Status;
+            detial = exception.Message;
+        }
+        else if (exception.Data[ExceptionMetadata.CategoryDataKey] is string domainExceptionCategory &&
+                 domainExceptionCategory is ExceptionMetadata.ValidationCategory or ExceptionMetadata.RuleCategory)
+        {
+            title = "Business exception";
+            status = domainExceptionCategory switch
+            {
+                ExceptionMetadata.ValidationCategory => 520,
+                ExceptionMetadata.RuleCategory => 521,
+                _ => status
+            };
             detial = exception.Message;
         }
         else
