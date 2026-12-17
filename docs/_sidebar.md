@@ -7,6 +7,7 @@
 * Getting Started
   * [Project tour](/wiki/en/01-adnc-intro)
   * [Quick start](/wiki/en/02-quickstart)
+  * [Modulith quick start](/modulith/quickstart-en)
   * [Quick Docker deployment](/wiki/en/03-quickly-docker-deploy)
 
 * Developer Guides

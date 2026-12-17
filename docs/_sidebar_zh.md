@@ -7,6 +7,7 @@
 * 入门
   * [项目导览](/wiki/zh-cn/01-adnc-intro-zh)
   * [快速上手](/wiki/zh-cn/02-quickstart-zh)
+  * [Modulith 模块化单体快速开始](/modulith/quickstart-zh)
   * [快速 Docker 部署](/wiki/zh-cn/03-quickly-docker-deploy-zh)
 
 * 开发指南

@@ -32,29 +32,15 @@ The CAP dashboard is available at `/host/modulith/cap`.
 
 ## Run locally
 
-The demo requires MariaDB, Redis, and RabbitMQ. Local ports and settings are in `src/Demos/Modulith/Host/appsettings.Development.json`; ensure `Mysql:ConnectionString` points to the local development database.
+Follow the separate [Modulith Quick Start](../modulith/quickstart-en) for local prerequisites and run commands.
+
+## Build and architecture test
 
 From the repository root:
 
 ```powershell
-docker compose -f deploy/local/docker-compose.yml up -d
-dotnet ef database update --project src/Demos/Modulith/Migrations/Adnc.Modulith.Migrations.csproj --startup-project src/Demos/Modulith/Host/Adnc.Modulith.Host.csproj --context AdncDbContext
 dotnet build src/Adnc.Modulith.sln
 dotnet test tests/Modulith.Architecture/Adnc.Modulith.ArchitectureTests.csproj
-```
-
-Run the Host from the repository root:
-
-```powershell
-dotnet run --project src/Demos/Modulith/Host/Adnc.Modulith.Host.csproj
-```
-
-The `dotnet run` command-line tool does not automatically open a browser. Once the Host starts, open `https://localhost:56825` or `http://localhost:56826` manually.
-
-Stop the infrastructure with:
-
-```powershell
-docker compose -f deploy/local/docker-compose.yml down
 ```
 
 ### MariaDB acceptance tests

@@ -32,29 +32,15 @@ CAP Dashboard 地址为 `/host/modulith/cap`。
 
 ## 本地启动
 
-需要 MariaDB、Redis 和 RabbitMQ。端口与本地配置以 `src/Demos/Modulith/Host/appsettings.Development.json` 为准；请确认 `Mysql:ConnectionString` 指向本地开发数据库。
+本地运行前置条件与命令见独立的 [Modulith 模块化单体快速开始](../modulith/quickstart-zh)。
+
+## 构建与架构测试
 
 在仓库根目录执行：
 
 ```powershell
-docker compose -f deploy/local/docker-compose.yml up -d
-dotnet ef database update --project src/Demos/Modulith/Migrations/Adnc.Modulith.Migrations.csproj --startup-project src/Demos/Modulith/Host/Adnc.Modulith.Host.csproj --context AdncDbContext
 dotnet build src/Adnc.Modulith.sln
 dotnet test tests/Modulith.Architecture/Adnc.Modulith.ArchitectureTests.csproj
-```
-
-在仓库根目录运行 Host：
-
-```powershell
-dotnet run --project src/Demos/Modulith/Host/Adnc.Modulith.Host.csproj
-```
-
-`dotnet run` 命令行不会自动打开浏览器。Host 启动后，请手动访问 `https://localhost:56825` 或 `http://localhost:56826`。
-
-停止基础设施：
-
-```powershell
-docker compose -f deploy/local/docker-compose.yml down
 ```
 
 ### MariaDB 端到端验收
