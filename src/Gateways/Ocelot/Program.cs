@@ -26,6 +26,5 @@ public class Program
                             }
                         })
                         .Build()
-                        .ChangeThreadPoolSettings()
                         .RunAsync();
 }

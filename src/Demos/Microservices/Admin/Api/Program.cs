@@ -27,8 +27,7 @@ internal static class Program
             app.UseAdnc();
 
             //other settings
-            app.ChangeThreadPoolSettings()
-                .UseRegistrationCenter();
+            app.UseRegistrationCenter();
 
             //default page
             app.MapGet("/", async context =>
