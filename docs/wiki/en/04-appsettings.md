@@ -14,7 +14,7 @@
   
 - `Consul`: registered to Consul, calls between services are through service names, see`RpcInfo`node for details.
   
-- `CoreDns`: registered to K8S, calls between services are made through the K8S internal domain name, see`RpcInfo`node for details.
+- `CoreDns`: no registration is performed by ADNC; service calls use Kubernetes Service DNS addresses configured in `RpcInfo`.
 
 ```json
 "RegisterType": "Direct"

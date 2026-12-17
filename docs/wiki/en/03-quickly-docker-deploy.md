@@ -59,12 +59,14 @@ After deployment, check container status with:
 docker container ls
 ```
 
-## 6. Install the .NET 8 SDK
+## 6. Install the .NET 10 SDK
 
 ```bash
 apt-get update && \
-apt-get install -y dotnet-sdk-8.0
+apt-get install -y dotnet-sdk-10.0
 ```
+
+> Compatibility note: The repository targets `net10.0`, but `src/deploy_demo.sh` and `src/deploy_ocelot.sh` still use `net8.0` publish paths and the .NET 8 ASP.NET runtime image. Update those scripts before using them to deploy the current source.
 
 ## 7. Upload Microservice Code
 
@@ -72,8 +74,11 @@ apt-get install -y dotnet-sdk-8.0
 
 Upload the following folders and files to `/opt/adnc/src` on the server:
 
-- `Demo` directory
-- `Gateways` directory
+- `Adnc.Microservices.sln`
+- `Demos/Microservices` directory
+- `Gateways/Ocelot` directory
+- `Infrastructures` directory
+- `ServiceShared` directory
 - `Directory.Build.props`
 - `Directory.Packages.props`
 - `deploy_demo.sh`
@@ -84,8 +89,13 @@ After upload, the server directory structure should be:
 ```bash
 adnc
 ├── src
-│   ├── Demo
+│   ├── Adnc.Microservices.sln
+│   ├── Demos
+│   │   └── Microservices
 │   ├── Gateways
+│   │   └── Ocelot
+│   ├── Infrastructures
+│   ├── ServiceShared
 │   ├── deploy_demo.sh
 │   ├── deploy_ocelot.sh
 │   ├── Directory.Packages.props

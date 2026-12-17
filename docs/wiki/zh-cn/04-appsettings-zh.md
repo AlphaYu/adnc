@@ -11,7 +11,7 @@
 - 服务注册类型：
   - `Direct`：不进行注册，服务间调用通过 URI 地址，详见 `RpcInfo` 节点。
   - `Consul`：注册到 Consul，服务间调用通过服务名，详见 `RpcInfo` 节点。
-  - `CoreDns`：注册到 K8S，服务间调用通过 K8S 内部域名，详见 `RpcInfo` 节点。
+  - `CoreDns`：ADNC 不执行服务注册；服务间调用使用在 `RpcInfo` 中配置的 Kubernetes Service DNS 地址。
 
 ```json
 "RegisterType": "Direct"

@@ -1,4 +1,4 @@
-# <div align="center"><img src="./docs/assets/images/adnc-github.png" alt="ADNC A pragmatic .NET 8 framework for modular monoliths to evolve seamlessly into distributed microservices." style="zoom:50%;" /></div>
+# <div align="center"><img src="./docs/assets/images/adnc-github.png" alt="ADNC A pragmatic .NET 10 framework for modular monoliths to evolve seamlessly into distributed microservices." style="zoom:50%;" /></div>
 
 <div align="center">
   <a href="./LICENSE"><img alt="GitHub license" src="https://img.shields.io/github/license/AlphaYu/Adnc"/></a>
@@ -7,7 +7,7 @@
   <img alt="Visitors" src="https://komarev.com/ghpvc/?username=alphayu&color=red&label=Visitors"/>
 </div>
 <p align="center">
-  A pragmatic .NET 8 framework for modular monoliths to evolve seamlessly into distributed microservices.
+  A pragmatic .NET 10 framework for modular monoliths to evolve seamlessly into distributed microservices.
 </p>
 <p align="center">
   <a href="#why-adnc">Why ADNC</a> ·
@@ -22,7 +22,7 @@
 
 ## What Is ADNC?
 
-`ADNC` is an open-source `.NET 8` framework for building modular business systems that can evolve from modular monoliths into distributed microservices. It brings together the infrastructure, conventions, and sample services that teams typically need when building production-grade systems: gateway routing, service discovery, centralized configuration, authentication, inter-service communication, event-driven integration, persistence, caching, observability, resilience, and deployment support.
+`ADNC` is an open-source `.NET 10` framework for building modular business systems that can evolve from modular monoliths into distributed microservices. It brings together the infrastructure, conventions, and sample services that teams typically need when building production-grade systems: gateway routing, service discovery, centralized configuration, authentication, inter-service communication, event-driven integration, persistence, caching, observability, resilience, and deployment support.
 
 The repository is both a framework and a working reference implementation. It includes reusable `Adnc.Infra.*` packages, shared service-layer packages, an Ocelot gateway, microservices and Modulith demos, database scripts, Docker Compose infrastructure assets, and English/Chinese documentation.
 
@@ -37,10 +37,10 @@ ADNC is built on three core pillars:
 
 *   **Modular Monolith First** – Design with strict boundaries from day one. *Stop the "Big Ball of Mud" before it starts.*
 *   **Strategic Evolution** – Extract services only when scale justifies complexity. *Distributed systems are a cost, not a feature.*
-*   **Enterprise Infrastructure** – Production-ready building blocks for .NET 8. *Focus on business behavior, not plumbing.*
+*   **Enterprise Infrastructure** – Production-ready building blocks for .NET 10. *Focus on business behavior, not plumbing.*
 
 #### Use ADNC when you need:
-- **A Strategic Baseline:** A pragmatic .NET 8 framework that balances simplicity and scalability.
+- **A Strategic Baseline:** A pragmatic .NET 10 framework that balances simplicity and scalability.
 - **Seamless Evolution:** A path to evolve modular monoliths into distributed microservices without massive rewrites.
 - **Architectural Discipline:** Consistent infrastructure abstractions (Caching, Messaging, Auth) across services.
 - **Production Realism:** A demo including Gateway, Identity, CAP (Event Bus), SkyWalking (Tracing), and more.
@@ -121,8 +121,8 @@ The `src/ServiceShared` directory contains reusable service-level building block
 | Capability            | ADNC Direction                                               |
 | --------------------- | ------------------------------------------------------------ |
 | API gateway           | Ocelot gateway with routing, Consul integration, authentication, and Polly support |
-| Service discovery     | Consul-based registration and discovery                      |
-| Configuration         | Local environment settings plus Consul-backed configuration center |
+| Service discovery     | Direct calls, Consul registration and discovery, or Kubernetes Service DNS |
+| Configuration         | File or Consul KV configuration for services; Ocelot route storage is configured separately |
 | Service communication | Refit-based HTTP clients and gRPC clients via `Grpc.Net.ClientFactory` |
 | Event integration     | CAP, RabbitMQ, integration event contracts, and event tracking support |
 | Persistence           | EF Core, Dapper, MySQL, SQL Server, and MongoDB-oriented infrastructure |
@@ -137,7 +137,7 @@ The `src/ServiceShared` directory contains reusable service-level building block
 
 | Category                   | Technologies                                 |
 | -------------------------- | -------------------------------------------- |
-| Runtime                    | `.NET 8`                                     |
+| Runtime                    | `.NET 10`                                    |
 | Gateway                    | Ocelot                                       |
 | Registry and configuration | Consul                                       |
 | Remote calls               | Refit, gRPC                                  |

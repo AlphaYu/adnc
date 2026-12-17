@@ -9,6 +9,8 @@
 
 > 说明：代码中已预留 `Nacos/Etcd` 分支，但当前未实现（见 `src/ServiceShared/WebApi/Extensions/WebApplicationBuilderExtension.cs`）。
 
+> 适用范围：本文说明的是微服务通过 `ServiceShared` 和 `Adnc.Infra.Consul` 加载配置。Ocelot 网关使用独立集成：`AddConfigStoredInConsul()` 通过 `GlobalConfiguration:ServiceDiscoveryProvider:ConfigurationKey` 存取 Ocelot 路由配置。它不是通用的 `IConfiguration` Provider；网关的其他设置从本地 appsettings 和环境变量读取。
+
 ---
 
 ## 0. 快速上手（推荐顺序）

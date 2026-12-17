@@ -4,6 +4,8 @@
 
 ## 1. 配置文件修改
 
+仓库目标框架为 .NET 10；请安装 `global.json` 指定的 SDK 版本。
+
 在开发环境中，`adnc` 各服务的通用配置统一集中在 `adnc\src\Demos\Microservices\Shared\resources\appsettings.shared.Development.json` 文件中（例如 Redis、RabbitMQ 等）。
 
 各服务的专有配置位于对应 API 工程的 `appsettings.Development.json` 文件中（例如数据库连接字符串、服务端口等）。

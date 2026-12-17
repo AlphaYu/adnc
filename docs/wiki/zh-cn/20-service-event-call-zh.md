@@ -4,7 +4,7 @@
 
 在微服务中，除了“同步调用”（HTTP/gRPC）之外，更推荐使用“事件驱动”来做跨服务协作：一个服务只负责把“发生了什么”发布出去，其他服务按需订阅并处理。这样可以降低耦合、减少调用链长度，并更容易实现最终一致性。
 
-本文以 `src/Demos/Microservices/Cust/Api/Application/Subscribers/CustomerRechargedEventSubscriber.cs` 为例，介绍 ADNC 中基于 CAP（DotNetCore.CAP）的事件发布与订阅方式，并与 `docs/wiki/zh-cn/service-http-call-zh.md` 的“同步调用”做出区分。
+本文以 `src/Demos/Microservices/Cust/Api/Application/Subscribers/CustomerRechargedEventSubscriber.cs` 为例，介绍 ADNC 中基于 CAP（DotNetCore.CAP）的事件发布与订阅方式，并与 `docs/wiki/zh-cn/18-service-http-call-zh.md` 的“同步调用”做出区分。
 
 ---
 

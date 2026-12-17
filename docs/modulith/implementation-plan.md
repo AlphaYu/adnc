@@ -1,5 +1,7 @@
 # ADNC Modulith 改造实施方案
 
+> 状态说明：本文记录的是 Modulith 开始实施前的初始计划，不代表当前实现状态。当前可运行能力与端到端示例见 [Modulith Demo 指南](../demos/modulith-zh.md)；演进过程见 [演进记录](evolution-log.md)。
+
 ## 1. 目标
 
 本轮改造目标是在保持 **ADNC 现有代码风格、目录组织方式、分层约定** 不变的前提下，新建一条独立的 Modulith 演进线，用于承载模块化单体架构实验与后续迭代。

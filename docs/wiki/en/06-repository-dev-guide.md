@@ -55,9 +55,9 @@ Repository/
 
 ## 8. Reference Implementation
 
-- Entity, mapping, and migration example: see `docs/wiki/en/feature-dev-guide.md`.
-- EF Core repository and unit of work: see `docs/wiki/en/efcore-pemelo-curd.md` and `docs/wiki/en/efcore-pemolo-unitofwork.md`.
-- Raw SQL capability: see `docs/wiki/en/efcore-pemelo-sql.md`.
+- Entity, mapping, and migration example: see `docs/wiki/en/05-feature-dev-guide.md`.
+- EF Core repository and unit of work: see `docs/wiki/en/10-efcore-pemelo-curd.md` and `docs/wiki/en/13-efcore-pemolo-unitofwork.md`.
+- Raw SQL capability: see `docs/wiki/en/14-efcore-pemelo-sql.md`.
 
 -----
 

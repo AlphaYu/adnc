@@ -6,7 +6,9 @@ This project supports multiple service registration and discovery modes, control
 
 - `Direct`: No registration is required; fixed URLs are used directly for inter-service calls.
 - `Consul`: Services register to Consul, and inter-service calls discover instance addresses by service name.
-- `CoreDns`: Used in Kubernetes scenarios, accessed through the in-cluster domain name.
+- `CoreDns`: Uses Kubernetes Service DNS names for inter-service calls; it does not register services through this project's Consul registration code.
+
+The Ocelot gateway uses its own Consul integration (`Ocelot.Discovery.Consul`) for downstream discovery. It is configured through `GlobalConfiguration:ServiceDiscoveryProvider`, not the microservice `RegisterType` setting.
 
 ---
 
@@ -24,14 +26,14 @@ This project supports multiple service registration and discovery modes, control
 
 In this project:
 
-- **Configuration Center** is controlled by `ConfigurationType` (`File/Consul/...`) and is used to load appsettings configuration. See `docs/wiki/en/config-center.md`.
-- **Registry Center** is controlled by `RegisterType` (`Direct/Consul/CoreDns`) and is used for service registration at startup and service discovery during inter-service calls.
+- **Configuration Center** is controlled by `ConfigurationType` (`File/Consul/...`) and is used to load appsettings configuration. See `docs/wiki/en/22-config-center.md`.
+- **Registry Center** behavior is selected by `RegisterType` (`Direct/Consul/CoreDns`): `Consul` registers services and resolves calls by service name, while `Direct` and `CoreDns` use configured addresses without ADNC service registration.
 
 Both can be used together:
 
 - Common practice: `ConfigurationType = Consul` (configuration comes from Consul KV) + `RegisterType = Consul` (service is also registered to Consul).
 - Registry only: `ConfigurationType = File` + `RegisterType = Consul` (local configuration files, but still registered to Consul).
-- Consul configuration + CoreDNS registration: `ConfigurationType = Consul` + `RegisterType = CoreDns`.
+- Consul configuration + Kubernetes DNS addresses: `ConfigurationType = Consul` + `RegisterType = CoreDns`.
 
 ---
 
@@ -45,7 +47,9 @@ The core logic is located in `src/ServiceShared/WebApi/Extensions/HostExtension.
 
 - Read `RegisterType`.
 - `Direct`: Do not register.
-- `Consul/CoreDns`: Call `RegisterToConsul(...)`.
+- `Consul`: Call `RegisterToConsul(...)`.
+- `CoreDns`: Do not register through `UseRegistrationCenter`; Kubernetes Service and DNS provide discovery.
+- `Nacos`: Not implemented.
 
 Registration and deregistration timing:
 

@@ -38,8 +38,8 @@
   * [Consul 注册中心](/wiki/zh-cn/23-registry-center-zh)
 
 * 架构
-  * 整体架构图
-  * ADR-001: 模块化单体优先
+  * [整体架构图](/assets/images/adnc_framework-e1682145003197.png)
+  * [ADR-001: 模块化单体优先](/architecture/adr/ADR-001-modular-monolith-first)
 
 * Language
   * [English Documentation](/README)

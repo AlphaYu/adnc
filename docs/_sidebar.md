@@ -38,8 +38,8 @@
   * [Consul service registry](/wiki/en/23-registry-center)
 
 * Architecture
-  * Overall architecture diagram
-  * ADR-001: Modular monolith first
+  * [Overall architecture diagram](/assets/images/adnc_framework-e1682145003197.png)
+  * [ADR-001: Modular monolith first](/architecture/adr/ADR-001-modular-monolith-first)
 
 * Language
   * [中文文档](/README_ZH)

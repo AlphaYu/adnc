@@ -18,11 +18,12 @@
 
 1. 安装 `src/Directory.Build.props` 指定目标框架所需的 .NET SDK。
 2. 在 `src/Demos/Microservices/Shared/resources/appsettings.shared.Development.json` 配置共享依赖，并在各 API 项目的 `appsettings.Development.json` 配置服务专属设置。
-3. 使用 `docker compose -f deploy/local/docker-compose.yml up -d` 启动共享的 MariaDB、Redis 和 RabbitMQ 依赖；快速上手指南中需要的 Consul 请单独启动。
+3. 使用 `docker compose -f deploy/local/docker-compose.yml up -d` 启动共享的 MariaDB、Redis 和 RabbitMQ 依赖。默认本地配置使用文件和直连地址，因此不需要 Consul；如果将服务或网关切换为 Consul 模式，可用 `docker compose -f deploy/local/docker-compose.consul.yml up -d` 启动本地单节点 Consul。
 4. 使用仓库中的 `database/mysql/adnc.sql` 初始化微服务 Demo 数据库。
 5. 构建 `src/Adnc.Microservices.sln`。本地端到端体验可按快速上手指南启动 Ocelot 网关以及 Admin、Maint、Cust API。
 
 使用 `docker compose -f deploy/local/docker-compose.yml down` 停止共享依赖。
+如果启动了 Consul，使用 `docker compose -f deploy/local/docker-compose.consul.yml down` 停止。
 
 部署步骤见[快速 Docker 部署指南](../wiki/zh-cn/03-quickly-docker-deploy-zh)。
 

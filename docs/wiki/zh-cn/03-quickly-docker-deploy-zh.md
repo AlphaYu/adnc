@@ -59,21 +59,26 @@ docker compose up -d
 docker container ls
 ```
 
-## 6. 安装 .NET 8 SDK
+## 6. 安装 .NET 10 SDK
 
 ```bash
 apt-get update && \
-apt-get install -y dotnet-sdk-8.0
+apt-get install -y dotnet-sdk-10.0
 ```
+
+> 兼容性提示：仓库当前目标框架为 `net10.0`，但 `src/deploy_demo.sh` 和 `src/deploy_ocelot.sh` 仍使用 `net8.0` 发布目录和 .NET 8 ASP.NET Runtime 镜像。使用当前源码部署前，需要先同步更新这两个脚本。
 
 ## 7. 上传微服务代码
 
 > 上传前请先在本地执行 `Delete-BIN-OBJ-Folders.bat`，以清理所有 `bin` 和 `obj` 目录。
 
-请将以下文件夹及文件上传至服务器 `opt/adnc/src` 目录：
+请将以下文件夹及文件上传至服务器 `/opt/adnc/src` 目录：
 
-- `Demo` 目录
-- `Gateways` 目录
+- `Adnc.Microservices.sln`
+- `Demos/Microservices` 目录
+- `Gateways/Ocelot` 目录
+- `Infrastructures` 目录
+- `ServiceShared` 目录
 - `Directory.Build.props`
 - `Directory.Packages.props`
 - `deploy_demo.sh`
@@ -84,8 +89,13 @@ apt-get install -y dotnet-sdk-8.0
 ```bash
 adnc
 ├── src
-│   ├── Demo
+│   ├── Adnc.Microservices.sln
+│   ├── Demos
+│   │   └── Microservices
 │   ├── Gateways
+│   │   └── Ocelot
+│   ├── Infrastructures
+│   ├── ServiceShared
 │   ├── deploy_demo.sh
 │   ├── deploy_ocelot.sh
 │   ├── Directory.Packages.props

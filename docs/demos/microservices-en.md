@@ -18,11 +18,12 @@ The microservices demo shows how ADNC's shared infrastructure can support servic
 
 1. Install the .NET SDK required by `src/Directory.Build.props`.
 2. Configure shared dependencies in `src/Demos/Microservices/Shared/resources/appsettings.shared.Development.json` and service-specific settings in each API project's `appsettings.Development.json`.
-3. Start the shared MariaDB, Redis, and RabbitMQ dependencies with `docker compose -f deploy/local/docker-compose.yml up -d`. Start Consul separately where required by the quick-start guide.
+3. Start the shared MariaDB, Redis, and RabbitMQ dependencies with `docker compose -f deploy/local/docker-compose.yml up -d`. The default local setup uses file configuration and direct service addresses, so Consul is optional. If you switch services or the gateway to Consul mode, start the local single-node Consul with `docker compose -f deploy/local/docker-compose.consul.yml up -d`.
 4. Initialize the microservices database with the repository script at `database/mysql/adnc.sql`.
 5. Build `src/Adnc.Microservices.sln`. For a local end-to-end run, start the gateway and the Admin, Maint, and Cust API projects as described in the [quick-start guide](../wiki/en/02-quickstart).
 
 Stop the shared dependencies with `docker compose -f deploy/local/docker-compose.yml down`.
+If you started Consul, stop it with `docker compose -f deploy/local/docker-compose.consul.yml down`.
 
 For deployment, follow the [Quick Docker Deployment Guide](../wiki/en/03-quickly-docker-deploy).
 
