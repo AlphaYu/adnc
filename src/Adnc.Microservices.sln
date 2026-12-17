@@ -80,8 +80,6 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "01.Solution Items", "01.Solution Items", "{22E3C569-C1D2-4562-ADE0-4E51EE0976D8}"
 	ProjectSection(SolutionItems) = preProject
 		.editorconfig = .editorconfig
-		deploy_demo.sh = deploy_demo.sh
-		deploy_ocelot.sh = deploy_ocelot.sh
 		Directory.Build.props = Directory.Build.props
 		Directory.Packages.props = Directory.Packages.props
 	EndProjectSection
