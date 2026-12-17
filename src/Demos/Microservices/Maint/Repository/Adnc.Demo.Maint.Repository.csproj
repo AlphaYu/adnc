@@ -7,4 +7,7 @@
 		<ProjectReference Include="..\..\..\..\ServiceShared\Repository\Adnc.Shared.Repository.csproj" />
 		<ProjectReference Include="..\..\..\..\ServiceShared\Shared\Adnc.Shared.csproj" />
 	</ItemGroup>
+	<ItemGroup>
+	  <Folder Include="Migrations\" />
+	</ItemGroup>
 </Project>
