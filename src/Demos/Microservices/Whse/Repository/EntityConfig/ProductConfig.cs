@@ -1,7 +1,9 @@
 using Adnc.Demo.Whse.Domain.Aggregates.ProductAggregate;
 using Adnc.Infra.Repository.EfCore;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace Adnc.Demo.Whse.Domain.EntityConfig;
+namespace Adnc.Demo.Whse.Repository.EntityConfig;
 
 public class ProductConfig : AbstractEntityTypeConfiguration<Product>
 {

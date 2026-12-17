@@ -4,9 +4,24 @@ public record OrderReceiver : ValueObject
 {
     public OrderReceiver(string name, string phone, string address)
     {
-        Name = Checker.Variable.NotNullOrWhiteSpace(name, nameof(name));
-        Phone = Checker.Variable.NotNullOrWhiteSpace(phone, nameof(phone));
-        Address = Checker.Variable.NotNullOrWhiteSpace(address, nameof(address));
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new DomainValidationException($"{nameof(name)} cannot be null or whitespace.");
+        }
+
+        if (string.IsNullOrWhiteSpace(phone))
+        {
+            throw new DomainValidationException($"{nameof(phone)} cannot be null or whitespace.");
+        }
+
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            throw new DomainValidationException($"{nameof(address)} cannot be null or whitespace.");
+        }
+
+        Name = name;
+        Phone = phone;
+        Address = address;
     }
 
     /// <summary>

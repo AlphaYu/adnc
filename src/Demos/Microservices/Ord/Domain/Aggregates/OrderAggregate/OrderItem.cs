@@ -15,9 +15,24 @@ public class OrderItem : DomainEntity
     internal OrderItem(long id, long orderId, OrderItemProduct product, int count)
     {
         Id = id;
-        OrderId = Checker.Variable.GTZero(orderId, nameof(orderId));
-        Product = Checker.Variable.NotNull(product, nameof(product));
-        Count = Checker.Variable.GTZero(count, nameof(count));
+        if (orderId <= 0)
+        {
+            throw new DomainValidationException($"{nameof(orderId)} must be greater than zero.");
+        }
+
+        if (product is null)
+        {
+            throw new DomainValidationException($"{nameof(product)} cannot be null.");
+        }
+
+        if (count <= 0)
+        {
+            throw new DomainValidationException($"{nameof(count)} must be greater than zero.");
+        }
+
+        OrderId = orderId;
+        Product = product;
+        Count = count;
     }
 
     /// <summary>
@@ -37,7 +52,11 @@ public class OrderItem : DomainEntity
 
     internal void ChangeCount(int count)
     {
-        Checker.Variable.GTZero(count, nameof(count));
+        if (count <= 0)
+        {
+            throw new DomainValidationException($"{nameof(count)} must be greater than zero.");
+        }
+
         Count += count;
     }
 }

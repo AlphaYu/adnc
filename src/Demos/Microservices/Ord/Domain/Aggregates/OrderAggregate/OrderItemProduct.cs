@@ -7,14 +7,37 @@ public record OrderItemProduct : ValueObject
         Name = string.Empty;
     }
 
-    public OrderItemProduct(long id, string name, decimal price)
+    public OrderItemProduct(long id, long itemId, string name, decimal price)
     {
-        Id = Checker.Variable.GTZero(id, nameof(id));
-        Name = Checker.Variable.NotNullOrWhiteSpace(name, nameof(name));
-        Price = Checker.Variable.GTZero(price, nameof(price));
+        if (id <= 0)
+        {
+            throw new DomainValidationException($"{nameof(id)} must be greater than zero.");
+        }
+
+        if (itemId <= 0)
+        {
+            throw new DomainValidationException($"{nameof(itemId)} must be greater than zero.");
+        }
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new DomainValidationException($"{nameof(name)} cannot be null or whitespace.");
+        }
+
+        if (price <= 0)
+        {
+            throw new DomainValidationException($"{nameof(price)} must be greater than zero.");
+        }
+
+        Id = id;
+        ItemId = itemId;
+        Name = name;
+        Price = price;
     }
 
     public long Id { get; }
+
+    public long ItemId { get; }
 
     public string Name { get; }
 

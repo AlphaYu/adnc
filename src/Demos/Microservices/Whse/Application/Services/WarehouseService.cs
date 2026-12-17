@@ -1,5 +1,7 @@
 using Adnc.Demo.Remote.Event;
 using Adnc.Demo.Whse.Application.Contracts.Dtos.Warehouse;
+using Adnc.Infra.EventBus;
+using Adnc.Infra.IdGenerater.Yitter;
 
 namespace Adnc.Demo.Whse.Application.Services;
 
@@ -12,7 +14,8 @@ namespace Adnc.Demo.Whse.Application.Services;
 /// <param name="warehouseManager"></param>
 /// <param name="warehouseRepo"></param>
 /// <param name="productRepo"></param>
-public class WarehouseService(WarehouseManager warehouseManager, IEfBasicRepository<Warehouse> warehouseRepo, IEfBasicRepository<Product> productRepo)
+/// <param name="eventPublisher"></param>
+public class WarehouseService(WarehouseManager warehouseManager, IEfBasicRepository<Warehouse> warehouseRepo, IEfBasicRepository<Product> productRepo, IEventPublisher eventPublisher)
     : AbstractAppService, IWarehouseService
 {
     /// <summary>
@@ -23,7 +26,7 @@ public class WarehouseService(WarehouseManager warehouseManager, IEfBasicReposit
     public async Task<WarehouseDto> CreateAsync(WarehouseCreationDto input)
     {
         input.TrimStringFields();
-        var warehouse = await warehouseManager.CreateAsync(input.PositionCode, input.PositionDescription);
+        var warehouse = await warehouseManager.CreateAsync(IdGenerater.GetNextId(), input.PositionCode, input.PositionDescription);
 
         await warehouseRepo.InsertAsync(warehouse);
 
@@ -100,12 +103,19 @@ public class WarehouseService(WarehouseManager warehouseManager, IEfBasicReposit
         var warehouses = await warehouseRepo.GetQueryable(noTracking: false).Where(x => blockQtyProductsInfo.Keys.Contains(x.ProductId)).ToListAsync();
         // var products = await productRepo.GetQueryable().Where(x => blockQtyProductsInfo.Keys.Contains(x.Id)).ToListAsync();
 
-        var result = await warehouseManager.BlockQtyAsync(eventDto.OrderId, blockQtyProductsInfo, warehouses);
+        var (isSuccess, remark) = warehouseManager.BlockQty(eventDto.OrderId, blockQtyProductsInfo, warehouses);
 
         // Only update the database in batch when all inventory entries satisfy the reservation conditions.
-        if (result)
+        if (isSuccess)
         {
             await warehouseRepo.UpdateRangeAsync(warehouses);
         }
+
+        await eventPublisher.PublishAsync(new WarehouseQtyBlockedEvent(
+            IdGenerater.GetNextId(),
+            nameof(BlockQtyAsync),
+            eventDto.OrderId,
+            isSuccess,
+            remark));
     }
 }

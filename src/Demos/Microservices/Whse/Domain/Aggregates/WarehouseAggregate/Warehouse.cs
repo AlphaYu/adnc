@@ -17,7 +17,12 @@ public class Warehouse : AggregateRootWithBasicAuditInfo
         Id = id;
         Qty = 0;
         BlockedQty = 0;
-        Position = Checker.Variable.NotNull(position, nameof(position));
+        if (position is null)
+        {
+            throw new DomainValidationException($"{nameof(position)} cannot be null.");
+        }
+
+        Position = position;
     }
 
     public long ProductId { get; private set; }
@@ -36,10 +41,13 @@ public class Warehouse : AggregateRootWithBasicAuditInfo
     {
         if (Qty < needBlockedQty)
         {
-            throw new BusinessException("Qty<needFreezedQty");
+            throw new DomainRuleException("Qty<needFreezedQty");
         }
 
-        Checker.Variable.GTZero(ProductId, nameof(ProductId));
+        if (ProductId <= 0)
+        {
+            throw new DomainValidationException($"{nameof(ProductId)} must be greater than zero.");
+        }
 
         BlockedQty += needBlockedQty;
         Qty -= needBlockedQty;
@@ -53,10 +61,13 @@ public class Warehouse : AggregateRootWithBasicAuditInfo
     {
         if (BlockedQty < needRemoveQty)
         {
-            throw new BusinessException("FreezedQty<needUnfreezeQty");
+            throw new DomainRuleException("FreezedQty<needUnfreezeQty");
         }
 
-        Checker.Variable.GTZero(ProductId, nameof(ProductId));
+        if (ProductId <= 0)
+        {
+            throw new DomainValidationException($"{nameof(ProductId)} must be greater than zero.");
+        }
 
         BlockedQty -= needRemoveQty;
         Qty += needRemoveQty;
@@ -70,10 +81,13 @@ public class Warehouse : AggregateRootWithBasicAuditInfo
     {
         if (BlockedQty < qty)
         {
-            throw new BusinessException("FreezedQty<qty");
+            throw new DomainRuleException("FreezedQty<qty");
         }
 
-        Checker.Variable.GTZero(ProductId, nameof(ProductId));
+        if (ProductId <= 0)
+        {
+            throw new DomainValidationException($"{nameof(ProductId)} must be greater than zero.");
+        }
 
         BlockedQty -= qty;
     }
@@ -84,8 +98,16 @@ public class Warehouse : AggregateRootWithBasicAuditInfo
     /// <param name="qty"></param>
     internal void Entry(int qty)
     {
-        Checker.Variable.GTZero(qty, nameof(qty));
-        Checker.Variable.GTZero(ProductId, nameof(ProductId));
+        if (qty <= 0)
+        {
+            throw new DomainValidationException($"{nameof(qty)} must be greater than zero.");
+        }
+
+        if (ProductId <= 0)
+        {
+            throw new DomainValidationException($"{nameof(ProductId)} must be greater than zero.");
+        }
+
         Qty += qty;
     }
 
@@ -98,7 +120,10 @@ public class Warehouse : AggregateRootWithBasicAuditInfo
         //if (this.ProductId.HasValue && this.ProductId == productId)
         //    throw new ArgumentException("ProductId");
 
-        Checker.Variable.GTZero(productId, nameof(productId));
+        if (productId <= 0)
+        {
+            throw new DomainValidationException($"{nameof(productId)} must be greater than zero.");
+        }
 
         ProductId = productId;
     }

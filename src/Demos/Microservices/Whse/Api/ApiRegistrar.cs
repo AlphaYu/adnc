@@ -15,14 +15,14 @@ public sealed class ApiRegistrar(IServiceCollection services, IServiceInfo servi
 
         AddWebApiDefault();
 
-        var connectionString = _configuration.GetValue<string>(NodeConsts.SqlServer_ConnectionString) ?? throw new ArgumentNullException(nameof(NodeConsts.SqlServer_ConnectionString));
+        var mysqlSection = _configuration.GetRequiredSection(NodeConsts.Mysql);
         var redisSecton = _configuration.GetRequiredSection(NodeConsts.Redis);
         var rabbitSecton = _configuration.GetRequiredSection(NodeConsts.RabbitMq);
         var clientProvidedName = _serviceInfo.Id;
         _services.AddHealthChecks(checksBuilder =>
         {
             checksBuilder
-                    .AddSqlServer(connectionString)
+                    .AddMySql(mysqlSection)
                     .AddRedis(redisSecton)
                     .AddRabbitMQ(rabbitSecton, clientProvidedName);
         });

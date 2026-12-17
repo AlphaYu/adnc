@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
-		<OutputPath>..\Api\bin\$(Configuration)</OutputPath>
-	</PropertyGroup>
-	<ItemGroup>
-    <ProjectReference Include="..\..\..\..\Infrastructures\Repository.EfCore.SqlServer\Adnc.Infra.Repository.EfCore.SqlServer.csproj" />
-    <ProjectReference Include="..\Domain\Adnc.Demo.Whse.Domain.csproj" />
-	</ItemGroup>
-</Project>

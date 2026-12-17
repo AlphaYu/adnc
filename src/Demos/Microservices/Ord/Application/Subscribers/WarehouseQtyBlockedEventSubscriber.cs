@@ -1,5 +1,5 @@
 using Adnc.Demo.Ord.Application.Services;
-using Adnc.Demo.Ord.Domain.Entities;
+using Adnc.Demo.Ord.Repository.Entities;
 using Adnc.Demo.Remote.Event;
 using Adnc.Infra.EventBus.Tracker;
 using Adnc.Shared.Application.Subscribers;

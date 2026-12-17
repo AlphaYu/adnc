@@ -1,27 +1,28 @@
-using Adnc.Demo.Remote.Event;
 using Adnc.Demo.Whse.Domain.Aggregates.WarehouseAggregate;
+using Adnc.Demo.Whse.Domain.Repositories;
 
 namespace Adnc.Demo.Whse.Domain.Services;
 
-public class WarehouseManager(IEfBasicRepository<Warehouse> warehouseRepo) : IDomainService
+public class WarehouseManager(IWarehouseRepository warehouseRepo) : IDomainService
 {
     /// <summary>
     /// Create a warehouse shelf
     /// </summary>
+    /// <param name="id"></param>
     /// <param name="positionCode">Position code</param>
     /// <param name="positionDescription">Position description</param>
     /// <returns></returns>
-    /// <exception cref="BusinessException"></exception>
-    public async Task<Warehouse> CreateAsync(string positionCode, string positionDescription)
+    /// <exception cref="DomainRuleException"></exception>
+    public async Task<Warehouse> CreateAsync(long id,string positionCode, string positionDescription)
     {
-        var exists = await warehouseRepo.AnyAsync(x => x.Position.Code == positionCode);
+        var exists = await warehouseRepo.ExistsByPositionCodeAsync(positionCode);
         if (exists)
         {
-            throw new BusinessException($"positionCode exists({positionCode})");
+            throw new DomainRuleException($"positionCode exists({positionCode})");
         }
 
         return new Warehouse(
-            IdGenerater.GetNextId()
+            id
             , new WarehousePosition(positionCode, positionDescription)
         );
     }
@@ -34,14 +35,17 @@ public class WarehouseManager(IEfBasicRepository<Warehouse> warehouseRepo) : IDo
     /// <returns></returns>
     public async Task AllocateShelfToProductAsync(Warehouse warehouse, long productId)
     {
-        Checker.Variable.NotNull(warehouse, nameof(warehouse));
+        if (warehouse is null)
+        {
+            throw new DomainValidationException($"{nameof(warehouse)} cannot be null.");
+        }
 
-        var existWarehouse = await warehouseRepo.GetQueryable().Where(x => x.ProductId == productId).SingleOrDefaultAsync();
+        var existWarehouse = await warehouseRepo.GetByProductIdAsync(productId);
 
         // A product can only be assigned to one shelf, but the assigned shelf can be changed.
         if (existWarehouse != null && existWarehouse.Id != warehouse.Id)
         {
-            throw new BusinessException($"exist warehouse ({productId})");
+            throw new DomainRuleException($"exist warehouse ({productId})");
         }
 
         warehouse.SetProductId(productId);
@@ -54,13 +58,20 @@ public class WarehouseManager(IEfBasicRepository<Warehouse> warehouseRepo) : IDo
     /// <param name="blockQtyProductsInfo"></param>
     /// <param name="warehouses"></param>
     /// <returns></returns>
-    public async Task<bool> BlockQtyAsync(long orderId, Dictionary<long, int> blockQtyProductsInfo, List<Warehouse> warehouses)
+    public (bool IsSuccess, string Remark) BlockQty(long orderId, Dictionary<long, int> blockQtyProductsInfo, List<Warehouse> warehouses)
     {
         var isSuccess = false;
         var remark = string.Empty;
 
-        Checker.Variable.NotNullOrAny(blockQtyProductsInfo, nameof(blockQtyProductsInfo));
-        Checker.Variable.NotNullOrAny(warehouses, nameof(warehouses));
+        if (blockQtyProductsInfo is null || blockQtyProductsInfo.Count == 0)
+        {
+            throw new DomainValidationException($"{nameof(blockQtyProductsInfo)} cannot be null or empty.");
+        }
+
+        if (warehouses is null || warehouses.Count == 0)
+        {
+            throw new DomainValidationException($"{nameof(warehouses)} cannot be null or empty.");
+        }
 
         if (orderId <= 0)
         {
@@ -99,17 +110,6 @@ public class WarehouseManager(IEfBasicRepository<Warehouse> warehouseRepo) : IDo
         // All inventory reservations succeeded.
         isSuccess = string.IsNullOrEmpty(remark);
 
-        // Publish the inventory reservation event, regardless of success.
-        var warehouseQtyBlockedEvent = new WarehouseQtyBlockedEvent
-        {
-            Id = IdGenerater.GetNextId(),
-            EventSource = MethodBase.GetCurrentMethod()?.GetMethodName() ?? string.Empty,
-            OrderId = orderId,
-            IsSuccess = isSuccess,
-            Remark = remark
-        };
-        await warehouses[0].EventPublisher.Value.PublishAsync(warehouseQtyBlockedEvent);
-
-        return isSuccess;
+        return (isSuccess, remark);
     }
 }

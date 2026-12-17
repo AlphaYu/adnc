@@ -1,5 +1,5 @@
 using Adnc.Demo.Ord.Application.EventSubscribers;
-using Adnc.Demo.Ord.Domain.Entities;
+using Adnc.Demo.Ord.Repository;
 using Adnc.Demo.Remote.Http;
 using Adnc.Shared.Application.Extensions;
 using Adnc.Shared.Application.Registrar;
@@ -15,15 +15,8 @@ public sealed class AppRegistrar(IServiceCollection services, IServiceInfo servi
     //private readonly IConfiguration _configuration = configuration;
 
     protected override Assembly ApplicationLayerAssembly => Assembly.GetExecutingAssembly();
-
-    protected override Assembly RepositoryOrDomainLayerAssembly => typeof(EntityInfo).Assembly;
-
-    protected override string GetMigratorProject()
-    {
-        var assemblyName = base.GetMigratorProject();
-        var lastName = assemblyName.Split('.').Last();
-        return assemblyName.Replace($".{lastName}", ".Migrations");
-    }
+    protected override Assembly RepositoryLayerAssembly => typeof(ModelConfigurationContributor).Assembly;
+    protected override Assembly DomainLayerAssembly => typeof(Order).Assembly;
 
     public override void AddApplication()
     {

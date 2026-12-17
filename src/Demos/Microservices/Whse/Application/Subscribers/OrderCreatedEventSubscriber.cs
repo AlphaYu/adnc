@@ -1,6 +1,6 @@
 using Adnc.Demo.Remote.Event;
 using Adnc.Demo.Whse.Application.Services;
-using Adnc.Demo.Whse.Domain.Entities;
+using Adnc.Demo.Whse.Repository.Entities;
 using Adnc.Infra.EventBus.Tracker;
 using Adnc.Shared.Application.Subscribers;
 
@@ -21,7 +21,7 @@ public sealed class OrderCreatedEventSubscriber(
     /// <returns></returns>
     [CapSubscribe(nameof(OrderCreatedEvent))]
     public override Task HandleAsync(OrderCreatedEvent eventDto)
-        => ExecuteInTransactionAsync(eventDto);
+        => ExecuteInTransactionAsync(eventDto, distributed: true);
 
     protected override Task HandleCoreAsync(OrderCreatedEvent eventDto)
         => wareHouserSrv.BlockQtyAsync(eventDto);

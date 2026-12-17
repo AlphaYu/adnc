@@ -1,4 +1,5 @@
 using Adnc.Demo.Whse.Application.Contracts.Dtos.Product;
+using Adnc.Infra.IdGenerater.Yitter;
 
 namespace Adnc.Demo.Whse.Application.Services;
 
@@ -22,7 +23,7 @@ public class ProductService(IEfBasicRepository<Product> productRepo, /*IEfBasicR
     public async Task<ProductDto> CreateAsync(ProductCreationDto input)
     {
         input.TrimStringFields();
-        var product = await productMgr.CreateAsync(input.Sku, input.Price, input.Name, input.Unit, input.Describe);
+        var product = await productMgr.CreateAsync(IdGenerater.GetNextId(), input.Sku, input.Price, input.Name, input.Unit, input.Describe);
 
         await productRepo.InsertAsync(product);
 

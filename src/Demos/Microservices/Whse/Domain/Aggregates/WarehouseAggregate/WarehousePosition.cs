@@ -8,7 +8,12 @@ public record WarehousePosition : ValueObject
 
     internal WarehousePosition(string code, string description)
     {
-        Code = Checker.Variable.NotNullOrWhiteSpace(code, nameof(code));
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            throw new DomainValidationException($"{nameof(code)} cannot be null or whitespace.");
+        }
+
+        Code = code;
         Description = description is null ? string.Empty : description.Trim();
     }
 

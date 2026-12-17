@@ -20,10 +20,25 @@ public class Order : AggregateRootWithBasicAuditInfo
 
     internal Order(long id, long customerId, OrderReceiver orderReceiver, string? remark = null)
     {
-        Id = Checker.Variable.GTZero(id, nameof(id));
-        CustomerId = Checker.Variable.GTZero(customerId, nameof(customerId));
+        if (id <= 0)
+        {
+            throw new DomainValidationException($"{nameof(id)} must be greater than zero.");
+        }
+
+        if (customerId <= 0)
+        {
+            throw new DomainValidationException($"{nameof(customerId)} must be greater than zero.");
+        }
+
+        if (orderReceiver is null)
+        {
+            throw new DomainValidationException($"{nameof(orderReceiver)} cannot be null.");
+        }
+
+        Id = id;
+        CustomerId = customerId;
         Items = [];
-        Receiver = Checker.Variable.NotNull(orderReceiver, nameof(orderReceiver));
+        Receiver = orderReceiver;
         Status = new OrderStatus(OrderStatusCodes.Creating);
         Remark = remark;
         Amount = 0;
@@ -62,18 +77,24 @@ public class Order : AggregateRootWithBasicAuditInfo
     /// <summary>
     /// Add an order product
     /// </summary>
-    /// <param name="itemId"></param>
     /// <param name="product"></param>
     /// <param name="count"></param>
-    public void AddProduct(long itemId, OrderItemProduct product, int count)
+    public void AddProduct(OrderItemProduct product, int count)
     {
-        Checker.Variable.NotNull(product, nameof(product));
-        Checker.Variable.GTZero(count, nameof(count));
+        if (product is null)
+        {
+            throw new DomainValidationException($"{nameof(product)} cannot be null.");
+        }
+
+        if (count <= 0)
+        {
+            throw new DomainValidationException($"{nameof(count)} must be greater than zero.");
+        }
 
         var existProduct = Items.FirstOrDefault(x => x.Product.Id == product.Id);
         if (existProduct is null)
         {
-            Items.Add(new OrderItem(itemId, Id, product, count));
+            Items.Add(new OrderItem(product.ItemId, Id, product, count));
         }
         else
         {
@@ -89,7 +110,11 @@ public class Order : AggregateRootWithBasicAuditInfo
     /// <param name="orderReceiver"></param>
     public void ChangeReceiver(OrderReceiver orderReceiver)
     {
-        Checker.Variable.NotNull(orderReceiver, nameof(orderReceiver));
+        if (orderReceiver is null)
+        {
+            throw new DomainValidationException($"{nameof(orderReceiver)} cannot be null.");
+        }
+
         Receiver = orderReceiver;
     }
 

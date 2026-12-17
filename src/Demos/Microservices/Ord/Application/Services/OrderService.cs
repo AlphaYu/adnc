@@ -1,4 +1,6 @@
 using Adnc.Demo.Ord.Application.Contracts.Dtos.Order;
+using Adnc.Demo.Remote.Event;
+using Adnc.Infra.EventBus;
 
 namespace Adnc.Demo.Ord.Application.Services;
 
@@ -9,7 +11,8 @@ namespace Adnc.Demo.Ord.Application.Services;
 /// <param name="orderMgr"></param>
 /// <param name="whseClient"></param>
 /// <param name="adminClient"></param>
-public class OrderService(IEfBasicRepository<Order> orderRepo, OrderManager orderMgr, IWhseRestClient whseClient, IAdminRestClient adminClient)
+/// <param name="eventPublisher"></param>
+public class OrderService(IEfBasicRepository<Order> orderRepo, OrderManager orderMgr, IWhseRestClient whseClient, IAdminRestClient adminClient, IEventPublisher eventPublisher)
     : AbstractAppService, IOrderService
 {
     /// <summary>
@@ -26,17 +29,24 @@ public class OrderService(IEfBasicRepository<Order> orderRepo, OrderManager orde
         var orderId = IdGenerater.GetNextId();
         var items = from o in input.Items
                     join p in products on o.ProductId equals p.Id
-                    select (new OrderItemProduct(p.Id, p.Name, p.Price), o.Count);
+                    select (new OrderItemProduct(p.Id, IdGenerater.GetNextId(), p.Name, p.Price), o.Count);
 
-        // A domain event needs to be published to notify the warehouse center to reserve inventory.
-        var order = await orderMgr.CreateAsync
+        var order = orderMgr.Create
                                     (orderId
                                     , input.CustomerId
                                     , items
                                     , new OrderReceiver(input.DeliveryInfomaton.Name, input.DeliveryInfomaton.Phone, input.DeliveryInfomaton.Address)
                                     );
-        // Save to the database.
         await orderRepo.InsertAsync(order);
+        await eventPublisher.PublishAsync(new OrderCreatedEvent(
+            IdGenerater.GetNextId(),
+            nameof(CreateAsync),
+            order.Id,
+            order.Items.Select(item => new OrderCreatedEvent.OrderItem
+            {
+                ProductId = item.Product.Id,
+                Qty = item.Count
+            })));
 
         return Mapper.Map<OrderDto>(order);
     }
@@ -100,10 +110,15 @@ public class OrderService(IEfBasicRepository<Order> orderRepo, OrderManager orde
     {
         var order = await orderRepo.GetRequiredAsync(id);
 
-        // A domain event needs to be published, and the customer center subscribes to it.
-        await orderMgr.PayAsync(order);
+        orderMgr.Pay(order);
 
         await orderRepo.UpdateAsync(order);
+        await eventPublisher.PublishAsync(new OrderPaidEvent(
+            IdGenerater.GetNextId(),
+            nameof(PayAsync),
+            order.Id,
+            order.CustomerId,
+            order.Amount));
 
         return Mapper.Map<OrderDto>(order);
     }
@@ -117,10 +132,13 @@ public class OrderService(IEfBasicRepository<Order> orderRepo, OrderManager orde
     {
         var order = await orderRepo.GetRequiredAsync(id);
 
-        // A domain event needs to be published, and the warehouse center subscribes to it.
-        await orderMgr.CancelAsync(order);
+        orderMgr.Cancel(order);
 
         await orderRepo.UpdateAsync(order);
+        await eventPublisher.PublishAsync(new OrderCanceledEvent(
+            IdGenerater.GetNextId(),
+            nameof(CancelAsync),
+            order.Id));
 
         return Mapper.Map<OrderDto>(order);
     }

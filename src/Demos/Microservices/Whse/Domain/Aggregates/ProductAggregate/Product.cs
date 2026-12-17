@@ -52,7 +52,12 @@ public class Product : AggregateRootWithBasicAuditInfo
     /// <param name="sku"></param>
     internal void SetSku(string sku)
     {
-        Sku = Checker.Variable.NotNullOrWhiteSpace(sku.Trim(), nameof(sku));
+        if (string.IsNullOrWhiteSpace(sku))
+        {
+            throw new DomainValidationException($"{nameof(sku)} cannot be null or whitespace.");
+        }
+
+        Sku = sku.Trim();
     }
 
     /// <summary>
@@ -61,7 +66,12 @@ public class Product : AggregateRootWithBasicAuditInfo
     /// <param name="name"></param>
     internal void SetName(string name)
     {
-        Name = Checker.Variable.NotNullOrWhiteSpace(name.Trim(), nameof(name));
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new DomainValidationException($"{nameof(name)} cannot be null or whitespace.");
+        }
+
+        Name = name.Trim();
     }
 
     /// <summary>
@@ -70,7 +80,12 @@ public class Product : AggregateRootWithBasicAuditInfo
     /// <param name="status"></param>
     internal void SetStatus(ProductStatus status)
     {
-        Status = Checker.Variable.NotNull(status, nameof(status));
+        if (status is null)
+        {
+            throw new DomainValidationException($"{nameof(status)} cannot be null.");
+        }
+
+        Status = status;
     }
 
     /// <summary>
@@ -79,7 +94,12 @@ public class Product : AggregateRootWithBasicAuditInfo
     /// <param name="unit"></param>
     public void SetUnit(string unit)
     {
-        Unit = Checker.Variable.NotNullOrWhiteSpace(unit, nameof(unit));
+        if (string.IsNullOrWhiteSpace(unit))
+        {
+            throw new DomainValidationException($"{nameof(unit)} cannot be null or whitespace.");
+        }
+
+        Unit = unit;
     }
 
     /// <summary>
@@ -88,7 +108,11 @@ public class Product : AggregateRootWithBasicAuditInfo
     /// <param name="price"></param>
     public void SetPrice(decimal price)
     {
-        Checker.Variable.GTZero(price, nameof(price));
+        if (price <= 0)
+        {
+            throw new DomainValidationException($"{nameof(price)} must be greater than zero.");
+        }
+
         Price = price;
     }
 

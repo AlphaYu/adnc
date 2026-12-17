@@ -1,15 +1,14 @@
 using Adnc.Demo.Whse.Application.Contracts.Dtos.Product;
 using Adnc.Demo.Whse.Application.Contracts.Dtos.Warehouse;
-using AutoMapper;
+using Mapster;
 
 namespace Adnc.Demo.Whse.Application;
 
-public class WhseProfile : Profile
+public class WhseProfile : IRegister
 {
-    public WhseProfile()
+    public void Register(TypeAdapterConfig config)
     {
-        CreateMap(typeof(PagedModel<>), typeof(PageModelDto<>)).ForMember("XData", opt => opt.Ignore());
-        CreateMap<Product, ProductDto>();
-        CreateMap<Warehouse, WarehouseDto>();
+        config.NewConfig<Product, ProductDto>();
+        config.NewConfig<Warehouse, WarehouseDto>();
     }
 }
