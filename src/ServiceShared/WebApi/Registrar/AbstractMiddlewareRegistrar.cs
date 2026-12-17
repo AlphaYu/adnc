@@ -71,6 +71,19 @@ public abstract partial class AbstractMiddlewareRegistrar(WebApplication app)
                 })
                 .UseSwaggerUI(c =>
                 {
+                    c.UseRequestInterceptor("""
+                        function (request) {
+                            request.headers = request.headers || {};
+                            const headerName = Object.keys(request.headers).find(name => name.toLowerCase() === "x-correlation-id");
+                            if (!headerName || !String(request.headers[headerName]).trim()) {
+                                const correlationId = window.crypto && typeof window.crypto.randomUUID === "function"
+                                    ? window.crypto.randomUUID()
+                                    : Date.now().toString(36) + "-" + Math.random().toString(36).substring(2);
+                                request.headers[headerName || "X-Correlation-Id"] = correlationId;
+                            }
+                            return request;
+                        }
+                        """);
                     var assembly = serviceInfo.StartAssembly;
                     c.IndexStream = () =>
                     {
