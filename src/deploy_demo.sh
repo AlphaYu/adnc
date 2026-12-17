@@ -3,7 +3,7 @@
 # Environment variables
 RUNNER_SOURCE_ROOT="/opt/adnc/src"
 RUNNER_DEMO_SOURCE_ROOT="${RUNNER_SOURCE_ROOT}/Demos/Microservices"
-PUBLISH_PATH="bin/Release/net8.0/linux-x64/publish"
+PUBLISH_PATH="bin/Release/net10.0/linux-x64/publish"
 
 ADMIN_IMAGE_NAME="adnc-demo-admin-api"
 ADMIN_PROJECT_PATH="Admin/Api"
@@ -56,7 +56,7 @@ build_and_push_image() {
 
   # Create the Dockerfile
   cat <<EOF > Dockerfile
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 WORKDIR /app
 COPY . /app
 ENTRYPOINT [ "dotnet", "$START_FILE" ]

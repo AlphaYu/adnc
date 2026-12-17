@@ -2,7 +2,7 @@
 
 # Environment variables
 RUNNER_DEMO_SOURCE_ROOT="/opt/adnc/src/Gateways/Ocelot"
-PUBLISH_PATH="bin/Release/net8.0/linux-x64/publish"
+PUBLISH_PATH="bin/Release/net10.0/linux-x64/publish"
 
 OCELOT_IMAGE_NAME="adnc-gateway-ocelot"
 OCELOT_PROJECT_PATH=""
@@ -47,7 +47,7 @@ build_and_push_image() {
 
   # Create the Dockerfile
   cat <<EOF > Dockerfile
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 WORKDIR /app
 COPY . /app
 ENTRYPOINT [ "dotnet", "$START_FILE" ]
