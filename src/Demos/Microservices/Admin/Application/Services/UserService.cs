@@ -118,12 +118,13 @@ public class UserService(IEfRepository<User> userRepo, IEfRepository<Role> roleR
     public async Task<PageModelDto<UserDto>> GetPagedAsync(UserSearchPagedDto input)
     {
         input.TrimStringFields();
+        var createTime = input.CreateTime;
 
         var whereExpression = ExpressionCreator
             .New<User>()
             .AndIf(input.Status is not null, x => x.Status == input.Status)
             .AndIf(input.DeptId is not null, x => x.DeptId == input.DeptId)
-            .AndIf(input.CreateTime is not null && input.CreateTime.Length > 0, x => x.CreateTime >= input.CreateTime![0] && x.CreateTime <= input.CreateTime![1])
+            .AndIf(createTime is { Length: > 1 } && createTime[0].HasValue && createTime[1].HasValue, x => x.CreateTime >= createTime![0]!.Value && x.CreateTime <= createTime[1]!.Value)
             .AndIf(input.Keywords.IsNotNullOrWhiteSpace(), x => EF.Functions.Like(x.Account, $"{input.Keywords}%")
             || EF.Functions.Like(x.Name, $"{input.Keywords}%")
             || EF.Functions.Like(x.Mobile, $"{input.Keywords}%"));

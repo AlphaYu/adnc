@@ -31,7 +31,7 @@
       // Circuit break duration in milliseconds
       "DurationOfBreak": 30000,
       // Timeout duration
-      "TimeoutValue": 5000
+      "TimeoutValue": 10000
     }
   },
   "Routes": [

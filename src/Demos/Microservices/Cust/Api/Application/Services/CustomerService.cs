@@ -72,9 +72,10 @@ public class CustomerAppService(IEfRepository<Customer> customerRepo, IEfReposit
     public async Task<PageModelDto<CustomerDto>> GetPagedAsync(SearchPagedDto input)
     {
         input.TrimStringFields();
+        var createTime = input.CreateTime;
         var whereCondition = ExpressionCreator
                                             .New<Customer>()
-                                            .AndIf(input.CreateTime is not null && input.CreateTime.Length > 1, x => x.CreateTime >= input.CreateTime![0] && x.CreateTime <= input.CreateTime[1])
+                                            .AndIf(createTime is { Length: > 1 } && createTime[0].HasValue && createTime[1].HasValue, x => x.CreateTime >= createTime![0]!.Value && x.CreateTime <= createTime[1]!.Value)
                                             .AndIf(input.Keywords.IsNotNullOrEmpty(), x => x.Account == input.Keywords);
 
         var count = await customerRepo.CountAsync(whereCondition);
@@ -120,9 +121,10 @@ public class CustomerAppService(IEfRepository<Customer> customerRepo, IEfReposit
     public async Task<PageModelDto<TransactionLogDto>> GetTransactionLogsPagedAsync(SearchPagedDto input)
     {
         input.TrimStringFields();
+        var createTime = input.CreateTime;
         var whereExpr = ExpressionCreator
                                             .New<TransactionLog>()
-                                            .AndIf(input.CreateTime is not null && input.CreateTime.Length > 1, x => x.CreateTime >= input.CreateTime![0] && x.CreateTime <= input.CreateTime[1])
+                                            .AndIf(createTime is { Length: > 1 } && createTime[0].HasValue && createTime[1].HasValue, x => x.CreateTime >= createTime![0]!.Value && x.CreateTime <= createTime[1]!.Value)
                                             .AndIf(input.Keywords.IsNotNullOrEmpty(), x => x.Account == input.Keywords);
 
         var count = await transactionLogRepo.CountAsync(whereExpr);

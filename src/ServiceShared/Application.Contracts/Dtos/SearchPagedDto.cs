@@ -47,5 +47,5 @@ public class SearchPagedDto : IDto
     /// <summary>
     /// Creation time
     /// </summary>
-    public DateTime[]? CreateTime { get; set; }
+    public DateTime?[]? CreateTime { get; set; }
 }

@@ -12,16 +12,17 @@ public class LogService(IAdoQuerierRepository adoRepo) : AbstractAppService, ILo
     {
         input.TrimStringFields();
 
-        if (input.CreateTime is null || input.CreateTime.Length < 1)
+        if (input.CreateTime is not { Length: > 1 } || !input.CreateTime[0].HasValue || !input.CreateTime[1].HasValue)
         {
             var startTime = DateTime.Now.AddDays(-7);
             var endTime = DateTime.Now;
             input.CreateTime = [startTime, endTime];
         }
 
+        var createTime = input.CreateTime!;
         var where = new StringBuilder(100)
             //.Append("AND CreateTime BETWEEN  '@CreateTime[0]' AND '@CreateTime[1]'")
-            .Append($"AND CreateTime>='{input.CreateTime[0].ToStandardTimeString()}' AND CreateTime<='{input.CreateTime[1].ToStandardTimeString()}'")
+            .Append($"AND CreateTime>='{createTime[0]!.Value.ToStandardTimeString()}' AND CreateTime<='{createTime[1]!.Value.ToStandardTimeString()}'")
             .AppendIf(input.Keywords.IsNotNullOrWhiteSpace(), " AND Account = @Keywords")
             .ToSqlWhereString();
         var orderBy = " ORDER BY id Desc";
@@ -36,16 +37,17 @@ public class LogService(IAdoQuerierRepository adoRepo) : AbstractAppService, ILo
     {
         input.TrimStringFields();
 
-        if (input.CreateTime is null || input.CreateTime.Length < 1)
+        if (input.CreateTime is not { Length: > 1 } || !input.CreateTime[0].HasValue || !input.CreateTime[1].HasValue)
         {
             var startTime = DateTime.Now.AddDays(-7);
             var endTime = DateTime.Now;
             input.CreateTime = [startTime, endTime];
         }
 
+        var createTime = input.CreateTime!;
         var where = new StringBuilder(100)
             //.Append("AND CreateTime>=@CreateTime[0] AND CreateTime<=@CreateTime[1]")
-            .Append($"AND CreateTime>='{input.CreateTime[0].ToStandardTimeString()}' AND CreateTime<='{input.CreateTime[1].ToStandardTimeString()}'")
+            .Append($"AND CreateTime>='{createTime[0]!.Value.ToStandardTimeString()}' AND CreateTime<='{createTime[1]!.Value.ToStandardTimeString()}'")
             .AppendIf(input.Keywords.IsNotNullOrWhiteSpace(), " AND LogName = @Keywords")
             .ToSqlWhereString();
         var orderBy = " ORDER BY id Desc";
