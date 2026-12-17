@@ -11,8 +11,6 @@ public sealed class HybridAuthenticationHandler(IOptionsMonitor<HybridSchemeOpti
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         var endpoint = Context.GetEndpoint();
-        var requestId = System.Diagnostics.Activity.Current?.Id ?? Context.TraceIdentifier;
-        Logger.LogDebug("requestid: {requestId}", requestId);
 
         if (endpoint is null)
         {

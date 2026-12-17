@@ -41,6 +41,7 @@ public abstract partial class AbstractAppRegistrar
                                                     .AddPolicyHandlers(enablePolly ? policies : [])
                                                     //.UseHttpClientMetrics()
                                                     .AddHttpMessageHandler<CacheDelegatingHandler>()
+                                                    .AddHttpMessageHandler<CorrelationIdDelegatingHandler>()
                                                     .AddHttpMessageHandler<TokenDelegatingHandler>();
 
         var addressNode = rpcInfo.Address.First(x => x.Service.EqualsIgnoreCase(serviceName));
@@ -136,6 +137,7 @@ public abstract partial class AbstractAppRegistrar
                          options.UnsafeUseInsecureChannelCallCredentials = true;
                      })
                      .AddHttpMessageHandler<TokenDelegatingHandler>()
+                     .AddHttpMessageHandler<CorrelationIdDelegatingHandler>()
                      .AddPolicyHandlers(enablePolly ? policies : []);
     }
 
@@ -154,6 +156,7 @@ public abstract partial class AbstractAppRegistrar
         services.TryAddSingleton(rpcInfo);
         services.TryAdd(new ServiceDescriptor(typeof(CacheDelegatingHandler), typeof(CacheDelegatingHandler), Lifetime));
         services.TryAdd(new ServiceDescriptor(typeof(TokenDelegatingHandler), typeof(TokenDelegatingHandler), Lifetime));
+        services.TryAddTransient<CorrelationIdDelegatingHandler>();
         services.TryAddSingleton<TokenFactory>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ITokenGenerator, BasicTokenGenerator>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ITokenGenerator, BearerTokenGenerator>());

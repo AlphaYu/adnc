@@ -1,5 +1,6 @@
 using Adnc.Shared;
 using Adnc.Infra.Core.Exceptions;
+using Adnc.Shared.WebApi.Extensions;
 
 namespace Microsoft.AspNetCore.Mvc.Filters;
 
@@ -12,8 +13,8 @@ public sealed class CustomExceptionFilterAttribute(ILogger<CustomExceptionFilter
     {
         var status = 500;
         var exception = context.Exception;
-        var requestId = System.Diagnostics.Activity.Current?.Id ?? context.HttpContext.TraceIdentifier;
-        var eventId = new EventId(exception.HResult, requestId);
+        var correlationId = context.HttpContext.GetCorrelationId();
+        var eventId = new EventId(exception.HResult);
         var userContext = context.HttpContext.RequestServices.GetService<UserContext>();
         // var descriptor = context.ActionDescriptor as ControllerActionDescriptor;
         //string className = descriptor.ControllerName;
@@ -45,7 +46,7 @@ public sealed class CustomExceptionFilterAttribute(ILogger<CustomExceptionFilter
         else
         {
             title = env.IsDevelopment() ? exception.Message : "System exception";
-            detial = env.IsDevelopment() ? exception.GetDetail() : $"System exception, please contact the administrator ({eventId})";
+            detial = env.IsDevelopment() ? exception.GetDetail() : $"System exception, please contact the administrator (Request ID: {correlationId})";
             logger.LogError(eventId, exception, "{userId}:{requestUrl}", userContext?.Id, requestUrl);
         }
         var problemDetails = new ProblemDetails { Title = title, Detail = detial, Type = type, Status = status };

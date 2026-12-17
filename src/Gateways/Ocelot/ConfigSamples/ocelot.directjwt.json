@@ -1,7 +1,7 @@
 {
   //direct
   "GlobalConfiguration": {
-    "RequestIdKey": "RequestId",
+    "RequestIdKey": "X-Correlation-Id",
     //LeastConnection,RoundRobin,NoLoadBalance,CookieStickySessions
     "LoadBalancerOptions": {
       "Type": "NoLoadBalance"
