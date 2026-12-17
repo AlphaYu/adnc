@@ -2,18 +2,18 @@ namespace Adnc.Infra.Repository.EfCore;
 
 public class AdncDbContext : DbContext
 {
-    private readonly IEnumerable<IModelConfigurationContributor> _entityInfos;
+    private readonly IEnumerable<IModelConfigurationContributor> _modelConfigurationContributors;
     private readonly Operater _operater;
 
-    public AdncDbContext(DbContextOptions options, IModelConfigurationContributor entityInfo, Operater operater)
-        : this(options, new[] { entityInfo }, operater)
+    public AdncDbContext(DbContextOptions options, IModelConfigurationContributor modelConfigurationContributor, Operater operater)
+        : this(options, new[] { modelConfigurationContributor }, operater)
     {
     }
 
-    public AdncDbContext(DbContextOptions options, IEnumerable<IModelConfigurationContributor> entityInfos, Operater operater)
+    public AdncDbContext(DbContextOptions options, IEnumerable<IModelConfigurationContributor> modelConfigurationContributors, Operater operater)
         : base(options)
     {
-        _entityInfos = entityInfos ?? throw new ArgumentNullException(nameof(entityInfos));
+        _modelConfigurationContributors = modelConfigurationContributors ?? throw new ArgumentNullException(nameof(modelConfigurationContributors));
         _operater = operater ?? throw new ArgumentNullException(nameof(operater));
     }
 
@@ -33,9 +33,9 @@ public class AdncDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        foreach (var entityInfo in _entityInfos)
+        foreach (var modelConfigurationContributor in _modelConfigurationContributors)
         {
-            entityInfo.OnModelCreating(modelBuilder);
+            modelConfigurationContributor.OnModelCreating(modelBuilder);
         }
     }
 
