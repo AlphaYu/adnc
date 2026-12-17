@@ -1,5 +1,7 @@
 using Adnc.Gateway.Ocelot.Identity;
 using Microsoft.AspNetCore.Cors.Infrastructure;
+using NLog;
+using NLog.Web;
 using Ocelot.DependencyInjection;
 using Ocelot.Discovery.Consul;
 using Ocelot.Middleware;
@@ -13,81 +15,98 @@ public class Program
 
     public static async Task Main(string[] args)
     {
-        var builder = WebApplication.CreateBuilder(args);
-        var configuration = builder.Configuration;
-        var services = builder.Services;
-
-        var configurationType = configuration.GetValue<string>("ConfigurationType") ?? "File";
-        if (configurationType == "File")
+        try
         {
-            configuration.AddJsonFile("Config/ocelot.direct.json", optional: true, reloadOnChange: true);
-        }
-        else if (configurationType != "Consul")
-        {
-            throw new ArgumentException("ConfigurationType is invalid");
-        }
+            var builder = WebApplication.CreateBuilder(args);
+            var logContainer = builder.Configuration.GetValue<string>("Logging:LogContainer") ?? "console";
+            builder.Logging.ClearProviders();
+            builder.Host.UseNLog();
+            LogManager.Setup().LoadConfigurationFromFile($"{AppContext.BaseDirectory}/NLog/nlog-{logContainer}.config");
 
-        // Register gateway services.
-        const string authenticationProviderKey = "mgmt";
+            var configuration = builder.Configuration;
+            var services = builder.Services;
 
-        services
-            .AddAuthentication()
-            .AddJwtBearer(authenticationProviderKey, options =>
+            var configurationType = configuration.GetValue<string>("ConfigurationType") ?? "File";
+            if (configurationType == "File")
             {
-                var jwtOptions = configuration.GetSection("JWT").Get<JWTOptions>();
-                if (jwtOptions is not null)
+                configuration.AddJsonFile("Config/ocelot.direct.json", optional: true, reloadOnChange: true);
+            }
+            else if (configurationType != "Consul")
+            {
+                throw new ArgumentException("ConfigurationType is invalid");
+            }
+
+            // Register gateway services.
+            const string authenticationProviderKey = "mgmt";
+
+            services
+                .AddAuthentication()
+                .AddJwtBearer(authenticationProviderKey, options =>
                 {
-                    options.TokenValidationParameters = JwtSecurityTokenHandlerExtension.GenarateTokenValidationParameters(jwtOptions);
-                }
-            });
-
-        var corsHosts = configuration.GetValue<string>("CorsHosts") ?? string.Empty;
-        Action<CorsPolicyBuilder> corsPolicyAction = policy => policy.AllowAnyHeader().AllowAnyMethod();
-        if (corsHosts == "*")
-        {
-            corsPolicyAction += policy => policy.SetIsOriginAllowed(_ => true);
-        }
-        else
-        {
-            corsPolicyAction += policy => policy.WithOrigins(corsHosts.Split(','));
-        }
-
-        var ocelotBuilder = services
-            .AddCors(options => options.AddPolicy(CorsPolicyName, corsPolicyAction))
-            .AddHttpLogging(logging =>
-            {
-                logging.LoggingFields = Microsoft.AspNetCore.HttpLogging.HttpLoggingFields.All;
-                logging.RequestBodyLogLimit = 4096;
-                logging.ResponseBodyLogLimit = 4096;
-            })
-            .AddOcelot(configuration)
-            .AddConsul<IpAddressConsulServiceBuilder>();
-
-        if (configurationType == "Consul")
-        {
-            ocelotBuilder.AddConfigStoredInConsul();
-        }
-
-        ocelotBuilder.AddPolly();
-
-        // Configure the HTTP request pipeline.
-        var app = builder.Build();
-        app
-            .UseHttpLogging()
-            .UseStaticFiles()
-            .UseCors(CorsPolicyName)
-            .UseRouting()
-            .UseEndpoints(endpoints =>
-            {
-                endpoints.MapGet("/", async context =>
-                {
-                    var content = app.GetDefaultPageContent();
-                    context.Response.Headers?.TryAdd("Content-Type", "text/html");
-                    await context.Response.WriteAsync(content);
+                    var jwtOptions = configuration.GetSection("JWT").Get<JWTOptions>();
+                    if (jwtOptions is not null)
+                    {
+                        options.TokenValidationParameters = JwtSecurityTokenHandlerExtension.GenarateTokenValidationParameters(jwtOptions);
+                    }
                 });
-            });
 
-        await app.UseOcelot();
-        await app.RunAsync();
+            var corsHosts = configuration.GetValue<string>("CorsHosts") ?? string.Empty;
+            Action<CorsPolicyBuilder> corsPolicyAction = policy => policy.AllowAnyHeader().AllowAnyMethod();
+            if (corsHosts == "*")
+            {
+                corsPolicyAction += policy => policy.SetIsOriginAllowed(_ => true);
+            }
+            else
+            {
+                corsPolicyAction += policy => policy.WithOrigins(corsHosts.Split(','));
+            }
+
+            var ocelotBuilder = services
+                .AddCors(options => options.AddPolicy(CorsPolicyName, corsPolicyAction))
+                .AddHttpLogging(logging =>
+                {
+                    logging.LoggingFields = Microsoft.AspNetCore.HttpLogging.HttpLoggingFields.All;
+                    logging.RequestBodyLogLimit = 4096;
+                    logging.ResponseBodyLogLimit = 4096;
+                })
+                .AddOcelot(configuration)
+                .AddConsul<IpAddressConsulServiceBuilder>();
+
+            if (configurationType == "Consul")
+            {
+                ocelotBuilder.AddConfigStoredInConsul();
+            }
+
+            ocelotBuilder.AddPolly();
+
+            // Configure the HTTP request pipeline.
+            var app = builder.Build();
+            app
+                .UseHttpLogging()
+                .UseStaticFiles()
+                .UseCors(CorsPolicyName)
+                .UseRouting()
+                .UseEndpoints(endpoints =>
+                {
+                    endpoints.MapGet("/", async context =>
+                    {
+                        var content = app.GetDefaultPageContent();
+                        context.Response.Headers?.TryAdd("Content-Type", "text/html");
+                        await context.Response.WriteAsync(content);
+                    });
+                });
+
+            await app.UseOcelot();
+            await app.RunAsync();
+        }
+        catch (Exception ex)
+        {
+            LogManager.GetCurrentClassLogger().Error(ex, "Ocelot gateway terminated unexpectedly.");
+            throw;
+        }
+        finally
+        {
+            LogManager.Shutdown();
+        }
     }
 }

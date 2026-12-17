@@ -6,6 +6,12 @@
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
 		<PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" />
 		<PackageReference Include="Microsoft.Bcl.Cryptography" />
+		<PackageReference Include="NLog.Targets.Loki">
+		  <TreatAsUsed>true</TreatAsUsed>
+		</PackageReference>
+		<PackageReference Include="NLog.Web.AspNetCore">
+		  <TreatAsUsed>true</TreatAsUsed>
+		</PackageReference>
 		<PackageReference Include="SkyAPM.Agent.AspNetCore">
 		  <TreatAsUsed>true</TreatAsUsed>
 		</PackageReference>
@@ -23,6 +29,9 @@
 		<Content Update="Config\ocelot.direct.json">
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 		</Content>
+		<None Update="NLog\**\*">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
 		<Content Update="wwwroot\adnc-topics.png">
 		  <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
