@@ -1,3 +1,4 @@
+using Adnc.Shared;
 using Adnc.Shared.WebApi.Extensions;
 
 namespace Adnc.Shared.WebApi.Middleware;
@@ -6,7 +7,7 @@ public sealed class CorrelationIdMiddleware(RequestDelegate next, ILogger<Correl
 {
     public async Task Invoke(HttpContext context)
     {
-        var correlationId = context.Request.Headers["X-Correlation-Id"].FirstOrDefault();
+        var correlationId = context.Request.Headers[GeneralConsts.CorrelationIdHeaderName].FirstOrDefault();
         if (!IsValidCorrelationId(correlationId))
         {
             correlationId = context.TraceIdentifier;
@@ -18,7 +19,7 @@ public sealed class CorrelationIdMiddleware(RequestDelegate next, ILogger<Correl
         }
 
         context.SetCorrelationId(correlationId);
-        context.Response.Headers["X-Correlation-Id"] = correlationId;
+        context.Response.Headers[GeneralConsts.CorrelationIdHeaderName] = correlationId;
 
         using (logger.BeginScope(new Dictionary<string, object?>
         {

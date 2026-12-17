@@ -1,5 +1,6 @@
 using System.Text;
 using Adnc.Infra.Consul.Configuration;
+using Adnc.Shared;
 using Adnc.Shared.WebApi.Extensions;
 using Adnc.Shared.WebApi.HealthChecks;
 using Adnc.Shared.WebApi.Middleware;
@@ -71,15 +72,15 @@ public abstract partial class AbstractMiddlewareRegistrar(WebApplication app)
                 })
                 .UseSwaggerUI(c =>
                 {
-                    c.UseRequestInterceptor("""
+                    c.UseRequestInterceptor($$"""
                         function (request) {
                             request.headers = request.headers || {};
-                            const headerName = Object.keys(request.headers).find(name => name.toLowerCase() === "x-correlation-id");
+                            const headerName = Object.keys(request.headers).find(name => name.toLowerCase() === "{{GeneralConsts.CorrelationIdHeaderName.ToLowerInvariant()}}");
                             if (!headerName || !String(request.headers[headerName]).trim()) {
                                 const correlationId = window.crypto && typeof window.crypto.randomUUID === "function"
                                     ? window.crypto.randomUUID()
                                     : Date.now().toString(36) + "-" + Math.random().toString(36).substring(2);
-                                request.headers[headerName || "X-Correlation-Id"] = correlationId;
+                                request.headers[headerName || "{{GeneralConsts.CorrelationIdHeaderName}}"] = correlationId;
                             }
                             return request;
                         }

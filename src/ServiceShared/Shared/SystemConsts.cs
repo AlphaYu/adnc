@@ -3,6 +3,7 @@ namespace Adnc.Shared;
 public static class GeneralConsts
 {
     public const string LinkChar = ":";
+    public const string CorrelationIdHeaderName = "X-Correlation-Id";
 
     public const int OneYear = 365 * 24 * 60 * 60;
     public const int OneMonth = 30 * 24 * 60 * 60;

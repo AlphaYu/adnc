@@ -1,15 +1,15 @@
+using Adnc.Shared;
+
 namespace Adnc.Shared.Remote.Handlers;
 
 public sealed class CorrelationIdDelegatingHandler(IHttpContextAccessor contextAccessor) : DelegatingHandler
 {
-    private const string CorrelationIdHeaderName = "X-Correlation-Id";
-
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var context = contextAccessor.HttpContext;
         if (context is not null)
         {
-            var correlationId = context.Request.Headers[CorrelationIdHeaderName].FirstOrDefault();
+            var correlationId = context.Request.Headers[GeneralConsts.CorrelationIdHeaderName].FirstOrDefault();
             if (!IsValidCorrelationId(correlationId))
             {
                 correlationId = context.TraceIdentifier;
@@ -20,8 +20,8 @@ public sealed class CorrelationIdDelegatingHandler(IHttpContextAccessor contextA
                 correlationId = Guid.NewGuid().ToString("N");
             }
 
-            request.Headers.Remove(CorrelationIdHeaderName);
-            request.Headers.TryAddWithoutValidation(CorrelationIdHeaderName, correlationId);
+            request.Headers.Remove(GeneralConsts.CorrelationIdHeaderName);
+            request.Headers.TryAddWithoutValidation(GeneralConsts.CorrelationIdHeaderName, correlationId);
         }
 
         return await base.SendAsync(request, cancellationToken);
