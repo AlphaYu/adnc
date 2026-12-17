@@ -1,7 +1,6 @@
 using Consul;
 using Ocelot.Logging;
-using Ocelot.Provider.Consul;
-using Ocelot.Provider.Consul.Interfaces;
+using Ocelot.Discovery.Consul;
 
 namespace Adnc.Gateway.Ocelot;
 

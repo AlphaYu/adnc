@@ -1,6 +1,7 @@
 {
   //consul
   "GlobalConfiguration": {
+    "RequestIdKey": "X-Correlation-Id",
     "UpstreamHeaderTransform": {
       "From": "gateway",
       "X-Forwarded-For": "{RemoteIpAddress}"

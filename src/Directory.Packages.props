@@ -81,8 +81,8 @@
     <PackageVersion Include="SkyAPM.Diagnostics.CAP" Version="2.3.0" />
     <PackageVersion Include="SkyAPM.Utilities.DependencyInjection" Version="2.3.0" />
     <PackageVersion Include="Ocelot" Version="25.0.3" />
-    <PackageVersion Include="Ocelot.Provider.Consul" Version="25.0.0-beta.2" />
-    <PackageVersion Include="Ocelot.Provider.Polly" Version="25.0.0-beta.2" />
+    <PackageVersion Include="Ocelot.Discovery.Consul" Version="25.0.3" />
+    <PackageVersion Include="Ocelot.QualityOfService.Polly" Version="25.0.3" />
     <!--Adnc-->
     <PackageVersion Include="Adnc.Infra.Core" Version="1.0.2" />
     <PackageVersion Include="Adnc.Infra.Consul" Version="1.0.2" />
