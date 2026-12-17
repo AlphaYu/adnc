@@ -1,21 +1,12 @@
 #!/bin/bash
 
-# Environment variables
-RUNNER_SOURCE_ROOT="/opt/adnc/src"
-RUNNER_DEMO_SOURCE_ROOT="${RUNNER_SOURCE_ROOT}/Demos/Microservices"
+# Deployment configuration
+RUNNER_DEMO_SOURCE_ROOT="/opt/adnc/src/Gateways/Ocelot"
 PUBLISH_PATH="bin/Release/net10.0/linux-x64/publish"
 
-ADMIN_IMAGE_NAME="adnc-demo-admin-api"
-ADMIN_PROJECT_PATH="Admin/Api"
-ADMIN_START_FILE="Adnc.Demo.Admin.Api.dll"
-
-MAINT_IMAGE_NAME="adnc-demo-maint-api"
-MAINT_PROJECT_PATH="Maint/Api"
-MAINT_START_FILE="Adnc.Demo.Maint.Api.dll"
-
-CUST_IMAGE_NAME="adnc-demo-cust-api"
-CUST_PROJECT_PATH="Cust/Api"
-CUST_START_FILE="Adnc.Demo.Cust.Api.dll"
+OCELOT_IMAGE_NAME="adnc-gateway-ocelot"
+OCELOT_PROJECT_PATH=""
+OCELOT_START_FILE="Adnc.Gateway.Ocelot.dll"
 
 # Function to stop the script on failure
 check_error() {
@@ -25,9 +16,15 @@ check_error() {
   fi
 }
 
-# Publish the solution
-dotnet publish "${RUNNER_SOURCE_ROOT}/Adnc.Microservices.sln" --configuration Release --runtime linux-x64 --self-contained false
-check_error "dotnet publish"
+if [[ "${SKIP_PUBLISH:-false}" != "true" ]]; then
+  # Publish the gateway solution
+  SOLUTION_FILE="${RUNNER_DEMO_SOURCE_ROOT}/Adnc.Ocelot.sln"
+  dotnet restore "$SOLUTION_FILE" --runtime linux-x64
+  check_error "dotnet restore $SOLUTION_FILE"
+
+  dotnet publish "$SOLUTION_FILE" --configuration Release --runtime linux-x64 --self-contained false --no-restore
+  check_error "dotnet publish $SOLUTION_FILE"
+fi
 
 # Function to build the image
 build_and_push_image() {
@@ -136,13 +133,15 @@ deploy_image() {
   echo "--- Deploying image: ${IMAGE_NAME} ---"
 
   # Run the new container
-  #-e ASPNETCORE_HOSTINGSTARTUPASSEMBLIES=SkyAPM.Agent.AspNetCore
-  #-e SKYWALKING__SERVICENAME="${IMAGE_ID}"
-  #-m 150M
+  # -e ASPNETCORE_HOSTINGSTARTUPASSEMBLIES=SkyAPM.Agent.AspNetCore
+  # -e SKYWALKING__SERVICENAME="${IMAGE_ID}"
+  # -m 100M \
   docker run \
     -d \
     --name="${IMAGE_ID}-${RANDOM}" \
     --network adnc_network_main \
+    --ip 172.80.0.198 \
+    -p 5000:80 \
     -e ASPNETCORE_ENVIRONMENT=Staging \
     -e TZ=Asia/Shanghai \
     "${IMAGE_ID}:latest"
@@ -150,17 +149,7 @@ deploy_image() {
   check_error "Start new container $IMAGE_ID"
 }
 
-# admin-demo-admin-api
-build_and_push_image "$ADMIN_IMAGE_NAME" "$ADMIN_PROJECT_PATH" "$ADMIN_START_FILE"
-remove_container_image "$ADMIN_IMAGE_NAME"
-deploy_image "$ADMIN_IMAGE_NAME"
-
-# admin-demo-maint-api
-build_and_push_image "$MAINT_IMAGE_NAME" "$MAINT_PROJECT_PATH" "$MAINT_START_FILE"
-remove_container_image "$MAINT_IMAGE_NAME"
-deploy_image "$MAINT_IMAGE_NAME"
-
-# admin-demo-cust-api
-build_and_push_image "$CUST_IMAGE_NAME" "$CUST_PROJECT_PATH" "$CUST_START_FILE"
-remove_container_image "$CUST_IMAGE_NAME"
-deploy_image "$CUST_IMAGE_NAME"
+# adnc-gateway-ocelot
+build_and_push_image "$OCELOT_IMAGE_NAME" "$OCELOT_PROJECT_PATH" "$OCELOT_START_FILE"
+remove_container_image "$OCELOT_IMAGE_NAME"
+deploy_image "$OCELOT_IMAGE_NAME"

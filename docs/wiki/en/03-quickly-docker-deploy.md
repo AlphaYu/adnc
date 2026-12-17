@@ -26,7 +26,7 @@ docker network create \
 
 ## 4. Upload the Middleware Deployment YAML Files
 
-Upload the local `adnc\deploy\staging` folder to `/opt/adnc` on the server.
+Upload the local `adnc\deploy\staging` folder to `/opt/adnc/deploy/staging` on the server.
 
 After upload, the server directory structure should be:
 
@@ -40,7 +40,7 @@ opt
 ## 5. Start Middleware Containers
 
 ```bash
-cd /opt/adnc/staging
+cd /opt/adnc/deploy/staging
 docker compose up -d
 ```
 
@@ -66,7 +66,7 @@ apt-get update && \
 apt-get install -y dotnet-sdk-10.0
 ```
 
-> Compatibility note: The repository targets `net10.0`, but `src/deploy_demo.sh` and `src/deploy_ocelot.sh` still use `net8.0` publish paths and the .NET 8 ASP.NET runtime image. Update those scripts before using them to deploy the current source.
+> `deploy/staging/deploy_all.sh` publishes `Adnc.Microservices.sln` once; this solution includes the Ocelot Gateway.
 
 ## 7. Upload Microservice Code
 
@@ -81,13 +81,16 @@ Upload the following folders and files to `/opt/adnc/src` on the server:
 - `ServiceShared` directory
 - `Directory.Build.props`
 - `Directory.Packages.props`
-- `deploy_demo.sh`
-- `deploy_ocelot.sh`
 
 After upload, the server directory structure should be:
 
 ```bash
 adnc
+├── deploy
+│   └── staging
+│       ├── deploy_all.sh
+│       ├── deploy_demo.sh
+│       └── deploy_ocelot.sh
 ├── src
 │   ├── Adnc.Microservices.sln
 │   ├── Demos
@@ -96,20 +99,16 @@ adnc
 │   │   └── Ocelot
 │   ├── Infrastructures
 │   ├── ServiceShared
-│   ├── deploy_demo.sh
-│   ├── deploy_ocelot.sh
 │   ├── Directory.Packages.props
 │   └── Directory.Build.props
-└── staging
 ```
 
 ## 8. Run Microservice Deployment Scripts
 
 ```bash
-cd /opt/adnc/src
-chmod +x deploy_demo.sh deploy_ocelot.sh
-bash deploy_demo.sh
-bash deploy_ocelot.sh
+cd /opt/adnc/deploy/staging
+chmod +x deploy_all.sh
+bash ./deploy_all.sh
 ```
 
 ## 9. Verify the Gateway and Microservices
@@ -123,7 +122,7 @@ bash deploy_ocelot.sh
 pnpm run build
 ```
 
-- After `build` succeeds, upload the files in the `dist` directory to `/opt/adnc/staging/adnc-nginx/html`.
+- After `build` succeeds, upload the files in the `dist` directory to `/opt/adnc/deploy/staging/adnc-nginx/html`.
 - Visit `http://{server-ip}` and log in to check whether the system was deployed successfully.
 
 ## 11. Conclusion

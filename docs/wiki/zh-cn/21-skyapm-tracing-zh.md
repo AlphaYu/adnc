@@ -57,7 +57,7 @@ Demo 服务的通用配置在：
 
 部署脚本中已给出示例（默认注释），例如：
 
-- `src/deploy_demo.sh`
+- `deploy/staging/deploy_demo.sh`
 
 核心是给容器增加两个环境变量：
 

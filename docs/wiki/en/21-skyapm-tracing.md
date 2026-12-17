@@ -57,7 +57,7 @@ Uncomment the following configuration:
 
 The deployment scripts include examples as comments, for example:
 
-- `src/deploy_demo.sh`
+- `deploy/staging/deploy_demo.sh`
 
 The core step is to add two environment variables to the container:
 
