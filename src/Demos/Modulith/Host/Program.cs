@@ -29,6 +29,10 @@ internal static class Program
 
             await app.RunAsync();
         }
+        catch (HostAbortedException)
+        {
+            // EF tooling aborts startup after resolving the application services.
+        }
         finally
         {
             LogManager.Shutdown();
