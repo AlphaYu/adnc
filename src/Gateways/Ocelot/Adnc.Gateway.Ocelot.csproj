@@ -1,10 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 	<ItemGroup>
-    <PackageReference Include="Ocelot"/>
-    <PackageReference Include="Ocelot.Provider.Consul"/>
-    <PackageReference Include="Ocelot.Provider.Polly"/>
-		<PackageReference Include="Adnc.Infra.Consul"/>
-		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer"/>
+    <PackageReference Include="Ocelot" />
+    <PackageReference Include="Ocelot.Provider.Consul" />
+    <PackageReference Include="Ocelot.Provider.Polly" />
+		<PackageReference Include="Adnc.Infra.Consul" />
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
 		<PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" />
 		<PackageReference Include="Microsoft.Bcl.Cryptography" />
 		<PackageReference Include="SkyAPM.Agent.AspNetCore">
@@ -12,13 +12,13 @@
 		</PackageReference>
 	</ItemGroup>
 	<ItemGroup>
-		<Content Update="Config\ocelot.directjwt.json">
+		<Content Update="ConfigSamples\ocelot.directjwt.json">
 		  <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 		</Content>
-		<Content Update="Config\ocelot.fabio.json">
+		<Content Update="ConfigSamples\ocelot.fabio.json">
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 		</Content>
-		<Content Update="Config\ocelot.consul.json">
+		<Content Update="ConfigSamples\ocelot.consul.json">
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 		</Content>
 		<Content Update="Config\ocelot.direct.json">
