@@ -15,14 +15,14 @@ jobs:
       with:
         dotnet-version: 10.0.x
     - name: Build with dotnet
-      run: dotnet build --configuration Release /home/runner/work/adnc/adnc/src/ServiceShared/Adnc.Shared.sln
+      run: dotnet build --configuration Release "$GITHUB_WORKSPACE/src/ServiceShared/Adnc.Shared.sln"
     - name: Pack with dotnet
-      run: dotnet pack /home/runner/work/adnc/adnc/src/ServiceShared/Adnc.Shared.sln -o /home/runner/work/shared/nugetpkgs -c Release --no-build
+      run: dotnet pack "$GITHUB_WORKSPACE/src/ServiceShared/Adnc.Shared.sln" -o "$RUNNER_TEMP/nugetpkgs" -c Release --no-build
     - name: Upload artifact
       uses: actions/upload-artifact@v4
       with:
         name: nugetpkgs
-        path: /home/runner/work/shared/nugetpkgs  
+        path: ${{ runner.temp }}/nugetpkgs
 
   release_nuget:
       name: Release to Nuget
@@ -38,8 +38,10 @@ jobs:
         - name: list nugetpkgs
           run: ls nugetpkgs
         - name: Release to Nuget
+          env:
+            NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
           run: |
             for file in nugetpkgs/*.nupkg
             do
-              dotnet nuget push $file --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate --source https://api.nuget.org/v3/index.json
+              dotnet nuget push "$file" --api-key "$NUGET_API_KEY" --skip-duplicate --source https://api.nuget.org/v3/index.json
             done
