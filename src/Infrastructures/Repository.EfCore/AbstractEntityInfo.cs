@@ -9,10 +9,20 @@ public abstract class AbstractEntityInfo : IModelConfigurationContributor
     {
         ArgumentNullException.ThrowIfNull(modelBuilder, nameof(modelBuilder));
 
-        var assembly = GetEntityAssembly();
-        modelBuilder.ApplyConfigurationsFromAssembly(assembly);
+        var entityAssembly = GetEntityAssembly();
+        var configurationAssembly = GetConfigurationAssembly();
 
-        var entityTypes = GetEntityTypes(assembly);
+        modelBuilder.ApplyConfigurationsFromAssembly(configurationAssembly);
+        SetComment(modelBuilder, GetEntityTypes(entityAssembly));
+        SetTableName(modelBuilder);
+    }
+
+    protected abstract Assembly GetEntityAssembly();
+
+    protected virtual Assembly GetConfigurationAssembly() => GetEntityAssembly();
+
+    protected virtual void SetComment(ModelBuilder modelBuilder, List<Type> entityTypes)
+    {
         entityTypes.ForEach(entityType => modelBuilder.Entity(entityType, entityTypeBuilder =>
         {
             var metadata = entityTypeBuilder.Metadata;
@@ -21,18 +31,14 @@ public abstract class AbstractEntityInfo : IModelConfigurationContributor
 
             var properties = metadata.GetProperties();
             properties.ForEach(property =>
-             {
-                 var propertyName = property.Name;
-                 var memberComment = XmlDocumentationReader.GetSummary(
-                     metadata.ClrType?.GetMember(propertyName)?.FirstOrDefault());
-                 entityTypeBuilder.Property(propertyName).HasComment(memberComment);
-             });
+            {
+                var propertyName = property.Name;
+                var memberComment = XmlDocumentationReader.GetSummary(
+                    metadata.ClrType?.GetMember(propertyName)?.FirstOrDefault());
+                entityTypeBuilder.Property(propertyName).HasComment(memberComment);
+            });
         }));
-
-        SetTableName(modelBuilder);
     }
-
-    protected abstract Assembly GetEntityAssembly();
 
     protected virtual void SetTableName(ModelBuilder modelBuilder)
     {
@@ -40,11 +46,7 @@ public abstract class AbstractEntityInfo : IModelConfigurationContributor
 
     protected virtual List<Type> GetEntityTypes(Assembly assembly)
     {
-        var typeList = assembly.GetTypes()
-                                                 .Where(m => m.FullName != null
-                                                 && typeof(Entity).IsAssignableFrom(m)
-                                                 && !m.IsAbstract);
-
-        return typeList?.ToList() ?? [];
+        var typeList = assembly.GetTypes().Where(type => !type.IsAbstract && typeof(Entity).IsAssignableFrom(type)).ToList();
+        return typeList?.ToList() ?? new List<Type>();
     }
 }

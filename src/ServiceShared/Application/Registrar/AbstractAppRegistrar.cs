@@ -26,7 +26,8 @@ public abstract partial class AbstractAppRegistrar
 
     public string Name => "application";
     protected abstract Assembly ApplicationLayerAssembly { get; }
-    protected abstract Assembly RepositoryOrDomainLayerAssembly { get; }
+    protected abstract Assembly RepositoryLayerAssembly { get; }
+    protected virtual Assembly? DomainLayerAssembly { get; }
     internal IServiceCollection Services { get; init; }
     internal IConfiguration Configuration { get; init; }
     internal IServiceInfo ServiceInfo { get; init; }

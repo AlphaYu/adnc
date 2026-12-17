@@ -10,8 +10,10 @@ public abstract partial class AbstractAppRegistrar
     protected virtual void AddDomainSerivces<TDomainService>(Action<IServiceCollection>? action = null)
         where TDomainService : class
     {
+        ArgumentNullException.ThrowIfNull(DomainLayerAssembly, nameof(DomainLayerAssembly));
+
         var serviceType = typeof(TDomainService);
-        var implTypes = RepositoryOrDomainLayerAssembly.GetTypes().Where(type => type.IsAssignableTo(serviceType) && type.IsNotAbstractClass(false)).ToList();
+        var implTypes = DomainLayerAssembly.GetTypes().Where(type => type.IsAssignableTo(serviceType) && type.IsNotAbstractClass(false)).ToList();
         implTypes?.ForEach(implType =>
         {
             Services.TryAdd(new ServiceDescriptor(implType, implType, Lifetime));

@@ -18,7 +18,7 @@ public abstract partial class AbstractAppRegistrar
         var dbAction = GetDbBuilderAction();
         var migratorProject = GetMigratorProject();
         var mysqlAction = GetMysqlBuilderAction(migratorProject);
-        Services.AddEfCoreMySqlModule(connString, RepositoryOrDomainLayerAssembly, dbAction, mysqlAction, Lifetime);
+        Services.AddEfCoreMySqlModule(connString, RepositoryLayerAssembly, dbAction, mysqlAction, Lifetime);
     }
 
     protected void AddOperater()
@@ -71,5 +71,5 @@ public abstract partial class AbstractAppRegistrar
     /// Gets the name of the migrations project.
     /// </summary>
     /// <returns></returns>
-    protected virtual string GetMigratorProject() => RepositoryOrDomainLayerAssembly.GetName().Name ?? string.Empty;
+    protected virtual string GetMigratorProject() => RepositoryLayerAssembly.GetName().Name ?? string.Empty;
 }

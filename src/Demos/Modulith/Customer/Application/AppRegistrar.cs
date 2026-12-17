@@ -5,7 +5,7 @@ internal sealed class AppRegistrar(IServiceCollection services, IServiceInfo ser
 {
     protected override Assembly ApplicationLayerAssembly => Assembly.GetExecutingAssembly();
 
-    protected override Assembly RepositoryOrDomainLayerAssembly => typeof(TransactionLog).Assembly;
+    protected override Assembly RepositoryLayerAssembly => typeof(TransactionLog).Assembly;
 
     public override void AddApplication()
     {

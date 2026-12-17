@@ -25,6 +25,7 @@ public abstract partial class AbstractAppRegistrar
                          .AddConsulModule(enableConsul, consulSection, null, Lifetime);
 
             Services.TryAddSingleton(TypeAdapterConfig.GlobalSettings);
+            TypeAdapterConfig.GlobalSettings.Scan(ApplicationLayerAssembly);
             Services.TryAddSingleton<IObjectMapper, MapsterObject>();
             Services.TryAddSingleton(ServiceInfo);
             Services.TryAddSingleton(typeof(Lazy<>));
@@ -39,10 +40,9 @@ public abstract partial class AbstractAppRegistrar
 
         // Each module must register its own validators and Mapster mappings.
         Services.AddValidatorsFromAssembly(ApplicationLayerAssembly, Lifetime, includeInternalTypes: true);
-        TypeAdapterConfig.GlobalSettings.Scan(ApplicationLayerAssembly);
 
         Services.AddEfRepository(Lifetime);
-        Services.AddEntityInfo(RepositoryOrDomainLayerAssembly);
+        Services.AddEntityInfo(RepositoryLayerAssembly);
         AddAppService();
     }
 }
