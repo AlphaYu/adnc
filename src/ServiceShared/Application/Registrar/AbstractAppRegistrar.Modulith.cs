@@ -42,7 +42,7 @@ public abstract partial class AbstractAppRegistrar
         Services.AddValidatorsFromAssembly(ApplicationLayerAssembly, Lifetime, includeInternalTypes: true);
 
         Services.AddEfRepository(Lifetime);
-        Services.AddEntityInfo(RepositoryLayerAssembly);
+        Services.AddModelConfigurationContributor(RepositoryLayerAssembly);
         AddAppService();
     }
 }

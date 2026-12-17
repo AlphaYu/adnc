@@ -1,8 +1,8 @@
 namespace Adnc.Modulith.Ordering.Repository;
 
-internal class EntityInfo : AbstractEntityInfo
+internal class ModelConfigurationContributor : AbstractModelConfigurationContributor
 {
-    protected override Assembly GetEntityAssembly() => typeof(EntityInfo).Assembly;
+    protected override Assembly GetEntityAssembly() => typeof(ModelConfigurationContributor).Assembly;
 
     protected override void SetTableName(ModelBuilder modelBuilder)
     {

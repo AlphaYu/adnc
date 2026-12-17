@@ -13,7 +13,7 @@ public sealed class XmlDocumentationReaderTests
     {
         var modelBuilder = new ModelBuilder(new ConventionSet());
         modelBuilder.Entity<XmlDocumentedEntity>().Property(entity => entity.Name);
-        new DocumentedEntityInfo().OnModelCreating(modelBuilder);
+        new DocumentedModelConfigurationContributor().OnModelCreating(modelBuilder);
 
         var entityType = modelBuilder.Model.FindEntityType(typeof(XmlDocumentedEntity));
         Assert.NotNull(entityType);
@@ -23,9 +23,9 @@ public sealed class XmlDocumentationReaderTests
             entityType.FindProperty(nameof(XmlDocumentedEntity.Name))?.GetComment());
     }
 
-    private sealed class DocumentedEntityInfo : AbstractEntityInfo
+    private sealed class DocumentedModelConfigurationContributor : AbstractModelConfigurationContributor
     {
-        protected override Assembly GetEntityAssembly() => typeof(AbstractEntityInfo).Assembly;
+        protected override Assembly GetEntityAssembly() => typeof(AbstractModelConfigurationContributor).Assembly;
 
         protected override List<Type> GetEntityTypes(Assembly assembly) => [typeof(XmlDocumentedEntity)];
     }

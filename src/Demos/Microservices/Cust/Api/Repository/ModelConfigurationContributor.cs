@@ -1,8 +1,8 @@
 namespace Adnc.Demo.Cust.Api.Repository;
 
-public class EntityInfo : AbstractEntityInfo
+public class ModelConfigurationContributor : AbstractModelConfigurationContributor
 {
-    protected override Assembly GetEntityAssembly() => typeof(EntityInfo).Assembly;
+    protected override Assembly GetEntityAssembly() => typeof(ModelConfigurationContributor).Assembly;
 
     protected override void SetTableName(ModelBuilder modelBuilder)
     {

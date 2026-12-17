@@ -110,7 +110,7 @@ public sealed class DeleteByIdTests
     }
 
     private sealed class SoftDeleteContext(DbContextOptions<SoftDeleteContext> options)
-        : AdncDbContext(options, new NullEntityInfo(), TestDefaults.CreateOperater())
+        : AdncDbContext(options, new NullModelConfigurationContributor(), TestDefaults.CreateOperater())
     {
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

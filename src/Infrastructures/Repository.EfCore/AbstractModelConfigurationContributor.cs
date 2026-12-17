@@ -3,7 +3,7 @@ using Adnc.Infra.Repository.EfCore.Internal;
 
 namespace Adnc.Infra.Repository.EfCore;
 
-public abstract class AbstractEntityInfo : IModelConfigurationContributor
+public abstract class AbstractModelConfigurationContributor : IModelConfigurationContributor
 {
     public virtual void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -47,6 +47,6 @@ public abstract class AbstractEntityInfo : IModelConfigurationContributor
     protected virtual List<Type> GetEntityTypes(Assembly assembly)
     {
         var typeList = assembly.GetTypes().Where(type => !type.IsAbstract && typeof(Entity).IsAssignableFrom(type)).ToList();
-        return typeList?.ToList() ?? new List<Type>();
+        return typeList;
     }
 }

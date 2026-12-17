@@ -353,7 +353,7 @@ public sealed class MySqlFactAttribute : FactAttribute
 }
 
 public sealed class BusinessContext(DbContextOptions<BusinessContext> options, string tableName)
-    : AdncDbContext(options, new NullEntityInfo(), new Operater())
+    : AdncDbContext(options, new NullModelConfigurationContributor(), new Operater())
 {
     public string TableName { get; } = tableName;
 

@@ -71,7 +71,7 @@ internal sealed class SqliteTrackerScope(SqliteConnection connection, TrackerSql
 }
 
 internal sealed class TrackerSqliteDbContext(DbContextOptions<TrackerSqliteDbContext> options)
-    : AdncDbContext(options, new NullEntityInfo(), TestDefaults.CreateOperater())
+    : AdncDbContext(options, new NullModelConfigurationContributor(), TestDefaults.CreateOperater())
 {
     public DbSet<TestEventTracker> EventTrackers => Set<TestEventTracker>();
 

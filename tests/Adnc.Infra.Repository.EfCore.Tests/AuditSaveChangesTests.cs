@@ -132,7 +132,7 @@ public sealed class AuditSaveChangesTests
     };
 
     private sealed class AuditTestContext(DbContextOptions<AuditTestContext> options, Operater operater)
-        : AdncDbContext(options, new NullEntityInfo(), operater)
+        : AdncDbContext(options, new NullModelConfigurationContributor(), operater)
     {
         public int AuditCalls { get; private set; }
 

@@ -20,7 +20,7 @@ Repository/
 ├── Entities/                 # Entities
 │   └── Config/               # EF Core mapping configuration (Fluent API)
 ├── Migrations/               # Migrations, or in a separate Migrations project
-└── EntityInfo.cs             # Entity registration/scanning, if required by the framework
+└── ModelConfigurationContributor.cs # Entity registration/scanning, if required by the framework
 ```
 
 ## 3. Entity Modeling Guidelines

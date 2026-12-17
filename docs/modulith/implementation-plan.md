@@ -83,7 +83,7 @@ Xxx/
 └── Repository/
     ├── Entities/
     │   └── Config/
-    └── EntityInfo.cs
+    └── ModelConfigurationContributor.cs
 ```
 
 ### 5.3 Host 与迁移工程
@@ -147,7 +147,7 @@ Modulith 模式下，`Host` 是唯一启动入口。
 
 后续阶段再继续处理：
 
-- 模块级 `EntityInfo` 聚合
+- 模块级 `ModelConfigurationContributor` 聚合
 - 宿主级 `DbContext` 统一注册
 - 宿主级 `IUnitOfWork` 与迁移程序集统一决策
 

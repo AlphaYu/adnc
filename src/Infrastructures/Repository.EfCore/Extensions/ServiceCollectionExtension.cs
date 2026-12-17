@@ -8,7 +8,7 @@ namespace Microsoft.Extensions.DependencyInjection;
 
 public static class ServiceCollectionExtension
 {
-    public static IServiceCollection AddEntityInfo(this IServiceCollection services, Assembly assembly)
+    public static IServiceCollection AddModelConfigurationContributor(this IServiceCollection services, Assembly assembly)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
         ArgumentNullException.ThrowIfNull(assembly, nameof(assembly));
@@ -21,7 +21,7 @@ public static class ServiceCollectionExtension
         }
         else
         {
-            services.TryAddEnumerable(ServiceDescriptor.Singleton(serviceType, typeof(NullEntityInfo)));
+            services.TryAddEnumerable(ServiceDescriptor.Singleton(serviceType, typeof(NullModelConfigurationContributor)));
         }
         return services;
     }

@@ -26,7 +26,7 @@ public static class ServiceCollectionExtension
 
         services.AddMySqlUnitOfWork(lifetime);
         services.AddEfRepository(lifetime);
-        services.AddEntityInfo(assembly);
+        services.AddModelConfigurationContributor(assembly);
 
         var contextOptionsLifetime = lifetime == ServiceLifetime.Singleton ? ServiceLifetime.Singleton : ServiceLifetime.Scoped;
         var lazyVersion = new Lazy<ServerVersion>(() => ServerVersion.AutoDetect(connString));

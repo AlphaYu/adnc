@@ -350,9 +350,9 @@ public sealed class ModulithHostFixture : IAsyncLifetime
                 .Options;
             var entityInfos = new IModelConfigurationContributor[]
             {
-                new Adnc.Modulith.Customer.Repository.EntityInfo(),
-                new Adnc.Modulith.Catalog.Repository.EntityInfo(),
-                new Adnc.Modulith.Ordering.Repository.EntityInfo()
+                new Adnc.Modulith.Customer.Repository.ModelConfigurationContributor(),
+                new Adnc.Modulith.Catalog.Repository.ModelConfigurationContributor(),
+                new Adnc.Modulith.Ordering.Repository.ModelConfigurationContributor()
             };
             await using var dbContext = new AdncDbContext(
                 options,

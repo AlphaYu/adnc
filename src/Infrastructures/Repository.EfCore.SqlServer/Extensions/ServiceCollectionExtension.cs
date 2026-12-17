@@ -26,7 +26,7 @@ public static class ServiceCollectionExtension
 
         services.AddSqlServerUnitOfWork(lifetime);
         services.AddEfRepository(lifetime);
-        services.AddEntityInfo(assembly);
+        services.AddModelConfigurationContributor(assembly);
 
         var contextOptionsLifetime = lifetime == ServiceLifetime.Singleton ? ServiceLifetime.Singleton : ServiceLifetime.Scoped;
         services.TryAdd(new ServiceDescriptor(typeof(AdncDbContext), sp =>

@@ -4,7 +4,7 @@
 本文主要介绍在 `ADNC` 框架中，如何将实体映射到数据库。示例采用 Code First 模式；如有需要，也可使用 DB First 模式。
 本文所有操作均以 `Adnc.Demo.Cust` 服务为例，  其它服务的定义方式一致。
 
-> API 变更：`AddEfRepository` 不再接受程序集参数，请改为 `services.AddEfRepository(lifetime)`；程序集仍由 `AddEntityInfo` 使用。多实体配置构造函数改为 `new AdncDbContext(options, entityInfos, operater)`，不再需要 `multipleEntityInfos` 参数。手动注册 `AdncDbContext` 时应使用工厂明确选择单个或多个 `IEntityInfo` 构造函数，避免 DI 构造函数歧义。
+> API 变更：`AddEfRepository` 不再接受程序集参数，请改为 `services.AddEfRepository(lifetime)`；程序集仍由 `AddModelConfigurationContributor` 使用。多贡献者构造函数为 `new AdncDbContext(options, modelConfigurationContributors, operater)`。手动注册 `AdncDbContext` 时应使用工厂明确选择单个或多个 `IModelConfigurationContributor` 构造函数，避免 DI 构造函数歧义。
 
 ## 如何映射
 ### 第一步，创建实体
@@ -81,11 +81,11 @@ public abstract class AbstractEntityTypeConfiguration<TEntity> : IEntityTypeConf
     }
 }
 ```
-### 第三步，创建EntityInfo类
-创建一个`EntityInfo`类，并继承`AbstractEntityInfo`抽象类。它会在当前程序集中查找继承了`Entity`的具体类，并将其加入 EF 模型。
+### 第三步，创建模型配置贡献者
+创建一个`ModelConfigurationContributor`类，并继承`AbstractModelConfigurationContributor`抽象类。它会在实体程序集中查找继承了`Entity`的具体类，并将其加入 EF 模型。
 
 ```csharp
-public class EntityInfo : AbstractEntityInfo
+public class ModelConfigurationContributor : AbstractModelConfigurationContributor
 {
     protected override List<Assembly> GetEntityAssemblies() => [GetType().Assembly, typeof(EventTracker).Assembly];
 
@@ -108,7 +108,7 @@ public class EntityInfo : AbstractEntityInfo
 
 ## 实体如何关联数据库
 
-`AdncDbContext` 在创建模型时应用注册的 `IEntityInfo`。同步和异步 `SaveChanges` 的所有重载都会在保存前填充审计字段：新增实体设置创建信息，新增或修改的完整审计实体还会设置修改信息。`ExecuteUpdate` 和 `ExecuteDelete` 不经过 `SaveChanges`，直接使用 EF Core 批量操作时需自行维护审计字段。
+`AdncDbContext` 在创建模型时应用所有已注册的 `IModelConfigurationContributor` 实现。同步和异步 `SaveChanges` 的所有重载都会在保存前填充审计字段：新增实体设置创建信息，新增或修改的完整审计实体还会设置修改信息。`ExecuteUpdate` 和 `ExecuteDelete` 不经过 `SaveChanges`，直接使用 EF Core 批量操作时需自行维护审计字段。
 
 ----
 

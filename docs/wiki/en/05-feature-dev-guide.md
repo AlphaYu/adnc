@@ -40,7 +40,7 @@ public class Student : BasicAuditEntity, ISoftDelete
 }
 ```
 
-Register it in `EntityInfo.cs`:
+Register it in `ModelConfigurationContributor.cs`:
 
 ```csharp
 modelBuilder.Entity<Student>().ToTable("sch_student");

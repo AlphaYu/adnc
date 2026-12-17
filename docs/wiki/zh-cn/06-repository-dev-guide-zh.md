@@ -20,7 +20,7 @@ Repository/
 ├── Entities/                 # 实体
 │   └── Config/               # EF Core 映射配置(Fluent API)
 ├── Migrations/               # 迁移(如单独工程则在 Migrations 工程中)
-└── EntityInfo.cs             # 实体注册/扫描(如框架需要)
+└── ModelConfigurationContributor.cs # 实体注册/扫描(如框架需要)
 ```
 
 ## 3. 实体建模规范

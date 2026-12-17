@@ -49,7 +49,7 @@ public sealed class SoftDeleteBulkTests
     }
 
     private sealed class SoftDeleteBulkContext(DbContextOptions<SoftDeleteBulkContext> options)
-        : AdncDbContext(options, new NullEntityInfo(), TestDefaults.CreateOperater())
+        : AdncDbContext(options, new NullModelConfigurationContributor(), TestDefaults.CreateOperater())
     {
         protected override void OnModelCreating(ModelBuilder modelBuilder) => SoftDeleteBulkScenarios.Configure(modelBuilder);
     }

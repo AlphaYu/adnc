@@ -16,7 +16,7 @@ public sealed class MySqlRepositoryIntegrationTests(MySqlTestDatabaseFixture dat
         services.AddSingleton(TestDefaults.CreateOperater());
         services.AddEfCoreMySqlModule(
             TestDefaults.MySqlIntegrationConnectionString!,
-            typeof(TestEntityInfo).Assembly,
+            typeof(TestModelConfigurationContributor).Assembly,
             _ => { },
             _ => { });
         services.AddScoped<AdncDbContext>(_ => database.CreateDbContext());

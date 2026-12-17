@@ -41,7 +41,7 @@ public class Student : BasicAuditEntity, ISoftDelete
 }
 ```
 
-并需在 `EntityInfo.cs` 中进行注册：
+并需在 `ModelConfigurationContributor.cs` 中进行注册：
 
 ```csharp
 modelBuilder.Entity<Student>().ToTable("sch_student");

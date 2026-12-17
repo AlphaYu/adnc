@@ -10,21 +10,21 @@ namespace Adnc.Infra.Repository.EfCore.MySql.Tests;
 public class ServiceCollectionExtensionTests
 {
     [Fact]
-    public void AddEfCoreMySqlModule_registers_module_specific_services_and_entity_info()
+    public void AddEfCoreMySqlModule_registers_module_specific_services_and_model_configuration_contributor()
     {
         var services = CreateServices();
 
         services.AddEfCoreMySqlModule(
             TestDefaults.MySqlRegistrationConnectionString,
-            typeof(TestEntityInfo).Assembly,
+            typeof(TestModelConfigurationContributor).Assembly,
             _ => { },
             _ => { });
 
         using var provider = services.BuildServiceProvider();
 
-        var entityInfo = provider.GetRequiredService<IModelConfigurationContributor>();
+        var modelConfigurationContributor = provider.GetRequiredService<IModelConfigurationContributor>();
 
-        Assert.IsType<TestEntityInfo>(entityInfo);
+        Assert.IsType<TestModelConfigurationContributor>(modelConfigurationContributor);
         Assert.Single(services, d => d.ServiceType == typeof(IModelConfigurationContributor));
         Assert.Single(services, d => d.ServiceType == typeof(AdncDbContext));
         Assert.Single(services, d => d.ServiceType == typeof(IUnitOfWork));
@@ -33,7 +33,7 @@ public class ServiceCollectionExtensionTests
     }
 
     [Fact]
-    public void AddEfCoreMySqlModule_registers_null_entity_info_when_no_entity_info_exists()
+    public void AddEfCoreMySqlModule_registers_null_model_configuration_contributor_when_none_exists()
     {
         var services = CreateServices();
 
@@ -45,9 +45,9 @@ public class ServiceCollectionExtensionTests
 
         using var provider = services.BuildServiceProvider();
 
-        var entityInfo = provider.GetRequiredService<IModelConfigurationContributor>();
+        var modelConfigurationContributor = provider.GetRequiredService<IModelConfigurationContributor>();
 
-        Assert.IsType<NullEntityInfo>(entityInfo);
+        Assert.IsType<NullModelConfigurationContributor>(modelConfigurationContributor);
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public class ServiceCollectionExtensionTests
     }
 }
 
-public sealed class TestEntityInfo : AbstractEntityInfo
+public sealed class TestModelConfigurationContributor : AbstractModelConfigurationContributor
 {
     protected override Assembly GetEntityAssembly() => typeof(TestEfEntity).Assembly;
 }

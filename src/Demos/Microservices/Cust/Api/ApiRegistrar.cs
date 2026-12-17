@@ -51,7 +51,7 @@ public sealed class AppLayerRegistrar(IServiceCollection services, IServiceInfo 
     //private readonly IConfiguration _configuration = configuration;
     private readonly Assembly _assembly = Assembly.GetExecutingAssembly();
     protected override Assembly ApplicationLayerAssembly => _assembly;
-    protected override Assembly RepositoryOrDomainLayerAssembly => _assembly;
+    protected override Assembly RepositoryLayerAssembly => _assembly;
 
     public override void AddApplication()
     {

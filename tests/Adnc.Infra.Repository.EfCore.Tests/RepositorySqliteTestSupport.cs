@@ -65,7 +65,7 @@ internal sealed class SqliteScope<TContext>(SqliteConnection connection, TContex
 }
 
 internal class RepositorySqliteDbContext(DbContextOptions options)
-    : AdncDbContext(options, new NullEntityInfo(), TestDefaults.CreateOperater())
+    : AdncDbContext(options, new NullModelConfigurationContributor(), TestDefaults.CreateOperater())
 {
     public DbSet<RepoEntity> RepoEntities => Set<RepoEntity>();
 

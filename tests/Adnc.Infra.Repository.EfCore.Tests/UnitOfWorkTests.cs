@@ -323,7 +323,9 @@ public class UnitOfWorkTests
 }
 
 public sealed class TestDbContext(DbContextOptions<TestDbContext> options)
-    : AdncDbContext(options, new NullEntityInfo(), TestDefaults.CreateOperater());
+    : AdncDbContext(options, new NullModelConfigurationContributor(), TestDefaults.CreateOperater())
+{
+}
 
 internal sealed class SqliteTestDbContextScope(SqliteConnection connection, TestDbContext context) : IDisposable
 {

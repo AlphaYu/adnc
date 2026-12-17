@@ -202,7 +202,7 @@ public sealed class MySqlProviderIntegrationTests(MySqlTestDatabaseFixture datab
         var historyTable = $"adnc_mysql_test_history_{Guid.NewGuid():N}";
         var services = new ServiceCollection();
         services.AddSingleton(TestDefaults.CreateOperater());
-        services.AddSingleton<IModelConfigurationContributor, TestEntityInfo>();
+        services.AddSingleton<IModelConfigurationContributor, TestModelConfigurationContributor>();
         services.AddModulithEFCoreMySqlDbContext(
             TestDefaults.MySqlIntegrationConnectionString!,
             typeof(MySqlIntegrationMigration).Assembly.GetName().Name!);

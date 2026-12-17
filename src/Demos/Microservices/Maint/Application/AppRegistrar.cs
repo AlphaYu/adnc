@@ -11,7 +11,7 @@ public sealed class AppRegistrar(IServiceCollection services, IServiceInfo servi
 
     protected override Assembly ApplicationLayerAssembly => Assembly.GetExecutingAssembly();
 
-    protected override Assembly RepositoryOrDomainLayerAssembly => typeof(EntityInfo).Assembly;
+    protected override Assembly RepositoryLayerAssembly => typeof(ModelConfigurationContributor).Assembly;
 
     public override void AddApplication()
     {

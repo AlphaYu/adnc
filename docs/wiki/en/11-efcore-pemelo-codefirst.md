@@ -4,7 +4,7 @@
 
 This article mainly introduces how to map entities to the database in the`ADNC`framework. The examples are in Code First mode; you can also use DB First mode if needed.All operations in this article take the`Adnc.Demo.Cust`service as an example, and other services are defined in the same way.
 
-> API change: `AddEfRepository` no longer accepts an assembly; use `services.AddEfRepository(lifetime)`. `AddEntityInfo` still uses the assembly. The multiple-entity constructor is now `new AdncDbContext(options, entityInfos, operater)` without `multipleEntityInfos`. When registering `AdncDbContext` manually, use a factory to select the single- or multiple-`IEntityInfo` constructor explicitly and avoid DI constructor ambiguity.
+> API change: `AddEfRepository` no longer accepts an assembly; use `services.AddEfRepository(lifetime)`. `AddModelConfigurationContributor` still uses the assembly. The multiple-contributor constructor is now `new AdncDbContext(options, modelConfigurationContributors, operater)`. When registering `AdncDbContext` manually, use a factory to select the single- or multiple-`IModelConfigurationContributor` constructor explicitly and avoid DI constructor ambiguity.
 
 ## How to map
 ## The first step is to create an entity
@@ -78,11 +78,11 @@ public abstract class AbstractEntityTypeConfiguration<TEntity> : IEntityTypeConf
     }
 }
 ```
-## The third step is to create the EntityInfo class
-Create a`EntityInfo`class and inherit the`AbstractEntityInfo`abstract class. It scans the current assembly for concrete classes inheriting`Entity`and adds them to the EF model.
+## The third step is to create the model configuration contributor
+Create a`ModelConfigurationContributor`class and inherit the`AbstractModelConfigurationContributor`abstract class. It scans the entity assembly for concrete classes inheriting`Entity`and adds them to the EF model.
 
 ```csharp
-public class EntityInfo : AbstractEntityInfo
+public class ModelConfigurationContributor : AbstractModelConfigurationContributor
 {
     protected override List<Assembly> GetEntityAssemblies() => [GetType().Assembly, typeof(EventTracker).Assembly];
 
@@ -105,6 +105,6 @@ public class EntityInfo : AbstractEntityInfo
 
 # How entities are associated with the database
 
-`AdncDbContext` applies the registered `IEntityInfo` configurations when creating the model. All synchronous and asynchronous `SaveChanges` overloads populate audit fields before saving: added entities receive creation information, and added or modified fully audited entities also receive modification information. `ExecuteUpdate` and `ExecuteDelete` bypass `SaveChanges`, so audit fields must be handled separately when calling EF Core bulk operations directly.
+`AdncDbContext` applies all registered `IModelConfigurationContributor` implementations when creating the model. All synchronous and asynchronous `SaveChanges` overloads populate audit fields before saving: added entities receive creation information, and added or modified fully audited entities also receive modification information. `ExecuteUpdate` and `ExecuteDelete` bypass `SaveChanges`, so audit fields must be handled separately when calling EF Core bulk operations directly.
 
 If you can help, welcome [star & fork](https://github.com/alphayu/adnc).
