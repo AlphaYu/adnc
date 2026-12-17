@@ -32,6 +32,9 @@
 		<PackageReference Include="NLog.Targets.Loki">
 		  <TreatAsUsed>true</TreatAsUsed>
 		</PackageReference>
+		<PackageReference Include="NLog.Targets.Network">
+		  <TreatAsUsed>true</TreatAsUsed>
+		</PackageReference>
 		<!--<PackageReference Include="NLog.Mongo">
 			<TreatAsUsed>true</TreatAsUsed>
 		</PackageReference>-->

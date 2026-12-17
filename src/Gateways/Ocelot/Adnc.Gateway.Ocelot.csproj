@@ -9,6 +9,9 @@
 		<PackageReference Include="NLog.Targets.Loki">
 		  <TreatAsUsed>true</TreatAsUsed>
 		</PackageReference>
+		<PackageReference Include="NLog.Targets.Network">
+		  <TreatAsUsed>true</TreatAsUsed>
+		</PackageReference>
 		<PackageReference Include="NLog.Web.AspNetCore">
 		  <TreatAsUsed>true</TreatAsUsed>
 		</PackageReference>

@@ -75,6 +75,7 @@
     <PackageVersion Include="prometheus-net.DotNetRuntime" Version="4.4.1" />
     <PackageVersion Include="NLog.Web.AspNetCore" Version="6.3.0" />
     <PackageVersion Include="NLog.Targets.Loki" Version="2.7.2" />
+    <PackageVersion Include="NLog.Targets.Network" Version="6.2.2" />
     <PackageVersion Include="SkyAPM.Core" Version="2.3.0" />
     <PackageVersion Include="SkyAPM.Abstractions" Version="2.3.0" />
     <PackageVersion Include="SkyAPM.Agent.AspNetCore" Version="2.3.0" />
