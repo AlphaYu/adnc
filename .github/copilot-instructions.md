@@ -1,130 +1,104 @@
-# ADNC repository instructions
+# ADNC repository guide
 
-## Build and test commands
+## Working in this repository
 
-Use the solution that matches the area you are changing instead of rebuilding everything by default:
+- Treat current source code, project references, tests, and workflows as the source of truth. Documentation can lag; verify behavior in code when they disagree.
+- Before changing a feature, inspect its project references, the nearest matching implementation, and relevant tests. ADNC contains multiple service shapes; do not impose one project's structure on another.
+- Keep changes focused, reuse existing shared abstractions, and avoid adding dependencies or architecture layers unless the task requires them.
+- Do not invent business rules. Ask for clarification when requirements leave behavior ambiguous.
+
+## Repository map
+
+- `src/Infrastructures`: reusable `Adnc.Infra.*` packages:
+  - `Core`: common extensions and primitives used across infrastructure.
+  - `Helper`: general-purpose helpers such as hashing and security utilities.
+  - `IdGenerater`: Snowflake ID generation and worker-ID management.
+  - `Consul`: service registration/discovery and configuration integration.
+  - `EventBus` and `EventBus.Cap`: transport-independent event contracts and their CAP integration.
+  - `Redis` and `Redis.Caching`: Redis operations, distributed locking, Bloom filters, and cache support.
+  - `Repository`: base entity, repository, and Unit of Work abstractions.
+  - `Repository.Dapper`, `Repository.EfCore`, `Repository.EfCore.Mysql`, `Repository.EfCore.SqlServer`: Dapper/EF Core data access and provider-specific implementations.
+- `src/ServiceShared`: reusable service-layer building blocks:
+  - `Shared`: service metadata, system constants, and user context.
+  - `Application.Contracts`: shared DTO/service contracts, result models, and caching/operation-log/Unit of Work attributes.
+  - `Application`: base application services, registration, validation, mapping, interceptors, event subscribers, and tracking.
+  - `Domain`: base entities/value objects, domain exceptions, and the domain-service contract.
+  - `Repository`: shared Dapper/EF Core entities.
+  - `Remote`: shared HTTP/RPC types, Refit clients, and remote-call handlers.
+  - `WebApi`: shared controller setup, authentication/authorization, filters, middleware, health checks, and registration.
+- `src/Demos/Microservices`: Admin, Maint, Cust, Ord, Whse, and their shared contracts/configuration.
+- `src/Demos/Modulith`: the Modulith host, Catalog/Customer/Ordering modules, and migrations.
+- `src/Gateways/Ocelot`: the standalone Ocelot gateway.
+- `tests`: test projects. `src/Adnc.Tests.sln` is the current aggregate test solution.
+
+The demo services intentionally use different layouts:
+
+| Service | Existing shape |
+| --- | --- |
+| Admin | API, Application, Application.Contracts, Repository |
+| Maint | API, Application, Repository; no separate Application.Contracts project |
+| Cust | Single API project |
+| Ord, Whse | API, Application, Domain, Repository |
+| Modulith | Host composed from Catalog, Customer, and Ordering modules |
+
+Use the closest matching service as the template. In particular, do not generate Domain/Infrastructure projects for every service by default.
+
+## Choose the owning project
+
+Start with the narrowest project that owns the behavior; use these as search starting points, not assumptions:
+
+| Change | Start in |
+| --- | --- |
+| Service-specific API, application behavior, or persistence | That service's matching API, Application, Domain, or Repository project |
+| Reusable application, domain, remote-call, or Web API behavior | The corresponding `src/ServiceShared` project |
+| Reusable infrastructure capability | The corresponding `src/Infrastructures` project |
+| Contracts or clients shared by microservices | `src/Demos/Microservices/Shared` |
+| Modulith feature or host composition | The relevant `src/Demos/Modulith` module or host |
+| Gateway routing or middleware | `src/Gateways/Ocelot` |
+| Regression coverage | The closest matching project under `tests` |
+
+Before editing, trace the existing implementation and its registrations/call sites. Keep service-specific behavior in that service unless multiple consumers or an existing shared abstraction justify moving it.
+
+## Dependency boundaries
+
+- `Adnc.Infra.*` projects must not reference `ServiceShared`; keep infrastructure reusable independently of service-layer abstractions.
+- In services with a Domain layer, keep domain logic independent of infrastructure repository abstractions. Define narrow repository interfaces in Domain when needed, then implement and register them in Repository/Application.
+- Put cross-service contracts and clients in the existing shared projects; do not introduce ad hoc service-to-service calls.
+- Follow the target service's established layering. These boundaries do not imply that every service needs a Domain or separate Contracts project.
+
+## Startup and shared components
+
+- The microservice API entry points create `ServiceInfo`, call `AddConfiguration`, register with `AddAdnc`, build the app, and use the shared middleware. Follow the selected service's `Program.cs` and registrar implementations rather than copying another service wholesale.
+- `AddAdnc` discovers the API registrar from the service's start assembly. Keep the registrar structure consistent with the target service and avoid duplicate registrar implementations.
+- The Modulith host and Ocelot gateway have their own startup details; inspect their `Program.cs` before changing startup, configuration, or middleware.
+- Prefer the shared libraries in `src/ServiceShared` and existing cross-service contracts/clients over duplicating common plumbing or adding ad hoc service calls.
+- The shared Web API configuration currently handles file-based and Consul configuration. Do not assume other providers are implemented; check the relevant configuration code before adding or selecting one.
+
+## Build and test
+
+`global.json` sets the .NET SDK baseline. Run commands from the repository root and use the solution that covers the area being changed:
 
 ```powershell
 dotnet build src\Adnc.sln -v minimal
 dotnet build src\Infrastructures\Adnc.Infra.sln -v minimal
 dotnet build src\ServiceShared\Adnc.Shared.sln -v minimal
 dotnet build src\Adnc.Microservices.sln -v minimal
+dotnet build src\Adnc.Modulith.sln -v minimal
 dotnet build src\Gateways\Ocelot\Adnc.Ocelot.sln -v minimal
 ```
 
-Infrastructure tests live under `test\Adnc.Infra.Unittest.sln`:
+Run tests with the aggregate solution or a focused test project:
 
 ```powershell
-dotnet build test\Adnc.Infra.Unittest.sln -v minimal
-dotnet test test\Adnc.Infra.Unittest.sln -v minimal
+dotnet test src\Adnc.Tests.sln -v minimal
+dotnet test tests\Adnc.Infra.Helper.Tests\Adnc.Infra.Helper.Tests.csproj -v minimal
+dotnet test tests\Modulith.Architecture\Adnc.Modulith.ArchitectureTests.csproj -v minimal
 ```
 
-Run a single test project or test case with `--filter`:
+`dotnet test` builds and runs the selected tests; `dotnet build` alone does not run them. Some integration tests need external services and local configuration. Check the target project's settings and start its dependencies before running those tests. Use `--no-build` only when the same test project has already been built in the current job/configuration.
 
-```powershell
-dotnet test test\Unittest.Helper\Adnc.Infra.Unittest.Helper.csproj -v minimal
-dotnet test test\Unittest.Helper\Adnc.Infra.Unittest.Helper.csproj --filter "FullyQualifiedName~Adnc.Infra.Unittest.Helper.TestCases.HelperTests.TestAes" -v minimal
-dotnet test test\Unittest.Redis\Adnc.Infra.Unittest.Redis.csproj --filter "FullyQualifiedName~RedisCahceTests" -v minimal
-```
+## C# and package conventions
 
-`Unittest.Helper` is self-contained. The Redis, Consul, MySQL, and MongoDB test projects read connection settings from their local `appsettings.json` files and expect those dependencies to be running first. For local infrastructure, initialize the `doc\devops` submodule and use `doc\devops\docker-compose\README.md`.
-
-## High-level architecture
-
-`src\Adnc.sln` is the top-level solution. The codebase is split into four major areas:
-
-1. `src\Infrastructures`: reusable packages published as `Adnc.Infra.*` (`Core`, `Consul`, `EventBus`, `Redis`, `Repository`, `Repository.EfCore.*`, `Repository.Dapper`, `IdGenerater`).
-2. `src\ServiceShared`: the shared application, domain, repository, remote-call, and Web API abstractions used by services (`Adnc.Shared.*`).
-3. `src\Demos\Microservices`: five demo microservices plus shared cross-service contracts.
-4. `src\Gateways\Ocelot`: the Ocelot gateway that fronts the demo services.
-
-The demo services intentionally show different service shapes:
-
-- `Admin`: classic layered service with a separate `Application.Contracts` project.
-- `Maint`: classic layered service with contracts merged into `Application`.
-- `Cust`: single-project microservice; API, application, repository, RPC clients, and event subscribers live together.
-- `Ord` and `Whse`: DDD-style services with explicit `Domain` and `Migrations` projects.
-
-All demo services share `src\Demos\Microservices\Shared` for cross-service constants, CAP events, gRPC contracts, Refit clients, shared proto files, and shared configuration.
-
-The gateway is configured separately from the services. `src\Gateways\Ocelot\Program.cs` switches between file-backed routing (`Config\ocelot.direct.json`) and Consul-backed routing based on `ConfigurationType`.
-
-## Key codebase conventions
-
-### Service bootstrap pattern
-
-Every API service follows the same startup flow in `Program.cs`:
-
-1. Compute the migrations assembly name from the API assembly name.
-2. Create `ServiceInfo`.
-3. Call `WebApplication.CreateBuilder(args).AddConfiguration(serviceInfo)`.
-4. Register dependencies with `builder.Services.AddAdnc(serviceInfo, builder.Configuration)`.
-5. Build the app, then call `app.UseAdnc().ChangeThreadPoolSettings().UseRegistrationCenter()`.
-
-`AddAdnc` and `UseAdnc` are convention-based. They discover the service's `DependencyRegistrar` and `MiddlewareRegistrar` types at runtime, so new services should keep following that naming and registration pattern.
-
-### Registrar split
-
-Each service has:
-
-- an API-layer registrar inheriting from `AbstractWebApiDependencyRegistrar`
-- an application-layer registrar inheriting from `AbstractApplicationDependencyRegistrar`
-
-API registrars typically call `AddWebApiDefaultServices()`, then add health checks and any API-specific extras like gRPC or the CAP dashboard. Application registrars set the three key assemblies (`ApplicationLayerAssembly`, `ContractsLayerAssembly`, `RepositoryOrDomainLayerAssembly`) and then call `AddApplicaitonDefaultServices()` before layering in domain services, Refit clients, gRPC clients, CAP, or EF Core specifics.
-
-### Shared service behavior comes from `ServiceShared`
-
-Do not reimplement common service plumbing in feature projects. The shared projects already provide:
-
-- controller base types and result shaping (`AdncControllerBase`, `ServiceResult`, `ProblemDetails`)
-- authentication and authorization plumbing, including hybrid bearer/basic support
-- automatic registration of validators from the contracts assembly
-- interceptor-based application service proxies with `OperateLogInterceptor`, `CachingInterceptor`, and `UowInterceptor`
-- common remote-call wiring for Refit and gRPC
-
-Controllers are expected to inherit from `AdncControllerBase` and return shared result types instead of hand-rolling HTTP responses.
-
-### Configuration model
-
-Configuration is environment-driven and uses shared placeholders. `AddConfiguration` loads shared config, replaces `$SERVICENAME`, `$SHORTNAME`, and `$RELATIVEROOTPATH`, and can switch from local file config to Consul config.
-
-In practice:
-
-- development appsettings use `ConfigurationType = File`
-- test/staging/production appsettings switch to `ConfigurationType = Consul`
-- service registration and RPC resolution are controlled separately via `RegisterType`
-
-The shared development defaults in `src\Demos\Microservices\Shared\resources\appsettings.shared.Development.json` are the reference point for local infrastructure, RPC addresses, JWT/basic auth, thread pool settings, logging, Redis, RabbitMQ, and Consul.
-
-### Data-access conventions
-
-Infrastructure and demo services rely heavily on the ADNC repository extensions instead of raw DI setup:
-
-- MySQL services call `AddAdncInfraEfCoreMySql(...)`
-- SQL Server services call `AddAdncInfraEfCoreSQLServer(...)`
-- MongoDB support comes through `AddAdncInfraEfCoreMongoDb(...)`
-- Dapper is commonly registered alongside EF Core
-
-Where MySQL or MongoDB EF Core contexts are configured, the repo consistently enables lowercase naming conventions. Audit information is populated through the shared repository/base-entity infrastructure, so preserve the existing aggregate/entity base types instead of bypassing them.
-
-### RPC and cross-service integration
-
-Cross-service calls are centralized through `src\Demos\Microservices\Shared`:
-
-- Refit interfaces live in `Remote.Http`
-- gRPC contracts and clients live in `Remote.Grpc` and `protos`
-- event contracts live in `Remote.Event`
-
-When a service needs another service, prefer registering the existing shared client/event contract in the application registrar instead of adding ad hoc HTTP code.
-
-### Repo-wide C# style
-
-The repo-wide style rules live in `src\.editorconfig`. Follow the existing conventions when editing C#:
-
-- file-scoped namespaces
-- `var` preferred in most cases
-- private/internal fields use `_camelCase`
-- `using System.*` directives sort first
-- braces are required
-
-Analyzer behavior is also driven from that file, so `dotnet build` is the normal style/analyzer feedback loop in this repository.
+- Follow `src/.editorconfig`: file-scoped namespaces, braces, `var` preferences, `System.*` using directives first, and `_camelCase` for private/internal fields.
+- Package versions are centrally managed in `src/Directory.Packages.props`; update it when adding a centrally managed package.
+- Prefer the repository's existing result, validation, logging, and registration patterns. Check call sites and tests before changing shared behavior.
