@@ -2,37 +2,25 @@
 
 微服务 Demo 展示 ADNC 的共享基础设施如何支撑不同业务规模和项目结构的服务。各服务可以独立运行；Ocelot 网关和共享契约用于演示跨服务集成。
 
-```plaintext
-                    ADNC MICROSERVICES ARCHITECTURE
-┌─────────────────────────────────────────────────────────────┐
-│                       API GATEWAY                           │
-│                   Adnc.Gateway.Ocelot                       │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│                       MICROSERVICES                          │
-│                                                             │
-│    ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌───────┐  ┌───────┐
-│    │  Admin  │  │  Maint  │  │  Cust   │  │  Ord  │  │ Whse  │
-│    └─────────┘  └─────────┘  └─────────┘  └───────┘  └───────┘
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│                     SHARED COMPONENTS                       │
-│                                                             │
-│          ServiceShared          │       Shared Remote       │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│                       INFRASTRUCTURE                         │
-│                                                             │
-│  Foundation │ Data Access │ Messaging │ Caching │ Consul    │
-│             │             │           │         │           │
-│             │ Business Support Utilities │ ID Generation   │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    Gateway["API 网关<br/>Adnc.Gateway.Ocelot"]
+    Services["独立服务 API<br/>Admin · Maint · Cust · Ord · Whse"]
+    ServiceShared["服务共享库<br/>src/ServiceShared"]
+    DemoRemote["跨服务客户端与契约<br/>src/Demos/Microservices/Shared<br/>HTTP · gRPC · Event"]
+
+    subgraph Infrastructure["基础设施项目 · src/Infrastructures"]
+        Core["Adnc.Infra.Core<br/>Foundation"]
+        Helper["Adnc.Infra.Helper<br/>业务支持工具"]
+        Data["数据访问<br/>Repository · Repository.Dapper<br/>Repository.EfCore · Provider 项目"]
+        Messaging["消息<br/>EventBus · EventBus.Cap"]
+        Platform["Redis · Redis.Caching<br/>Consul · IdGenerater"]
+    end
+
+    Gateway -->|路由请求| Services
+    Services -->|按需使用共享库| ServiceShared
+    Services -->|按需使用共享客户端与契约| DemoRemote
+    Services -->|按需引用基础设施项目| Infrastructure
 ```
 ## 服务组成
 

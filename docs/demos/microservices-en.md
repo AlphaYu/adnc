@@ -2,37 +2,25 @@
 
 The microservices demo shows how ADNC's shared infrastructure can support services with different business and project structures. Each service runs independently; the Ocelot gateway and shared contracts demonstrate cross-service integration.
 
-```plaintext
-                    ADNC MICROSERVICES ARCHITECTURE
-┌─────────────────────────────────────────────────────────────┐
-│                       API GATEWAY                           │
-│                   Adnc.Gateway.Ocelot                       │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│                       MICROSERVICES                          │
-│                                                             │
-│    ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌───────┐  ┌───────┐
-│    │  Admin  │  │  Maint  │  │  Cust   │  │  Ord  │  │ Whse  │
-│    └─────────┘  └─────────┘  └─────────┘  └───────┘  └───────┘
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│                     SHARED COMPONENTS                       │
-│                                                             │
-│          ServiceShared          │       Shared Remote       │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│                       INFRASTRUCTURE                         │
-│                                                             │
-│  Foundation │ Data Access │ Messaging │ Caching │ Consul    │
-│             │             │           │         │           │
-│             │ Business Support Utilities │ ID Generation   │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    Gateway["API gateway<br/>Adnc.Gateway.Ocelot"]
+    Services["Independent service APIs<br/>Admin · Maint · Cust · Ord · Whse"]
+    ServiceShared["Shared service libraries<br/>src/ServiceShared"]
+    DemoRemote["Cross-service clients and contracts<br/>src/Demos/Microservices/Shared<br/>HTTP · gRPC · Event"]
+
+    subgraph Infrastructure["Infrastructure projects · src/Infrastructures"]
+        Core["Adnc.Infra.Core<br/>Foundation"]
+        Helper["Adnc.Infra.Helper<br/>Business Support Utilities"]
+        Data["Data access<br/>Repository · Repository.Dapper<br/>Repository.EfCore · provider packages"]
+        Messaging["Messaging<br/>EventBus · EventBus.Cap"]
+        Platform["Redis · Redis.Caching<br/>Consul · IdGenerater"]
+    end
+
+    Gateway -->|routes requests| Services
+    Services -->|uses shared libraries as needed| ServiceShared
+    Services -->|uses shared clients and contracts as needed| DemoRemote
+    Services -->|references required packages| Infrastructure
 ```
 ## Services
 
