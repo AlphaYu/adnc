@@ -81,8 +81,8 @@ ADNC 将 Ocelot、Consul、Refit、gRPC、EF Core、Dapper、CAP、RabbitMQ、Re
 
 先选择要运行的示例，再按对应指南准备环境：
 
-1. [微服务 Demo 指南](https://docs.aspdotnetcore.net/demos/microservices-zh)
-2. [Modulith Demo 指南](https://docs.aspdotnetcore.net/demos/modulith-zh)
+1. [微服务指南](https://docs.aspdotnetcore.net/demos/microservices-zh)
+2. [Modulith指南](https://docs.aspdotnetcore.net/demos/modulith-zh)
 3. 打开对应解决方案：`src/Adnc.Microservices.sln` 或 `src/Adnc.Modulith.sln`
 
 安装 `src/Directory.Build.props` 指定目标框架所需的 .NET SDK。微服务 Demo 的 Docker 部署方式见[快速 Docker 部署指南](https://docs.aspdotnetcore.net/wiki/zh-cn/03-quickly-docker-deploy-zh)。

@@ -351,9 +351,8 @@ Build configuration is centralized through:
 
 Use the quick start guide for the microservices demo. The two demos have separate setup instructions and solutions.
 
-1. Install the .NET SDK required by `src/Directory.Build.props`.
-2. Choose a guide: [Microservices Demo](https://docs.aspdotnetcore.net/demos/microservices-en) or [Modulith Demo](https://docs.aspdotnetcore.net/demos/modulith-en).
-3. Open `src/Adnc.sln` for framework packages, `src/Adnc.Microservices.sln` for microservices, or `src/Adnc.Modulith.sln` for the Modulith.
+1. Choose a guide: [Microservices](https://docs.aspdotnetcore.net/demos/microservices-en) or [Modulith](https://docs.aspdotnetcore.net/demos/modulith-en).
+2. Open `src/Adnc.sln` for framework packages, `src/Adnc.Microservices.sln` for microservices, or `src/Adnc.Modulith.sln` for the Modulith.
 
 For microservices deployment, see the [Quick Docker Deployment Guide](https://docs.aspdotnetcore.net/wiki/en/03-quickly-docker-deploy).
 
