@@ -413,3 +413,32 @@ If you find ADNC useful, a GitHub star is appreciated.
 ## License
 
 ADNC is released under the [MIT License](./LICENSE).
+
+## About the Author
+
+I am the creator and maintainer of ADNC, an open-source .NET framework for building enterprise applications.
+
+With over 15 years of experience in enterprise software development, I am currently open to full-time opportunities.
+
+**Target Roles:**
+
+- Principal .NET Engineer
+- Technical Lead
+- Senior .NET Engineer
+- Software Architect
+
+**Areas of Expertise:**
+
+- C# and .NET application development
+- Enterprise application architecture and design
+- Modular monoliths and distributed systems
+- Microservices and infrastructure integration
+- Engineering practices and software quality
+
+**Location & Work Preferences:**
+
+- Based in Shenzhen, China.
+- Open to opportunities in Shenzhen, Shanghai, and Hong Kong.
+- Open to full-time remote opportunities worldwide.
+
+If you are interested in discussing a potential opportunity, please feel free to contact me through my [GitHub profile](https://github.com/AlphaYu).

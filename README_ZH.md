@@ -405,3 +405,27 @@ flowchart TB
 ## License
 
 ADNC 使用 **MIT License** 开源，许可条款见 [LICENSE](./LICENSE)。
+
+## 关于作者
+
+ADNC 的创建者和主要维护者，拥有 15 年以上企业级软件开发经验。
+
+**技术领域**
+
+- C# 和 .NET 应用程序开发
+- 企业级应用架构与设计
+- 模块化单体与分布式系统
+- 微服务架构与基础设施集成
+- 软件工程实践与质量保障
+
+**求职意向**
+
+- 目标职位：Principal .NET Engineer（.NET 技术专家）、Technical Lead（技术负责人）、Senior .NET Engineer（高级 .NET 工程师）、Software Architect（软件架构师）。
+- 工作性质：全职。
+- 工作地点：中国深圳、中国上海、中国香港。
+- 远程工作：接受全球范围内的全职远程工作机会。
+- 目前常驻：中国深圳。
+
+**联系方式**
+
+欢迎通过 [GitHub](https://github.com/AlphaYu) 联系。
