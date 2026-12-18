@@ -1,4 +1,4 @@
-# <div align="center"><img src="./docs/assets/images/adnc-github.png" alt="ADNC-支持模块化单体平滑演进为分布式微服务的 .NET 10 开源框架" style="zoom:50%;" /></div>
+# <div align="center"><img src="./docs/assets/images/adnc-github.png" alt="ADNC：面向模块化单体和微服务的 .NET 10 开源框架" style="zoom:50%;" /></div>
 <div align='center'>
 <a href="./LICENSE">
 <img alt="GitHub license" src="https://img.shields.io/github/license/AlphaYu/Adnc"/>
@@ -12,7 +12,7 @@
 <img alt="Visitors" src="https://komarev.com/ghpvc/?username=alphayu&color=red&label=Visitors"/>
 </div>
 <p align="center">
-  一套可落地的 .NET 10 框架，支持模块化单体平滑演进为分布式微服务。
+  面向业务应用的 .NET 10 开源框架，提供可复用的基础设施组件，以及模块化单体和微服务示例。
 </p>
 <p align="center">
   <a href="./README.md">English</a> · 简体中文
@@ -24,58 +24,50 @@
 
 ### ADNC 是什么？
 
-`ADNC` 是一个基于 `.NET 10` 的开源框架，适合构建边界清晰的模块化业务系统，并支持从模块化单体逐步演进为分布式微服务。它围绕网关路由、服务注册与发现、配置中心、认证授权、服务间通信、事件驱动集成、持久化、缓存、可观测性、弹性治理和部署支持等常见能力，提供了一套可直接落地的基础设施与工程实践。
+ADNC 是一个基于 .NET 10 的开源框架，用于构建业务应用。它提供了一组可复用的基础设施组件和服务通用组件，覆盖认证授权、服务注册与发现、配置管理、数据访问、缓存、消息通信和可观测性等常见需求。
 
-这个仓库不仅包含框架代码，也提供了两种可运行的示例：展示服务拆分与跨服务协作的微服务 Demo，以及展示进程内模块边界的 Modulith Demo。仓库还包含可复用的 `Adnc.Infra.*` 基础设施包、`Adnc.Shared.*` 服务通用包、数据库脚本、Docker Compose 部署资产，以及中英文配套文档。
+仓库中包含两个可以运行的示例：一个微服务系统，以及一个模块化单体（Modulith）示例。此外还包括 Ocelot 网关、数据库脚本、Docker Compose 部署文件，以及中英文文档。
 
-ADNC 并不是一套“一刀切”的模板。它展示了不同服务形态如何在同一套基础设施和约定下共存：经典分层服务、紧凑型单项目服务，以及带明确领域层的 DDD 风格服务。
+两个 Demo 使用了不同的项目组织方式。有些服务采用传统分层结构，有些服务保持为单项目，也有一些服务单独设置了领域层。这些示例展示的是不同场景下的组织方式，并不要求所有业务都采用同一种结构。
 
-### 为什么选择 ADNC？
+### 为什么使用 ADNC？
 
-**分布式系统最容易失败的地方，往往不是控制器和仓储，而是边界。**
-服务归属、数据一致性、不同环境之间的配置不一致、认证授权、调用链路和服务之间的接口约定，才是真正消耗工程成本的地方。ADNC 关注这些边界问题，而不是只生成简单的 CRUD 代码。
+构建分布式业务系统，不只是编写 API 和访问数据库。服务边界、数据一致性、配置管理、服务间通信，以及系统运行和维护，都会带来实际的工程工作。
 
-ADNC 建立在三个核心支柱之上：
+ADNC 将其中一些常见能力整理为可复用组件，并通过微服务和 Modulith 两个 Demo 展示这些组件如何配合使用。
 
-- **模块化单体优先**：从第一天开始设计清晰边界，避免系统过早退化为“大泥球”。
-- **战略性演进**：只有当规模、团队或运维收益证明值得时，再拆分为独立服务。分布式系统是一种成本，不是功能本身。
-- **企业级基础设施**：围绕 .NET 10 提供生产级基础设施积木，让业务代码专注于业务行为，而不是重复处理技术管道。
+如果你希望：
 
-#### 当你需要这些能力时，可以选择 ADNC：
+- 在 .NET 项目中直接使用一套已经集成常见基础设施的起点。
+- 参考模块化单体和微服务两种架构的实现。
+- 复用基础设施组件，同时让业务逻辑留在各自的服务或模块中。
+- 了解 Consul、CAP、RabbitMQ、Redis、EF Core、Dapper 和 Ocelot 等组件在实际项目中的集成方式。
 
-- **战略性基线**：一套在简单性和可扩展性之间取得平衡的 .NET 10 框架。
-- **平滑演进路径**：帮助模块化单体逐步演进为分布式微服务，避免大规模重写。
-- **架构纪律**：在缓存、消息、认证、仓储、远程调用等横切能力上保持一致抽象。
-- **贴近生产的示例**：Demo 覆盖网关、身份认证、CAP 事件总线、SkyWalking 链路追踪、缓存、日志和部署资产。
+那么 ADNC 可以作为一个参考。
 
-#### ADNC 不是：
-
-- 隐藏 .NET 应用架构细节的黑盒平台。
-- 没有架构意图的代码生成器。
-- 强制每个限界上下文从第一天开始独立部署的纯微服务模板。
-- 性能基准报告。性能说明只是特定场景下的参考，不代表通用承诺。
+ADNC 不会隐藏 .NET 应用本身的架构，也不会替代开发者做业务和架构决策。它也不要求每个业务模块从一开始就拆分成独立部署的微服务。
 
 ## 设计原则
 
-**模块化优先，必要时再分布式化**
+**先划分模块边界**
 
-在系统还没有被拆成多个独立服务之前，就应该先把业务模块和职责边界划清楚。ADNC 支持先建立清晰的模块边界，再根据实际需要逐步引入分布式部署。
+先把业务职责和模块之间的依赖关系理清楚。模块化单体可以作为一个起点；当业务规模、团队协作或部署需求确实需要时，再考虑拆分服务。
 
-**不同领域需要不同形态**
+**根据服务特点选择项目结构**
 
-简单 CRUD 服务不应该被迫承担领域复杂服务的结构成本。ADNC 通过多种 Demo 结构帮助团队做出更合适的取舍。
+简单的 CRUD 服务不一定需要复杂的分层结构。领域逻辑较多的服务，则可能需要单独的 Domain 层。ADNC 的 Demo 有意保留了不同的组织方式。
 
-**基础设施共享，业务逻辑归服务所有**
+**基础设施可以复用，业务逻辑由各自服务负责**
 
-认证、缓存、仓储、事件、日志、健康检查等横切能力集中在可复用构建块中；业务逻辑保留在对应服务的 Application 和 Domain 层中。
+数据访问、缓存、消息、认证和日志等通用能力可以放在共享组件中；具体业务规则仍由拥有该业务的服务或模块负责。
 
-**运维能力是一等架构关注点**
+**把运行和维护需求纳入设计**
 
-配置、注册发现、链路追踪、日志、网关路由、健康检查和部署资产都被视为架构的一部分，而不是事后补上的运维脚本。
+配置、服务发现、日志、链路追踪、健康检查和部署，都是系统运行的一部分。仓库提供了相关组件和示例。
 
-**优先集成成熟组件，而不是重复造轮子**
+**优先集成成熟的 .NET 生态组件**
 
-ADNC 将 Ocelot、Consul、Refit、gRPC、EF Core、Dapper、CAP、RabbitMQ、Redis、Polly、NLog、SkyAPM 和 HealthChecks 等 .NET 生态组件组织在一致的工程约定之下。
+ADNC 集成了 Ocelot、Consul、Refit、gRPC、EF Core、Dapper、CAP、RabbitMQ、Redis、Polly 和 NLog 等组件，重点是通过统一的约定将它们组织起来，而不是重复实现已有能力。
 
 ## 快速开始
 
@@ -111,18 +103,18 @@ adnc
 ├── README_ZH.md
 └── LICENSE
 ```
-### 重要文件
+### 主要解决方案与配置文件
 | 路径                                 | 描述                               |
 | -------------------------------------| ---------------------------------- |
-| `src/Adnc.sln`                      | 该解决方案包含`adnc`所有工程       |
-| `src/Infrastructures/Adnc.Infra.sln`| 该解决方案仅包含基础架构层相关工程 |
-| `src/ServiceShared/Adnc.Shared.sln` | 该解决方案仅包含服务通用层相关工程 |
+| `src/Adnc.sln`                      | 包含 ADNC 框架相关项目的主解决方案 |
+| `src/Infrastructures/Adnc.Infra.sln`| 仅包含基础设施项目的解决方案 |
+| `src/ServiceShared/Adnc.Shared.sln` | 仅包含服务通用组件的解决方案 |
 | `src/Adnc.Microservices.sln`            | 微服务 Demo 解决方案               |
 | `src/Adnc.Modulith.sln`             | Modulith Demo 解决方案             |
 | `src/Gateways/Ocelot/Adnc.Ocelot.sln` | 该解决方案仅包含 Ocelot 网关工程 |
-| `src/.editorconfig`            | 用于统一代码风格的跨编辑器配置文件，确保团队中无论谁用 VS、VS Code 还是 JetBrains Rider，写出的代码格式都是一致的     |
-| `src/Directory.Build.props`             | 用于管理通用构建属性（如目标框架、语言版本、输出路径等）  |
-| `src/Directory.Packages.props`          | 用于中央包管理 (CPM)，统一管理整个解决方案中 NuGet 包的版本号  |
+| `src/.editorconfig`            | 跨编辑器代码风格配置，供 Visual Studio、VS Code 和 JetBrains Rider 等工具使用 |
+| `src/Directory.Build.props`             | 集中管理目标框架、语言版本、输出路径等通用构建属性 |
+| `src/Directory.Packages.props`          | 使用 Central Package Management（CPM）统一管理 NuGet 包版本 |
 
 ### 总体架构图
 
@@ -252,7 +244,7 @@ flowchart TB
 
 [NuGet Gallery | Packages matching adnc.shared](https://www.nuget.org/packages?q=adnc.shared)
 
-> 注：本图仅展示 `Adnc.Shared.*` 项目之间的直接 `ProjectReference` 关系；对 `Adnc.Infra.*`、第三方 NuGet 包及其他项目的依赖未绘出。
+> 注：本图只展示 `Adnc.Shared.*` 项目之间的直接 `ProjectReference` 关系，不包含它们对 `Adnc.Infra.*`、第三方 NuGet 包或其他项目的依赖。
 
 ```mermaid
 %%{init: {
@@ -352,33 +344,33 @@ flowchart TB
 
 ## Demo 服务概览
 
-ADNC 提供两个架构不同、用途互补的 Demo：
+仓库提供两个用途不同的 Demo，分别展示微服务和模块化单体的实现方式：
 
 | Demo | 展示内容 | 指南 |
 | ---- | -------- | ---- |
 | 微服务 Demo | Admin、Maint、Cust、Ord、Whse 五个服务，展示多种项目组织方式、网关与跨服务协作 | [中文指南](https://docs.aspdotnetcore.net/demos/microservices-zh) · [English](https://docs.aspdotnetcore.net/demos/microservices-en) |
 | Modulith Demo | Customer、Catalog、Ordering 三个模块在同一 Host 和进程内协作，包含 CAP Saga 成功与补偿流程 | [中文指南](https://docs.aspdotnetcore.net/demos/modulith-zh) · [English](https://docs.aspdotnetcore.net/demos/modulith-en) |
 
-各服务职责、项目结构、配置和运行步骤见对应的 Demo 指南。
+各服务的职责、项目结构、配置方式和运行步骤，请参阅对应的 Demo 指南。
 
 ## 文档链接
 
-全部框架文档见 [Docsify 文档站](https://docs.aspdotnetcore.net/README_ZH)，也可切换到[英文文档](https://docs.aspdotnetcore.net/)。Demo 指南见上表。
+框架文档可在 [Docsify 文档站](https://docs.aspdotnetcore.net/README_ZH)阅读，也可以切换到[英文文档](https://docs.aspdotnetcore.net/)。两个 Demo 的使用指南见上表。
 
 ## 截图 / JMeter / 官网
 
 ### JMeter测试
 
-> JMeter 相关测试场景覆盖了网关、服务发现、配置中心、服务间同步调用、数据库 CRUD、本地事务、分布式事务、缓存、布隆过滤器、SkyAPM 链路、NLog 日志记录、操作日志记录。
+> JMeter 测试记录涉及网关、服务发现、配置中心、服务间同步调用、数据库 CRUD、本地事务、分布式事务、缓存、布隆过滤器、SkyAPM 链路追踪、NLog 日志和操作日志等场景。
 
-- ECS服务器配置：4核8G，带宽8M。服务器上装了很多东西，剩余大约50%的CPU资源，50%的内存资源。
-- 因为服务器带宽限制，吞吐率约1000/s左右。
+- ECS 配置：4 核 CPU、8 GB 内存、8 Mbps 带宽。测试时服务器还运行着其他服务，CPU 和内存资源各约有 50% 可用。
+- 受服务器带宽限制，测试吞吐量约为 1000 次请求/秒。
 - 模拟并发线程数：1200
-- 读写比率7:3
+- 读写比例：7:3
 
-### 微服务前端
+### 微服务管理前端
 
-基于 Vue 3、Vite、TypeScript 和 Element Plus 的开箱即用后台管理前端模板。
+这是一个基于 Vue 3、Vite、TypeScript 和 Element Plus 的后台管理前端模板，可配合微服务 Demo 使用。
 
 - [adnc-vue3: ADNC's Vue3 front-end](https://github.com/alphayu/adnc-vue-elementplus)
 
@@ -408,8 +400,8 @@ ADNC 提供两个架构不同、用途互补的 Demo：
 
 - QQ群号：780634162
 
-- 都看到这里了，那就点个`star`吧！
+- 如果这个项目对你有帮助，欢迎点个 `star`。
 
 ## License
 
-本项目基于 **MIT License** 开源，详见 [LICENSE](./LICENSE)。
+ADNC 使用 **MIT License** 开源，许可条款见 [LICENSE](./LICENSE)。

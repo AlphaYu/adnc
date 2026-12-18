@@ -1,4 +1,4 @@
-# <div align="center"><img src="./docs/assets/images/adnc-github.png" alt="ADNC A pragmatic .NET 10 framework for modular monoliths to evolve seamlessly into distributed microservices." style="zoom:50%;" /></div>
+# <div align="center"><img src="./docs/assets/images/adnc-github.png" alt="ADNC A .NET 10 framework with reusable infrastructure and examples for modular monoliths and microservices." style="zoom:50%;" /></div>
 
 <div align="center">
   <a href="./LICENSE"><img alt="GitHub license" src="https://img.shields.io/github/license/AlphaYu/Adnc"/></a>
@@ -22,55 +22,52 @@
 
 ## What Is ADNC?
 
-`ADNC` is an open-source `.NET 10` framework for building modular business systems that can evolve from modular monoliths into distributed microservices. It brings together the infrastructure, conventions, and sample services that teams typically need when building production-grade systems: gateway routing, service discovery, centralized configuration, authentication, inter-service communication, event-driven integration, persistence, caching, observability, resilience, and deployment support.
+ADNC is an open-source framework for building business applications with .NET 10. It provides reusable infrastructure and shared service components for common needs such as authentication, service discovery, configuration, database access, caching, messaging, and observability.
 
-The repository is both a framework and a working reference implementation. It includes reusable `Adnc.Infra.*` packages, shared service-layer packages, an Ocelot gateway, microservices and Modulith demos, database scripts, Docker Compose infrastructure assets, and English/Chinese documentation.
+The repository includes two runnable demos: a microservices system and a modular monolith (Modulith). It also contains the Ocelot gateway, database scripts, Docker Compose files, and documentation in English and Chinese.
 
-ADNC is intentionally not a one-size-fits-all template. It demonstrates how different service shapes can coexist in the same system: classic layered services, compact single-project services, and DDD-style services with explicit domain layers.
+The demos use different project structures. Some services follow a traditional layered structure, some are kept in a single project, and others have separate domain layers. They are examples of different ways to organize services, not a requirement that every application follow the same layout.
 
-## Why ADNC
+## Why ADNC?
 
-**Distributed systems fail most often at the boundaries.** 
-Service ownership, data consistency, configuration drift, and integration contracts are where real complexity lies. ADNC focuses on solving these **boundary challenges** rather than just scaffolding simple controllers and repositories.
+Building distributed business systems involves more than creating APIs and accessing databases. Teams also need to deal with service boundaries, data consistency, configuration, communication between services, and operational concerns.
 
-ADNC is built on three core pillars:
+ADNC brings common infrastructure for these tasks into reusable packages. The demos show how the packages fit together in both a modular monolith and a microservices system.
 
-*   **Modular Monolith First** – Design with strict boundaries from day one. *Stop the "Big Ball of Mud" before it starts.*
-*   **Strategic Evolution** – Extract services only when scale justifies complexity. *Distributed systems are a cost, not a feature.*
-*   **Enterprise Infrastructure** – Production-ready building blocks for .NET 10. *Focus on business behavior, not plumbing.*
+ADNC may be useful if you:
 
-#### Use ADNC when you need:
-- **A Strategic Baseline:** A pragmatic .NET 10 framework that balances simplicity and scalability.
-- **Seamless Evolution:** A path to evolve modular monoliths into distributed microservices without massive rewrites.
-- **Architectural Discipline:** Consistent infrastructure abstractions (Caching, Messaging, Auth) across services.
-- **Production Realism:** A demo including Gateway, Identity, CAP (Event Bus), SkyWalking (Tracing), and more.
+- Want a starting point with common .NET infrastructure already integrated.
+- Need examples of both modular monolith and microservices architectures.
+- Prefer to keep business logic in application-specific projects while reusing infrastructure.
+- Want to study practical integrations with tools such as Consul, CAP, RabbitMQ, Redis, EF Core, Dapper, and Ocelot.
 
-#### ADNC is not:
-- A black-box platform that hides .NET application architecture.
-- A code generator that produces architecture without intent.
-- A microservice-only template that forces every bounded context to be deployed independently from day one.
-- A benchmark claim. Performance notes are scenario references, not guarantees.
+ADNC is not intended to hide the underlying .NET architecture or generate an application without design decisions. It does not require every business module to become an independently deployed service.
 
 ## Design Principles
 
-**Modular first, distributed when necessary**
-Service boundaries should be explicit before deployment boundaries become expensive. ADNC helps teams establish clear modular boundaries first and introduce distributed deployment only when it is actually needed.
+**Start with clear module boundaries**
 
-**Different domains deserve different shapes**
-A simple CRUD service shouldn't be forced into the same complexity as a domain-heavy service. ADNC promotes informed trade-offs across different project styles.
+Keep related business capabilities together and make their dependencies explicit. A modular monolith can be a good starting point; services can be separated later when there is a concrete reason to do so.
 
-**Shared Infrastructure, Owned Business Logic**
-Cross-cutting concerns (Caching, Repositories, Events, Logging) are centralized in reusable building blocks. Business logic remains pure and isolated within service-specific Application and Domain layers.
+**Use the structure that fits the service**
 
-**Operational concerns are first-class citizens**
-Configuration, Tracing, Gateway routing, and HealthChecks are treated as core architectural requirements, not operational afterthoughts.
+A small CRUD-oriented service may not need the same project structure as a domain-heavy service. The demos intentionally show more than one approach.
 
-**Prefer replaceable integrations over reinvention**
-ADNC orchestrates the best of the .NET ecosystem—**Consul, Cap, EF Core, Dapper, Redis, SkyAPM**—behind consistent conventions rather than reinventing the wheel.
+**Reuse infrastructure, keep business logic close to its domain**
+
+Common concerns such as persistence, caching, messaging, authentication, and logging belong in reusable components. Business rules should remain with the service or module that owns them.
+
+**Include operational needs in the design**
+
+Configuration, service discovery, logging, tracing, health checks, and deployment are part of running a system. The repository includes examples and supporting components for these areas.
+
+**Build on the .NET ecosystem**
+
+ADNC integrates existing libraries, including Ocelot, Consul, Refit, gRPC, EF Core, Dapper, CAP, RabbitMQ, Redis, Polly, and NLog. It focuses on bringing them together with consistent conventions rather than replacing them.
 
 ## Architecture at a Glance
 
-ADNC combines an Ocelot gateway, reusable infrastructure packages, shared service-layer libraries, and demo services with different project structures.
+The repository brings together the Ocelot gateway, reusable infrastructure packages, shared service-layer libraries, and demo applications. The diagrams below show project dependencies within the infrastructure and shared-service solutions.
 
 ### Infrastructure Package Dependencies
 
@@ -386,7 +383,7 @@ An out-of-the-box admin front-end template built with Vue 3, Vite, TypeScript, a
 
 ## Performance Notes
 
-The project includes JMeter-oriented notes from a demo environment covering gateway routing, service discovery, configuration center access, synchronous service calls, CRUD operations, local transactions, distributed transactions, caching, Bloom filters, tracing, logging, and operation logs.
+The repository includes JMeter test notes from a demo environment. The scenarios cover gateway routing, service discovery, configuration-center access, synchronous service calls, CRUD operations, local and distributed transactions, caching, Bloom filters, tracing, logging, and operation logs.
 
 Reference environment:
 
@@ -400,7 +397,7 @@ These numbers are environment-specific and should be treated as scenario notes, 
 
 ## Contributing
 
-Issues, discussions, and pull requests are welcome. For larger changes, start by opening an issue that explains the problem, proposed direction, and expected impact on existing packages, demo services, or documentation.
+Issues, discussions, and pull requests are welcome. For a larger change, please open an issue first. Describe the problem, the change you have in mind, and any expected impact on existing packages, demo services, or documentation.
 
 When contributing code, try to preserve the project intent:
 
@@ -411,7 +408,7 @@ When contributing code, try to preserve the project intent:
 
 ## Community
 
-If ADNC helps you evaluate, teach, or build .NET distributed systems, consider giving the repository a star.
+If you find ADNC useful, a GitHub star is appreciated.
 
 ## License
 
