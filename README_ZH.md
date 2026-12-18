@@ -34,7 +34,7 @@ ADNC 是一个基于 .NET 10 的开源框架，用于构建业务应用。它提
 
 构建分布式业务系统，不只是编写 API 和访问数据库。服务边界、数据一致性、配置管理、服务间通信，以及系统运行和维护，都会带来实际的工程工作。
 
-ADNC 将其中一些常见能力整理为可复用组件，并通过微服务和 Modulith 两个 Demo 展示这些组件如何配合使用。
+ADNC 将其中一些常见能力整理为可复用组件，并通过`微服务`和`模块化单体`两个 Demo 展示这些组件如何配合使用。
 
 如果你希望：
 
@@ -74,7 +74,7 @@ ADNC 集成了 Ocelot、Consul、Refit、gRPC、EF Core、Dapper、CAP、RabbitM
 先选择要运行的示例，再按对应指南准备环境：
 
 1. [微服务指南](https://docs.aspdotnetcore.net/demos/microservices-zh)
-2. [Modulith指南](https://docs.aspdotnetcore.net/demos/modulith-zh)
+2. [模块化单体指南](https://docs.aspdotnetcore.net/demos/modulith-zh)
 3. 打开对应解决方案：`src/Adnc.Microservices.sln` 或 `src/Adnc.Modulith.sln`
 
 安装 `src/Directory.Build.props` 指定目标框架所需的 .NET SDK。微服务 Demo 的 Docker 部署方式见[快速 Docker 部署指南](https://docs.aspdotnetcore.net/wiki/zh-cn/03-quickly-docker-deploy-zh)。
@@ -110,7 +110,7 @@ adnc
 | `src/Infrastructures/Adnc.Infra.sln`| 仅包含基础设施项目的解决方案 |
 | `src/ServiceShared/Adnc.Shared.sln` | 仅包含服务通用组件的解决方案 |
 | `src/Adnc.Microservices.sln`            | 微服务 Demo 解决方案               |
-| `src/Adnc.Modulith.sln`             | Modulith Demo 解决方案             |
+| `src/Adnc.Modulith.sln`             | 模块化单体 Demo 解决方案    |
 | `src/Gateways/Ocelot/Adnc.Ocelot.sln` | 该解决方案仅包含 Ocelot 网关工程 |
 | `src/.editorconfig`            | 跨编辑器代码风格配置，供 Visual Studio、VS Code 和 JetBrains Rider 等工具使用 |
 | `src/Directory.Build.props`             | 集中管理目标框架、语言版本、输出路径等通用构建属性 |
@@ -349,7 +349,7 @@ flowchart TB
 | Demo | 展示内容 | 指南 |
 | ---- | -------- | ---- |
 | 微服务 Demo | Admin、Maint、Cust、Ord、Whse 五个服务，展示多种项目组织方式、网关与跨服务协作 | [中文指南](https://docs.aspdotnetcore.net/demos/microservices-zh) · [English](https://docs.aspdotnetcore.net/demos/microservices-en) |
-| Modulith Demo | Customer、Catalog、Ordering 三个模块在同一 Host 和进程内协作，包含 CAP Saga 成功与补偿流程 | [中文指南](https://docs.aspdotnetcore.net/demos/modulith-zh) · [English](https://docs.aspdotnetcore.net/demos/modulith-en) |
+| 模块化单体Demo | Customer、Catalog、Ordering 三个模块在同一 Host 和进程内协作，包含 CAP Saga 成功与补偿流程 | [中文指南](https://docs.aspdotnetcore.net/demos/modulith-zh) · [English](https://docs.aspdotnetcore.net/demos/modulith-en) |
 
 各服务的职责、项目结构、配置方式和运行步骤，请参阅对应的 Demo 指南。
 
@@ -368,7 +368,7 @@ flowchart TB
 - 模拟并发线程数：1200
 - 读写比例：7:3
 
-### 微服务管理前端
+### 微服务前端
 
 这是一个基于 Vue 3、Vite、TypeScript 和 Element Plus 的后台管理前端模板，可配合微服务 Demo 使用。
 
