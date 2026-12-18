@@ -1,4 +1,4 @@
-# <div align="center"><img src="./docs/assets/images/adnc-github.png" alt="ADNC-支持模块化单体平滑演进为分布式微服务的 .NET 10 开源框架" style="zoom:50%;" /></div>
+# <div align="center"><img src="./docs/assets/images/adnc-github.png" alt="ADNC：面向模块化单体和微服务的 .NET 10 开源框架" style="zoom:50%;" /></div>
 <div align='center'>
 <a href="./LICENSE">
 <img alt="GitHub license" src="https://img.shields.io/github/license/AlphaYu/Adnc"/>
@@ -12,7 +12,7 @@
 <img alt="Visitors" src="https://komarev.com/ghpvc/?username=alphayu&color=red&label=Visitors"/>
 </div>
 <p align="center">
-  一套可落地的 .NET 10 框架，支持模块化单体平滑演进为分布式微服务。
+  面向业务应用的 .NET 10 开源框架，提供可复用的基础设施组件，以及模块化单体和微服务示例。
 </p>
 <p align="center">
   <a href="./README.md">English</a> · 简体中文
@@ -103,18 +103,18 @@ adnc
 ├── README_ZH.md
 └── LICENSE
 ```
-### 重要文件
+### 主要解决方案与配置文件
 | 路径                                 | 描述                               |
 | -------------------------------------| ---------------------------------- |
-| `src/Adnc.sln`                      | 该解决方案包含`adnc`所有工程       |
-| `src/Infrastructures/Adnc.Infra.sln`| 该解决方案仅包含基础架构层相关工程 |
-| `src/ServiceShared/Adnc.Shared.sln` | 该解决方案仅包含服务通用层相关工程 |
+| `src/Adnc.sln`                      | 包含 ADNC 框架相关项目的主解决方案 |
+| `src/Infrastructures/Adnc.Infra.sln`| 仅包含基础设施项目的解决方案 |
+| `src/ServiceShared/Adnc.Shared.sln` | 仅包含服务通用组件的解决方案 |
 | `src/Adnc.Microservices.sln`            | 微服务 Demo 解决方案               |
 | `src/Adnc.Modulith.sln`             | Modulith Demo 解决方案             |
 | `src/Gateways/Ocelot/Adnc.Ocelot.sln` | 该解决方案仅包含 Ocelot 网关工程 |
-| `src/.editorconfig`            | 用于统一代码风格的跨编辑器配置文件，确保团队中无论谁用 VS、VS Code 还是 JetBrains Rider，写出的代码格式都是一致的     |
-| `src/Directory.Build.props`             | 用于管理通用构建属性（如目标框架、语言版本、输出路径等）  |
-| `src/Directory.Packages.props`          | 用于中央包管理 (CPM)，统一管理整个解决方案中 NuGet 包的版本号  |
+| `src/.editorconfig`            | 跨编辑器代码风格配置，供 Visual Studio、VS Code 和 JetBrains Rider 等工具使用 |
+| `src/Directory.Build.props`             | 集中管理目标框架、语言版本、输出路径等通用构建属性 |
+| `src/Directory.Packages.props`          | 使用 Central Package Management（CPM）统一管理 NuGet 包版本 |
 
 ### 总体架构图
 
@@ -244,7 +244,7 @@ flowchart TB
 
 [NuGet Gallery | Packages matching adnc.shared](https://www.nuget.org/packages?q=adnc.shared)
 
-> 注：本图仅展示 `Adnc.Shared.*` 项目之间的直接 `ProjectReference` 关系；对 `Adnc.Infra.*`、第三方 NuGet 包及其他项目的依赖未绘出。
+> 注：本图只展示 `Adnc.Shared.*` 项目之间的直接 `ProjectReference` 关系，不包含它们对 `Adnc.Infra.*`、第三方 NuGet 包或其他项目的依赖。
 
 ```mermaid
 %%{init: {
@@ -344,33 +344,33 @@ flowchart TB
 
 ## Demo 服务概览
 
-ADNC 提供两个架构不同、用途互补的 Demo：
+仓库提供两个用途不同的 Demo，分别展示微服务和模块化单体的实现方式：
 
 | Demo | 展示内容 | 指南 |
 | ---- | -------- | ---- |
 | 微服务 Demo | Admin、Maint、Cust、Ord、Whse 五个服务，展示多种项目组织方式、网关与跨服务协作 | [中文指南](https://docs.aspdotnetcore.net/demos/microservices-zh) · [English](https://docs.aspdotnetcore.net/demos/microservices-en) |
 | Modulith Demo | Customer、Catalog、Ordering 三个模块在同一 Host 和进程内协作，包含 CAP Saga 成功与补偿流程 | [中文指南](https://docs.aspdotnetcore.net/demos/modulith-zh) · [English](https://docs.aspdotnetcore.net/demos/modulith-en) |
 
-各服务职责、项目结构、配置和运行步骤见对应的 Demo 指南。
+各服务的职责、项目结构、配置方式和运行步骤，请参阅对应的 Demo 指南。
 
 ## 文档链接
 
-全部框架文档见 [Docsify 文档站](https://docs.aspdotnetcore.net/README_ZH)，也可切换到[英文文档](https://docs.aspdotnetcore.net/)。Demo 指南见上表。
+框架文档可在 [Docsify 文档站](https://docs.aspdotnetcore.net/README_ZH)阅读，也可以切换到[英文文档](https://docs.aspdotnetcore.net/)。两个 Demo 的使用指南见上表。
 
 ## 截图 / JMeter / 官网
 
 ### JMeter测试
 
-> JMeter 相关测试场景覆盖了网关、服务发现、配置中心、服务间同步调用、数据库 CRUD、本地事务、分布式事务、缓存、布隆过滤器、SkyAPM 链路、NLog 日志记录、操作日志记录。
+> JMeter 测试记录涉及网关、服务发现、配置中心、服务间同步调用、数据库 CRUD、本地事务、分布式事务、缓存、布隆过滤器、SkyAPM 链路追踪、NLog 日志和操作日志等场景。
 
-- ECS服务器配置：4核8G，带宽8M。服务器上装了很多东西，剩余大约50%的CPU资源，50%的内存资源。
-- 因为服务器带宽限制，吞吐率约1000/s左右。
+- ECS 配置：4 核 CPU、8 GB 内存、8 Mbps 带宽。测试时服务器还运行着其他服务，CPU 和内存资源各约有 50% 可用。
+- 受服务器带宽限制，测试吞吐量约为 1000 次请求/秒。
 - 模拟并发线程数：1200
-- 读写比率7:3
+- 读写比例：7:3
 
-### 微服务前端
+### 微服务管理前端
 
-基于 Vue 3、Vite、TypeScript 和 Element Plus 的开箱即用后台管理前端模板。
+这是一个基于 Vue 3、Vite、TypeScript 和 Element Plus 的后台管理前端模板，可配合微服务 Demo 使用。
 
 - [adnc-vue3: ADNC's Vue3 front-end](https://github.com/alphayu/adnc-vue-elementplus)
 
@@ -400,8 +400,8 @@ ADNC 提供两个架构不同、用途互补的 Demo：
 
 - QQ群号：780634162
 
-- 都看到这里了，那就点个`star`吧！
+- 如果这个项目对你有帮助，欢迎点个 `star`。
 
 ## License
 
-本项目基于 **MIT License** 开源，详见 [LICENSE](./LICENSE)。
+ADNC 使用 **MIT License** 开源，许可条款见 [LICENSE](./LICENSE)。
