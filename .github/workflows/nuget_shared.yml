@@ -28,6 +28,7 @@ jobs:
       name: Release to Nuget
       needs: build_artifact
       runs-on: ubuntu-latest
+      environment: production
       permissions:
         id-token: write
   
