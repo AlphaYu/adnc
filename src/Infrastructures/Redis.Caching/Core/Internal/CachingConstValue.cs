@@ -9,8 +9,6 @@ public static class CachingConstValue
 
     public static class Serializer
     {
-        public static readonly string DefaultBinarySerializerName = "binary";
-
         public static readonly string DefaultProtobufSerializerName = "proto";
 
         public static readonly string DefaultJsonSerializerName = "json";

@@ -36,6 +36,4 @@ public sealed class ProblemDetails
 
     [JsonPropertyName("type")]
     public string Type { get; set; } = string.Empty;
-
-    public override string ToString() => JsonSerializer.Serialize(this, SystemTextJson.GetAdncDefaultOptions());
 }

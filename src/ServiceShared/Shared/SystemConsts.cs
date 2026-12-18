@@ -3,6 +3,7 @@ namespace Adnc.Shared;
 public static class GeneralConsts
 {
     public const string LinkChar = ":";
+    public const string CorrelationIdHeaderName = "X-Correlation-Id";
 
     public const int OneYear = 365 * 24 * 60 * 60;
     public const int OneMonth = 30 * 24 * 60 * 60;
@@ -24,8 +25,6 @@ public static class NodeConsts
     public const string ConnectionString = "ConnectionString";
     public const string Mysql = "Mysql";
     public const string Mysql_ConnectionString = "Mysql:ConnectionString";
-    public const string Mysql_ServerVersion = "Mysql:ServerVersion";
-    public const string Mysql_ServerType = "Mysql:ServerType";
     public const string SqlServer = "SqlServer";
     public const string SqlServer_ConnectionString = "SqlServer:ConnectionString";
     public const string SysLogDb = "SysLogDb";

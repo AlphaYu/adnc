@@ -2,14 +2,14 @@
 
 [GitHub 仓库地址](https://github.com/alphayu/adnc)
 
-在 ADNC 中，服务间“同步调用”（A 服务去调用 B 服务的接口）通常使用 HTTP（基于 Refit）或 gRPC。本文以 `src/Demo/Cust/Api/Controllers/RestClientDemoController.cs` 为例，说明 Cust 服务如何通过 HTTP 调用 Admin 服务的接口，涵盖：接口定义、客户端注册、地址配置、鉴权方式与容错策略。
+在 ADNC 中，服务间“同步调用”（A 服务去调用 B 服务的接口）通常使用 HTTP（基于 Refit）或 gRPC。本文以 `src/Demos/Microservices/Cust/Api/Controllers/RestClientDemoController.cs` 为例，说明 Cust 服务如何通过 HTTP 调用 Admin 服务的接口，涵盖：接口定义、客户端注册、地址配置、鉴权方式与容错策略。
 
 ---
 
 ## 0. 快速上手（3 步）
 
-1. 定义 Refit 接口（放在共享项目里）：例如 `src/Demo/Shared/Remote.Http/Services/IAdminRestClient.cs`。
-2. 在调用方服务注册客户端：例如 `src/Demo/Cust/Api/DependencyRegistrar.cs` 中调用 `AddRestClient<IAdminRestClient>(...)`。
+1. 定义 Refit 接口（放在共享项目里）：例如 `src/Demos/Microservices/Shared/Remote.Http/Services/IAdminRestClient.cs`。
+2. 在调用方服务注册客户端：例如 `src/Demos/Microservices/Cust/Api/DependencyRegistrar.cs` 中调用 `AddRestClient<IAdminRestClient>(...)`。
 3. 在业务代码里注入并调用：例如 Controller/Service 通过构造函数注入 `IAdminRestClient`，然后调用接口方法。
 
 ## 1. 设计建议（写给使用者）
@@ -23,7 +23,7 @@
 以 Demo 为例，HTTP 调用相关代码通常分布在以下位置：
 
 ```
-src/Demo/Shared/Remote.Http/
+src/Demos/Microservices/Shared/Remote.Http/
 ├── Messages/                  # 请求/响应 DTO（跨服务共享）
 └── Services/                  # Refit 客户端接口（跨服务共享）
 ```
@@ -38,7 +38,7 @@ src/Demo/Shared/Remote.Http/
 
 ### 3.2 示例：`IAdminRestClient`
 
-以 `src/Demo/Shared/Remote.Http/Services/IAdminRestClient.cs` 为例：
+以 `src/Demos/Microservices/Shared/Remote.Http/Services/IAdminRestClient.cs` 为例：
 
 - 用 Refit 特性描述“请求长什么样”：例如 `[Get("/api/admin/dicts/options")]`。
 - 用 `[Headers("Authorization: Basic")]` 指定鉴权方式：这里只需要写 Scheme（`Basic`/`Bearer`），Token 由框架自动补齐。
@@ -66,7 +66,7 @@ src/Demo/Shared/Remote.Http/
 
 ### 4.3 Basic 配置
 
-Basic 认证所需配置位于 `appsettings.shared.{Environment}.json`（示例路径见 `docs/wiki/zh-cn/quickstart-zh.md`），典型配置如下：
+Basic 认证所需配置位于 `appsettings.shared.{Environment}.json`（示例路径见 `docs/wiki/zh-cn/02-quickstart-zh.md`），典型配置如下：
 
 ```json
 "Basic": {
@@ -77,12 +77,12 @@ Basic 认证所需配置位于 `appsettings.shared.{Environment}.json`（示例�
 
 ## 5. 注册 HTTP 客户端（AddRestClient）
 
-在应用层依赖注册中，通过 `AddRestClient<T>` 注册 Refit 客户端。以 `src/Demo/Cust/Api/DependencyRegistrar.cs` 为例：
+在应用层依赖注册中，通过 `AddRestClient<T>` 注册 Refit 客户端。以 `src/Demos/Microservices/Cust/Api/DependencyRegistrar.cs` 为例：
 
 - 先生成默认 Polly 策略：`GenerateDefaultRefitPolicies()`（`src/ServiceShared/Application/Extensions/DependencyRegistrarExtension.cs`）。
 - 再注册客户端：`AddRestClient<IAdminRestClient>(ServiceAddressConsts.AdminDemoService, restPolicies)`。
 
-其中 `ServiceAddressConsts`（`src/Demo/Shared/Remote.Http/ServiceAddressConsts.cs`）定义了服务名常量，用于与配置中的 `RpcInfo:Address` 节点匹配。
+其中 `ServiceAddressConsts`（`src/Demos/Microservices/Shared/Remote.Http/ServiceAddressConsts.cs`）定义了服务名常量，用于与配置中的 `RpcInfo:Address` 节点匹配。
 
 ## 6. 服务发现与地址配置（RegisterType + RpcInfo）
 
@@ -116,7 +116,7 @@ Basic 认证所需配置位于 `appsettings.shared.{Environment}.json`（示例�
 
 ## 7. 调用示例（Controller / AppService）
 
-以 `src/Demo/Cust/Api/Controllers/RestClientDemoController.cs` 为例，Controller 通过构造函数注入 `IAdminRestClient` 并发起调用：
+以 `src/Demos/Microservices/Cust/Api/Controllers/RestClientDemoController.cs` 为例，Controller 通过构造函数注入 `IAdminRestClient` 并发起调用：
 
 - `GetDictOptionsAsync`：调用管理服务获取字典选项列表。
 - `GetSysConfigListAsync`：调用管理服务获取系统配置列表。

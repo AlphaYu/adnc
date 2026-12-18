@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Adnc.Shared.WebApi.Extensions;
 using ProblemDetails = Microsoft.AspNetCore.Mvc.ProblemDetails;
 
 namespace Adnc.Shared.WebApi.Middleware;
@@ -52,14 +53,14 @@ public class CustomExceptionHandlerMiddleware(RequestDelegate next, IWebHostEnvi
 
     private async Task HandleExceptionAsync(HttpContext context, Exception exception)
     {
-        var requestId = System.Diagnostics.Activity.Current?.Id ?? context.TraceIdentifier;
-        var eventId = new EventId(exception.HResult, requestId);
+        var correlationId = context.GetCorrelationId();
+        var eventId = new EventId(exception.HResult);
         logger.LogError(eventId, exception, "CustomExceptionHandlerMiddleware.HandleExceptionAsync");
 
         var status = 500;
         var type = string.Concat("https://httpstatuses.com/", status);
         var title = env.IsDevelopment() ? exception.Message : "System exception";
-        var detial = env.IsDevelopment() ? exception.GetDetail() : $"System exception, please contact the administrator ({eventId})";
+        var detial = env.IsDevelopment() ? exception.GetDetail() : $"System exception, please contact the administrator (Request ID: {correlationId})";
 
         context.Response.StatusCode = status;
         context.Response.ContentType = "application/problem+json";

@@ -14,7 +14,9 @@ public static class TypeExtension
             return default;
         }
 
-        return (T)obj;
+        return obj is T result
+            ? result
+            : throw new InvalidCastException($"Cannot cast instance of '{obj.GetType()}' to '{typeof(T)}'.");
     }
 
     public static T? CreateInstance<T>(this Type type, params object[] args)
@@ -25,7 +27,9 @@ public static class TypeExtension
             return default;
         }
 
-        return (T)obj;
+        return obj is T result
+            ? result
+            : throw new InvalidCastException($"Cannot cast instance of '{obj.GetType()}' to '{typeof(T)}'.");
     }
 
     public static bool IsNullableType(this Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Nullable<>);
@@ -54,7 +58,7 @@ public static class TypeExtension
 
             var instance = Expression.Parameter(typeof(T), "i");
             var property = Expression.Property(instance, prop);
-            var convert = Expression.TypeAs(property, typeof(object));
+            var convert = Expression.Convert(property, typeof(object));
             return (Func<T, object>)Expression.Lambda(convert, instance).Compile();
         });
     }
@@ -128,7 +132,7 @@ public static class TypeExtension
                 return (x, y) => { };
             }
 
-            var method = prop.GetGetMethod();
+            var method = prop.GetSetMethod();
             if (method is null)
             {
                 return (x, y) => { };

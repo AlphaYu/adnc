@@ -13,7 +13,7 @@ public sealed class ConsulGrpcResolver(Uri uri, ConsulClient client, ILoggerFact
     {
         var address = uri.Host.Replace("consul://", string.Empty);
         var _consulServiceProvider = new DiscoverProviderBuilder(client).WithServiceName(address).WithCacheSeconds(5).Build();
-        var results = await _consulServiceProvider.GetAllHealthServicesAsync();
+        var results = await _consulServiceProvider.GetAllHealthServicesAsync(cancellationToken);
         var balancerAddresses = new List<BalancerAddress>();
         results.ForEach(result =>
         {

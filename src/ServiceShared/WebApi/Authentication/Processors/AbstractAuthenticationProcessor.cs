@@ -2,7 +2,7 @@ namespace Adnc.Shared.WebApi.Authentication.Processors;
 
 public abstract class AbstractAuthenticationProcessor
 {
-    public async Task<Claim[]> ValidateAsync(ClaimsPrincipal claimsPrincipal)
+    public async Task<(Claim[] Claims, long[] RoleIds)> ValidateAsync(ClaimsPrincipal claimsPrincipal)
     {
         //var token = new JwtSecurityTokenHandler().ReadJwtToken(securityToken);
         //if (token is null || token.Claims.IsNullOrEmpty())
@@ -13,7 +13,7 @@ public abstract class AbstractAuthenticationProcessor
         var idClaim = claims.FirstOrDefault(x => x.Type == JwtRegisteredClaimNames.NameId);
         if (idClaim is null)
         {
-            return [];
+            return ([], []);
         }
 
         var parseResult = long.TryParse(idClaim.Value, out var userId);
@@ -22,26 +22,26 @@ public abstract class AbstractAuthenticationProcessor
             throw new InvalidCastException(nameof(idClaim.Value));
         }
 
-        var (ValidationVersion, Status) = await GetValidatedInfoAsync(userId);
+        var (ValidationVersion, Status, RoleIds) = await GetValidatedInfoAsync(userId);
 
         if (string.IsNullOrWhiteSpace(ValidationVersion) || Status == false)
         {
-            return [];
+            return ([], []);
         }
 
         var jtiClaim = claims.FirstOrDefault(x => x.Type == JwtRegisteredClaimNames.Jti);
         if (jtiClaim is null)
         {
-            return [];
+            return ([], []);
         }
 
         if (ValidationVersion != jtiClaim.Value)
         {
-            return [];
+            return ([], []);
         }
 
-        return claims.ToArray();
+        return (claims.ToArray(), RoleIds);
     }
 
-    protected abstract Task<(string? ValidationVersion, bool Status)> GetValidatedInfoAsync(long userId);
+    protected abstract Task<(string? ValidationVersion, bool Status, long[] RoleIds)> GetValidatedInfoAsync(long userId);
 }

@@ -20,7 +20,7 @@ Repository/
 ├── Entities/                 # Entities
 │   └── Config/               # EF Core mapping configuration (Fluent API)
 ├── Migrations/               # Migrations, or in a separate Migrations project
-└── EntityInfo.cs             # Entity registration/scanning, if required by the framework
+└── ModelConfigurationContributor.cs # Entity registration/scanning, if required by the framework
 ```
 
 ## 3. Entity Modeling Guidelines
@@ -55,9 +55,9 @@ Repository/
 
 ## 8. Reference Implementation
 
-- Entity, mapping, and migration example: see `docs/wiki/en/feature-dev-guide.md`.
-- EF Core repository and unit of work: see `docs/wiki/en/efcore-pemelo-curd.md` and `docs/wiki/en/efcore-pemolo-unitofwork.md`.
-- Raw SQL capability: see `docs/wiki/en/efcore-pemelo-sql.md`.
+- Entity, mapping, and migration example: see `docs/wiki/en/05-feature-dev-guide.md`.
+- EF Core repository and unit of work: see `docs/wiki/en/10-efcore-pemelo-curd.md` and `docs/wiki/en/13-efcore-pemolo-unitofwork.md`.
+- Raw SQL capability: see `docs/wiki/en/14-efcore-pemelo-sql.md`.
 
 -----
 

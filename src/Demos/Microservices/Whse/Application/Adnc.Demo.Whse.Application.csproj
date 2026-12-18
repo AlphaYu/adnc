@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+	  <Compile Remove="Contracts\Dtos\DtoValidators\**" />
+	  <EmbeddedResource Remove="Contracts\Dtos\DtoValidators\**" />
+	  <None Remove="Contracts\Dtos\DtoValidators\**" />
+	</ItemGroup>
+	<ItemGroup>
+    <ProjectReference Include="..\..\..\..\Infrastructures\Core\Adnc.Infra.Core.csproj" />
+    <ProjectReference Include="..\..\..\..\Infrastructures\Repository\Adnc.Infra.Repository.csproj" />
+    <ProjectReference Include="..\..\..\..\Infrastructures\Repository.EfCore.Mysql\Adnc.Infra.Repository.EfCore.MySql.csproj" />
+    <ProjectReference Include="..\..\..\..\ServiceShared\Application\Adnc.Shared.Application.csproj" />
+    <ProjectReference Include="..\Repository\Adnc.Demo.Whse.Repository.csproj" />
+		<ProjectReference Include="..\..\Shared\Remote.Event\Adnc.Demo.Remote.Event.csproj" />
+		<ProjectReference Include="..\..\Shared\Remote.Http\Adnc.Demo.Remote.Http.csproj" />
+		<ProjectReference Include="..\Domain\Adnc.Demo.Whse.Domain.csproj" />
+	</ItemGroup>
+</Project>

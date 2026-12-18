@@ -122,6 +122,32 @@ public abstract class AbstracCacheProvider : ICacheProvider
         }
     }
 
+    public CacheValue<object?> Get(string cacheKey, Type type)
+    {
+        var operationId = s_diagnosticListener.WriteGetCacheBefore(new BeforeGetRequestEventData(CachingProviderType.ToString(), Name, "Get_Type", [cacheKey]));
+        Exception? e = null;
+        try
+        {
+            return BaseGet(cacheKey, type);
+        }
+        catch (Exception ex)
+        {
+            e = ex;
+            throw;
+        }
+        finally
+        {
+            if (e != null)
+            {
+                s_diagnosticListener.WriteGetCacheError(operationId, e);
+            }
+            else
+            {
+                s_diagnosticListener.WriteGetCacheAfter(operationId);
+            }
+        }
+    }
+
     public async Task<CacheValue<T>> GetAsync<T>(string cacheKey, Func<Task<T>> dataRetriever, TimeSpan expiration)
     {
         var operationId = s_diagnosticListener.WriteGetCacheBefore(new BeforeGetRequestEventData(CachingProviderType.ToString(), Name, nameof(GetAsync), [cacheKey], expiration));
@@ -148,7 +174,7 @@ public abstract class AbstracCacheProvider : ICacheProvider
         }
     }
 
-    public async Task<object> GetAsync(string cacheKey, Type type)
+    public async Task<object?> GetAsync(string cacheKey, Type type)
     {
         var operationId = s_diagnosticListener.WriteGetCacheBefore(new BeforeGetRequestEventData(CachingProviderType.ToString(), Name, "GetAsync_Type", [cacheKey]));
         Exception? e = null;
@@ -358,7 +384,7 @@ public abstract class AbstracCacheProvider : ICacheProvider
 
     public void Set<T>(string cacheKey, T cacheValue, TimeSpan expiration)
     {
-        var operationId = s_diagnosticListener.WriteSetCacheBefore(new BeforeSetRequestEventData(CachingProviderType.ToString(), Name, nameof(Set), new Dictionary<string, object> { { cacheKey, cacheValue } }, expiration));
+        var operationId = s_diagnosticListener.WriteSetCacheBefore(new BeforeSetRequestEventData(CachingProviderType.ToString(), Name, nameof(Set), new Dictionary<string, object?> { { cacheKey, cacheValue } }, expiration));
         Exception? e = null;
         try
         {
@@ -384,7 +410,7 @@ public abstract class AbstracCacheProvider : ICacheProvider
 
     public void SetAll<T>(IDictionary<string, T> value, TimeSpan expiration)
     {
-        var operationId = s_diagnosticListener.WriteSetCacheBefore(new BeforeSetRequestEventData(CachingProviderType.ToString(), Name, nameof(SetAll), value.ToDictionary(k => k.Key, v => (object)v.Value), expiration));
+        var operationId = s_diagnosticListener.WriteSetCacheBefore(new BeforeSetRequestEventData(CachingProviderType.ToString(), Name, nameof(SetAll), value.ToDictionary(k => k.Key, v => (object?)v.Value), expiration));
         Exception? e = null;
         try
         {
@@ -410,7 +436,7 @@ public abstract class AbstracCacheProvider : ICacheProvider
 
     public async Task SetAllAsync<T>(IDictionary<string, T> value, TimeSpan expiration)
     {
-        var operationId = s_diagnosticListener.WriteSetCacheBefore(new BeforeSetRequestEventData(CachingProviderType.ToString(), Name, nameof(SetAllAsync), value.ToDictionary(k => k.Key, v => (object)v.Value), expiration));
+        var operationId = s_diagnosticListener.WriteSetCacheBefore(new BeforeSetRequestEventData(CachingProviderType.ToString(), Name, nameof(SetAllAsync), value.ToDictionary(k => k.Key, v => (object?)v.Value), expiration));
         Exception? e = null;
         try
         {
@@ -436,7 +462,7 @@ public abstract class AbstracCacheProvider : ICacheProvider
 
     public async Task SetAsync<T>(string cacheKey, T cacheValue, TimeSpan expiration)
     {
-        var operationId = s_diagnosticListener.WriteSetCacheBefore(new BeforeSetRequestEventData(CachingProviderType.ToString(), Name, nameof(SetAsync), new Dictionary<string, object> { { cacheKey, cacheValue } }, expiration));
+        var operationId = s_diagnosticListener.WriteSetCacheBefore(new BeforeSetRequestEventData(CachingProviderType.ToString(), Name, nameof(SetAsync), new Dictionary<string, object?> { { cacheKey, cacheValue } }, expiration));
         Exception? e = null;
         try
         {
@@ -462,7 +488,7 @@ public abstract class AbstracCacheProvider : ICacheProvider
 
     public bool TrySet<T>(string cacheKey, T cacheValue, TimeSpan expiration)
     {
-        var operationId = s_diagnosticListener.WriteSetCacheBefore(new BeforeSetRequestEventData(CachingProviderType.ToString(), Name, nameof(TrySet), new Dictionary<string, object> { { cacheKey, cacheValue } }, expiration));
+        var operationId = s_diagnosticListener.WriteSetCacheBefore(new BeforeSetRequestEventData(CachingProviderType.ToString(), Name, nameof(TrySet), new Dictionary<string, object?> { { cacheKey, cacheValue } }, expiration));
         Exception? e = null;
         try
         {
@@ -488,7 +514,7 @@ public abstract class AbstracCacheProvider : ICacheProvider
 
     public async Task<bool> TrySetAsync<T>(string cacheKey, T cacheValue, TimeSpan expiration)
     {
-        var operationId = s_diagnosticListener.WriteSetCacheBefore(new BeforeSetRequestEventData(CachingProviderType.ToString(), Name, nameof(TrySetAsync), new Dictionary<string, object> { { cacheKey, cacheValue } }, expiration));
+        var operationId = s_diagnosticListener.WriteSetCacheBefore(new BeforeSetRequestEventData(CachingProviderType.ToString(), Name, nameof(TrySetAsync), new Dictionary<string, object?> { { cacheKey, cacheValue } }, expiration));
         Exception? e = null;
         try
         {
@@ -512,9 +538,35 @@ public abstract class AbstracCacheProvider : ICacheProvider
         }
     }
 
+    public void KeyExpire(IEnumerable<string> cacheKeys, int seconds)
+    {
+        var operationId = s_diagnosticListener.WriteSetCacheBefore(new BeforeSetRequestEventData(CachingProviderType.ToString(), Name, nameof(KeyExpire), new Dictionary<string, object?> { { "cacheKeys", cacheKeys } }, TimeSpan.FromSeconds(seconds)));
+        Exception? e = null;
+        try
+        {
+            BaseKeyExpire(cacheKeys, seconds);
+        }
+        catch (Exception ex)
+        {
+            e = ex;
+            throw;
+        }
+        finally
+        {
+            if (e != null)
+            {
+                s_diagnosticListener.WriteSetCacheError(operationId, e);
+            }
+            else
+            {
+                s_diagnosticListener.WriteSetCacheAfter(operationId);
+            }
+        }
+    }
+
     public async Task KeyExpireAsync(IEnumerable<string> cacheKeys, int seconds)
     {
-        var operationId = s_diagnosticListener.WriteSetCacheBefore(new BeforeSetRequestEventData(CachingProviderType.ToString(), Name, nameof(TrySetAsync), new Dictionary<string, object> { { "cacheKeys", cacheKeys } }, TimeSpan.FromSeconds(seconds)));
+        var operationId = s_diagnosticListener.WriteSetCacheBefore(new BeforeSetRequestEventData(CachingProviderType.ToString(), Name, nameof(TrySetAsync), new Dictionary<string, object?> { { "cacheKeys", cacheKeys } }, TimeSpan.FromSeconds(seconds)));
         Exception? e = null;
         try
         {
@@ -550,13 +602,15 @@ public abstract class AbstracCacheProvider : ICacheProvider
 
     protected abstract CacheValue<T> BaseGet<T>(string cacheKey);
 
+    protected abstract CacheValue<object?> BaseGet(string cacheKey, Type type);
+
     protected abstract IDictionary<string, CacheValue<T>> BaseGetAll<T>(IEnumerable<string> cacheKeys);
 
     protected abstract Task<IDictionary<string, CacheValue<T>>> BaseGetAllAsync<T>(IEnumerable<string> cacheKeys);
 
     protected abstract Task<CacheValue<T>> BaseGetAsync<T>(string cacheKey, Func<Task<T>> dataRetriever, TimeSpan expiration);
 
-    protected abstract Task<object> BaseGetAsync(string cacheKey, Type type);
+    protected abstract Task<object?> BaseGetAsync(string cacheKey, Type type);
 
     protected abstract Task<CacheValue<T>> BaseGetAsync<T>(string cacheKey);
 
@@ -593,6 +647,8 @@ public abstract class AbstracCacheProvider : ICacheProvider
     protected abstract Task<bool> BaseTrySetAsync<T>(string cacheKey, T cacheValue, TimeSpan expiration);
 
     protected abstract TimeSpan BaseGetExpiration(string cacheKey);
+
+    protected abstract void BaseKeyExpire(IEnumerable<string> cacheKeys, int seconds);
 
     protected abstract Task BaseKeyExpireAsync(IEnumerable<string> cacheKeys, int seconds);
 

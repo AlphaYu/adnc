@@ -1,14 +1,13 @@
-using Adnc.Infra.Repository.EfCore.Extensions;
 using Microsoft.EntityFrameworkCore.Query;
 
-namespace Adnc.Infra.Repository.EfCore;
+namespace Adnc.Infra.Repository.EfCore.Repositories;
 
 /// <summary>
 /// Default full-featured EF repository implementation
 /// </summary>
 /// <typeparam name="TEntity"></typeparam>
-public class EfRepository<TEntity>(DbContext dbContext, Operater operater, IAdoQuerierRepository? adoQuerier = null) : AbstractEfBaseRepository<DbContext, TEntity>(dbContext), IEfRepository<TEntity>
-  where TEntity : EfEntity, new()
+public class EfRepository<TEntity>(AdncDbContext dbContext, Operater operater, IAdoQuerierRepository? adoQuerier = null) : AbstractEfRepository<TEntity>(dbContext), IRepository<TEntity>,IEfBaseRepository<TEntity>, IEfRepository<TEntity>
+  where TEntity : class
 {
     private readonly IAdoQuerierRepository? _adoQuerier = adoQuerier;
 
@@ -38,10 +37,7 @@ public class EfRepository<TEntity>(DbContext dbContext, Operater operater, IAdoQ
 
     public IDbTransaction? CurrentDbTransaction => DbContext.Database.CurrentTransaction?.GetDbTransaction();
 
-    public virtual IQueryable<TEntity> GetAll(bool writeDb = false, bool noTracking = true)
-        => GetDbSet(writeDb, noTracking);
-
-    public virtual IQueryable<TrdEntity> GetAll<TrdEntity>(bool writeDb = false, bool noTracking = true) where TrdEntity : EfEntity
+    public virtual IQueryable<TrdEntity> GetQueryable<TrdEntity>(bool writeDb = false, bool noTracking = true) where TrdEntity : class
         => GetDbSet<TrdEntity>(writeDb, noTracking);
 
     public virtual async Task<TEntity?> FetchAsync(Expression<Func<TEntity, bool>> whereExpression, Expression<Func<TEntity, dynamic>>? navigationPropertyPath = null, Expression<Func<TEntity, object>>? orderByExpression = null, bool ascending = false, bool writeDb = false, bool noTracking = true, CancellationToken cancellationToken = default)
@@ -55,17 +51,11 @@ public class EfRepository<TEntity>(DbContext dbContext, Operater operater, IAdoQ
             query = query.Include(navigationPropertyPath);
         }
 
-        if (orderByExpression is null)
-        {
-            result = await query.OrderByDescending(x => x.Id).FirstOrDefaultAsync(cancellationToken);
-        }
-        else
-        {
-            result = ascending
-                      ? await query.OrderBy(orderByExpression).FirstOrDefaultAsync(cancellationToken)
-                      : await query.OrderByDescending(orderByExpression).FirstOrDefaultAsync(cancellationToken)
-                      ;
-        }
+        result = orderByExpression is null
+            ? await query.FirstOrDefaultAsync(cancellationToken)
+            : ascending
+                ? await query.OrderBy(orderByExpression).FirstOrDefaultAsync(cancellationToken)
+                : await query.OrderByDescending(orderByExpression).FirstOrDefaultAsync(cancellationToken);
 
         return result;
     }
@@ -76,126 +66,91 @@ public class EfRepository<TEntity>(DbContext dbContext, Operater operater, IAdoQ
 
         var query = GetDbSet(writeDb, noTracking).Where(whereExpression);
 
-        if (orderByExpression is null)
-        {
-            result = await query.OrderByDescending(x => x.Id).Select(selector).FirstOrDefaultAsync(cancellationToken);
-        }
-        else
-        {
-            result = ascending
-                      ? await query.OrderBy(orderByExpression).Select(selector).FirstOrDefaultAsync(cancellationToken)
-                      : await query.OrderByDescending(orderByExpression).Select(selector).FirstOrDefaultAsync(cancellationToken)
-                      ;
-        }
+        result = orderByExpression is null
+            ? await query.Select(selector).FirstOrDefaultAsync(cancellationToken)
+            : ascending
+                ? await query.OrderBy(orderByExpression).Select(selector).FirstOrDefaultAsync(cancellationToken)
+                : await query.OrderByDescending(orderByExpression).Select(selector).FirstOrDefaultAsync(cancellationToken);
 
         return result;
     }
 
-    public virtual async Task<int> DeleteAsync(long keyValue, CancellationToken cancellationToken = default)
-    {
-        var rows = 0;
-        // Check whether the same entity already exists in the current context by Id
-        var entity = DbContext.Set<TEntity>().Local.FirstOrDefault(x => x.Id == keyValue);
-
-        entity ??= new TEntity { Id = keyValue };
-
-        DbContext.Remove(entity);
-
-        try
-        {
-            rows = await DbContext.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            rows = 0;
-        }
-        return rows;
-    }
+    [Obsolete("Use ExecuteDeleteAsync with an ID predicate instead.")]
+    public virtual Task<int> DeleteAsync(long keyValue, CancellationToken cancellationToken = default)
+        => ExecuteDeleteAsync(CreateKeyPredicate(keyValue), cancellationToken);
 
     public virtual async Task<int> ExecuteDeleteAsync(Expression<Func<TEntity, bool>> whereExpression, CancellationToken cancellationToken = default)
     {
-        //var enityType = typeof(TEntity);
-        //var hasSoftDeleteMember = typeof(ISoftDelete).IsAssignableFrom(enityType);
-        //if (hasSoftDeleteMember)
-        //{
-        //    var newExpression = Expression.New(enityType);
-        //    var paramExpression = Expression.Parameter(enityType, "e");
-        //    var binding = Expression.Bind(enityType.GetMember("IsDeleted")[0], Expression.Constant(true));
-        //    var memberInitExpression = Expression.MemberInit(newExpression, new List<MemberBinding>() { binding });
-        //    var lambdaExpression = Expression.Lambda<Func<TEntity, TEntity>>(memberInitExpression, paramExpression);
-        //    return await DbContext.Set<TEntity>().Where(whereExpression).UpdateAsync(lambdaExpression, cancellationToken);
-        //}
-        //return await DbContext.Set<TEntity>().Where(whereExpression).DeleteAsync(cancellationToken);
-
-        //efcore>=7.0.0, don't support soft delete
         var queryAble = DbContext.Set<TEntity>().Where(whereExpression);
-        var enityType = typeof(TEntity);
-        var hasSoftDeleteMember = typeof(ISoftDelete).IsAssignableFrom(enityType);
-        if (!hasSoftDeleteMember)
+        if (!HasProperty(nameof(ISoftDelete.IsDeleted), typeof(bool)))
         {
             return await queryAble.ExecuteDeleteAsync(cancellationToken);
         }
-        else
+
+        var hasModificationAudit = HasPropertyPair(
+            nameof(IFullAuditInfo.ModifyBy),
+            typeof(long),
+            nameof(IFullAuditInfo.ModifyTime),
+            typeof(DateTime));
+        return await queryAble.ExecuteUpdateAsync(setters =>
         {
-            var hasfullAuditInfoMember = typeof(IFullAuditInfo).IsAssignableFrom(enityType);
-            if (!hasfullAuditInfoMember)
+            setters.SetProperty(entity => EF.Property<bool>(entity, nameof(ISoftDelete.IsDeleted)), true);
+            if (hasModificationAudit)
             {
-                return await queryAble.ExecuteUpdateAsync(setters => setters.SetProperty(setter => ((ISoftDelete)setter).IsDeleted, true), cancellationToken);
+                setters.SetProperty(entity => EF.Property<long>(entity, nameof(IFullAuditInfo.ModifyBy)), operater.Id);
+                setters.SetProperty(entity => EF.Property<DateTime>(entity, nameof(IFullAuditInfo.ModifyTime)), DateTime.Now);
             }
-            else
-            {
-                return await queryAble.ExecuteUpdateAsync(setters => setters
-                .SetProperty(setter => ((ISoftDelete)setter).IsDeleted, true)
-                .SetProperty(setter => ((IFullAuditInfo)setter).ModifyBy, operater.Id)
-                .SetProperty(setter => ((IFullAuditInfo)setter).ModifyTime, DateTime.Now), cancellationToken);
-            }
-        }
+        }, cancellationToken);
     }
 
-    public virtual async Task<int> UpdateRangeAsync(Dictionary<long, List<(string propertyName, dynamic propertyValue)>> propertyNameAndValues, CancellationToken cancellationToken = default)
+    public virtual async Task<int> ExecuteUpdateAsync(Expression<Func<TEntity, bool>> whereExpression, Action<UpdateSettersBuilder<TEntity>> setPropertyCalls, CancellationToken cancellationToken = default)
     {
-        var existsEntities = DbContext.Set<TEntity>().Local.Where(x => propertyNameAndValues.ContainsKey(x.Id));
+        var hasModificationAudit = HasPropertyPair(
+            nameof(IFullAuditInfo.ModifyBy),
+            typeof(long),
+            nameof(IFullAuditInfo.ModifyTime),
+            typeof(DateTime));
 
-        foreach (var item in propertyNameAndValues)
+        Action<UpdateSettersBuilder<TEntity>> newSetPropertyCalls = setter =>
         {
-            var enity = existsEntities?.FirstOrDefault(x => x.Id == item.Key) ?? new TEntity { Id = item.Key };
-            var entry = DbContext.Entry(enity);
-            if (entry.State == EntityState.Detached)
+            setPropertyCalls(setter);
+            if (hasModificationAudit)
             {
-                entry.State = EntityState.Unchanged;
+                setter.SetProperty(entity => EF.Property<long>(entity, nameof(IFullAuditInfo.ModifyBy)), operater.Id);
+                setter.SetProperty(entity => EF.Property<DateTime>(entity, nameof(IFullAuditInfo.ModifyTime)), DateTime.Now);
             }
-
-            if (entry.State == EntityState.Unchanged)
-            {
-                var info = propertyNameAndValues.FirstOrDefault(x => x.Key == item.Key).Value;
-                info.ForEach(x =>
-                {
-                    entry.Property(x.propertyName).CurrentValue = x.propertyValue;
-                    entry.Property(x.propertyName).IsModified = true;
-                });
-            }
-        }
-
-        return await DbContext.SaveChangesAsync(cancellationToken);
-    }
-
-    public virtual async Task<int> ExecuteUpdateAsync(Expression<Func<TEntity, bool>> whereExpression, Expression<Func<SetPropertyCalls<TEntity>, SetPropertyCalls<TEntity>>> setPropertyCalls, CancellationToken cancellationToken = default)
-    {
-        //efcore>=7.0.0
-        Expression<Func<SetPropertyCalls<TEntity>, SetPropertyCalls<TEntity>>> newSetPropertyCalls;
-        var enityType = typeof(TEntity);
-        var hasfullAuditInfoMember = typeof(IFullAuditInfo).IsAssignableFrom(enityType);
-        if (!hasfullAuditInfoMember)
-        {
-            newSetPropertyCalls = setPropertyCalls;
-        }
-        else
-        {
-            newSetPropertyCalls = setPropertyCalls
-                .Append(setter => setter.SetProperty(setter => ((IFullAuditInfo)setter).ModifyBy, operater.Id))
-                .Append(setter => setter.SetProperty(setter => ((IFullAuditInfo)setter).ModifyTime, DateTime.Now));
-        }
+        };
 
         return await DbContext.Set<TEntity>().Where(whereExpression).ExecuteUpdateAsync(newSetPropertyCalls, cancellationToken);
+    }
+
+    private bool HasProperty(string propertyName, Type propertyType)
+    {
+        var entityType = DbContext.Model.FindEntityType(typeof(TEntity))
+            ?? throw new InvalidOperationException($"Entity type '{typeof(TEntity).FullName}' is not part of the EF model.");
+        var property = entityType.FindProperty(propertyName);
+        if (property is null)
+        {
+            return false;
+        }
+
+        if (property.ClrType != propertyType)
+        {
+            throw new InvalidOperationException($"Property '{propertyName}' on '{entityType.DisplayName()}' must be '{propertyType.Name}'.");
+        }
+
+        return true;
+    }
+
+    private bool HasPropertyPair(string firstProperty, Type firstType, string secondProperty, Type secondType)
+    {
+        var hasFirst = HasProperty(firstProperty, firstType);
+        var hasSecond = HasProperty(secondProperty, secondType);
+        if (hasFirst != hasSecond)
+        {
+            throw new InvalidOperationException($"Entity type '{typeof(TEntity).FullName}' must define both '{firstProperty}' and '{secondProperty}'.");
+        }
+
+        return hasFirst;
     }
 }

@@ -1,0 +1,12 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<PackageReference Include="Microsoft.EntityFrameworkCore" />
+		<ProjectReference Include="..\..\..\..\Infrastructures\Repository.EfCore.Mysql\Adnc.Infra.Repository.EfCore.MySql.csproj" />
+		<ProjectReference Include="..\..\..\..\ServiceShared\Domain\Adnc.Shared.Domain.csproj" />
+		<ProjectReference Include="..\..\..\..\ServiceShared\Repository\Adnc.Shared.Repository.csproj" />
+		<ProjectReference Include="..\Domain\Adnc.Demo.Ord.Domain.csproj" />
+	</ItemGroup>
+	<ItemGroup>
+	  <Folder Include="Migrations\" />
+	</ItemGroup>
+</Project>

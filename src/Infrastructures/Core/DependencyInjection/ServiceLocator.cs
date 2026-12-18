@@ -21,11 +21,10 @@ public static class ServiceLocator
     {
         ArgumentNullException.ThrowIfNull(provider, nameof(provider));
 
-        if (_provider is not null)
+        if (Interlocked.CompareExchange(ref _provider, provider, null) is not null)
         {
             throw new InvalidOperationException($"{nameof(_provider)} is already set.");
         }
-        _provider = provider;
     }
 
     /// <summary>
@@ -35,17 +34,18 @@ public static class ServiceLocator
     /// <exception cref="InvalidOperationException">Thrown if Provider is not set.</exception>
     public static IServiceProvider GetProvider()
     {
-        if (_provider is null)
+        var provider = Volatile.Read(ref _provider);
+        if (provider is null)
         {
             throw new InvalidOperationException($"{nameof(_provider)} is not set.");
         }
 
-        return _provider;
+        return provider;
     }
 
     /// <summary>
     /// Checks if the IServiceProvider instance is set
     /// </summary>
     /// <returns>True if the IServiceProvider instance is set; otherwise, false.</returns>
-    public static bool HasProvider() => _provider is not null;
+    public static bool HasProvider() => Volatile.Read(ref _provider) is not null;
 }

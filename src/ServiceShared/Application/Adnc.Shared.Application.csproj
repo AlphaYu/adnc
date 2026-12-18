@@ -1,22 +1,30 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<Description>This library provides the shared implementation for all application layers.</Description>
 		<PackageTags>Adnc.Shared.Application</PackageTags>
 	</PropertyGroup>
 	<ItemGroup>
+		<PackageReference Include="Castle.Core.AsyncInterceptor" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+		<PackageReference Include="Microsoft.Bcl.Cryptography" />
 		<PackageReference Include="Microsoft.Extensions.Http.Polly" />
 		<PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
-		<PackageReference Include="DotNetCore.CAP.RabbitMQ" />
+    <PackageReference Include="DotNetCore.CAP.SqlServer" />
+    <PackageReference Include="DotNetCore.CAP.RabbitMQ" />
 		<PackageReference Include="EFCore.NamingConventions" />
 		<PackageReference Include="Grpc.Net.ClientFactory" />
-		<PackageReference Include="AutoMapper" />
+		<PackageReference Include="Refit.HttpClientFactory" />
+		<PackageReference Include="Mapster" />
     <PackageReference Include="FluentValidation" />
   </ItemGroup>
 	<ItemGroup>
+    <ProjectReference Include="..\..\Infrastructures\Core\Adnc.Infra.Core.csproj" />
     <ProjectReference Include="..\..\Infrastructures\Consul\Adnc.Infra.Consul.csproj" />
     <ProjectReference Include="..\..\Infrastructures\Repository.Dapper\Adnc.Infra.Repository.Dapper.csproj" />
+    <ProjectReference Include="..\..\Infrastructures\Repository.EfCore\Adnc.Infra.Repository.EfCore.csproj" />
     <ProjectReference Include="..\..\Infrastructures\Repository.EfCore.Mysql\Adnc.Infra.Repository.EfCore.MySql.csproj" />
     <ProjectReference Include="..\..\Infrastructures\EventBus\Adnc.Infra.EventBus.csproj" />
+    <ProjectReference Include="..\..\Infrastructures\EventBus.Cap\Adnc.Infra.EventBus.Cap.csproj" />
     <ProjectReference Include="..\..\Infrastructures\IdGenerater\Adnc.Infra.IdGenerater.csproj" />
     <ProjectReference Include="..\..\Infrastructures\Redis.Caching\Adnc.Infra.Redis.Caching.csproj" />
 		<ProjectReference Include="..\Application.Contracts\Adnc.Shared.Application.Contracts.csproj" />

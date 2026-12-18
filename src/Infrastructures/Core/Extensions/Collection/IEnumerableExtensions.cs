@@ -13,6 +13,9 @@ public static class IEnumerableExtensions
     /// <typeparam name="T"></typeparam>
     public static void ForEach<T>(this IEnumerable<T> source, Action<T> action)
     {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(action);
+
         foreach (var obj in source)
         {
             action(obj);
@@ -20,14 +23,35 @@ public static class IEnumerableExtensions
     }
 
     /// <summary>
-    /// Traverse an IEnumerable asynchronously and perform an action on each element.
+    /// Traverses an enumerable and awaits all asynchronous callbacks.
     /// </summary>
-    /// <param name="source"></param>
-    /// <param name="action">The callback method.</param>
-    /// <typeparam name="T"></typeparam>
-    public static async Task ForEachAsync<T>(this IEnumerable<T> source, Action<T> action)
+    public static async Task ForEachAsync<T>(this IEnumerable<T> source, Func<T, Task> action)
     {
-        await Task.Run(() => Parallel.ForEach(source, action));
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(action);
+
+        var tasks = new List<Task>();
+        try
+        {
+            foreach (var item in source)
+            {
+                tasks.Add(action(item) ?? throw new ArgumentException("The callback returned a null task.", nameof(action)));
+            }
+        }
+        catch
+        {
+            try
+            {
+                await Task.WhenAll(tasks);
+            }
+            catch
+            {
+                // Observe started task failures while preserving the original exception.
+            }
+            throw;
+        }
+
+        await Task.WhenAll(tasks);
     }
 
     /// <summary>
@@ -40,8 +64,7 @@ public static class IEnumerableExtensions
     /// <returns></returns>
     public static IEnumerable<TSource> DistinctBy<TSource, TKey>(this IEnumerable<TSource> source, Func<TSource, TKey> keySelector)
     {
-        var hash = new HashSet<TKey>();
-        return source.Where(p => hash.Add(keySelector(p)));
+        return Enumerable.DistinctBy(source, keySelector);
     }
 
     /// <summary>

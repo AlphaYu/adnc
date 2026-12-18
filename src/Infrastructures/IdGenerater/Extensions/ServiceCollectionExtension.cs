@@ -1,24 +1,27 @@
 using Adnc.Infra.IdGenerater.Yitter;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
+sealed file class IdGeneratorModuleMarker;
+
 public static class ServiceCollectionExtension
 {
-    public static IServiceCollection AddAdncInfraYitterIdGenerater(this IServiceCollection services, IConfigurationSection redisSection, string name, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
+    public static IServiceCollection AddIdGeneratorModule(this IServiceCollection services, IConfigurationSection redisSection, string name, ServiceLifetime lifetime = ServiceLifetime.Scoped)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
         ArgumentNullException.ThrowIfNull(redisSection, nameof(redisSection));
         ArgumentNullException.ThrowIfNullOrWhiteSpace(name, nameof(name));
 
-        if (services.HasRegistered(nameof(AddAdncInfraYitterIdGenerater)))
+        if (services.HasRegistrationMarker<IdGeneratorModuleMarker>())
         {
             return services;
         }
 
         //var workerNode = Activator.CreateInstance(typeof(WorkerNode), services) as WorkerNode;
-        return services
-            .AddAdncInfraRedis(redisSection, serviceLifetime)
-            .AddSingleton(provider => ActivatorUtilities.CreateInstance<WorkerNode>(provider, name))
-            .AddHostedService<WorkerNodeHostedService>();
+        services.AddRedisModule(redisSection, lifetime);
+        services.TryAddSingleton(provider => ActivatorUtilities.CreateInstance<WorkerNode>(provider, name));
+        services.AddHostedService<WorkerNodeHostedService>();
+        return services;
     }
 }

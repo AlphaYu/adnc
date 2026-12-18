@@ -14,13 +14,14 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
     /// <returns>The async.</returns>
     /// <param name="cacheKey">Cache key.</param>
     /// <param name="type">Object Type.</param>
-    protected override async Task<object> BaseGetAsync(string cacheKey, Type type)
+    protected override async Task<object?> BaseGetAsync(string cacheKey, Type type)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
-        if (!_cacheOptions.Value.PenetrationSetting.Disable && _redisOptions.Value.EnableBloomFilter)
+        var bloomFilterName = GetPenetrationBloomFilterName();
+        if (bloomFilterName is not null)
         {
-            var exists = await _redisDb.BfExistsAsync(_cacheOptions.Value.PenetrationSetting.BloomFilterSetting.Name, cacheKey);
+            var exists = await _redisDb.BfExistsAsync(bloomFilterName, cacheKey);
             if (!exists)
             {
                 if (_cacheOptions.Value.EnableLogging)
@@ -42,7 +43,7 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
                 _logger?.LogInformation("Cache Hit : cachekey = {cacheKey}", cacheKey);
             }
 
-            var value = _serializer.Deserialize(result, type);
+            var value = _serializer.Deserialize(GetBytes(result), type);
             return value;
         }
         else
@@ -71,9 +72,10 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
         Checker.Argument.ThrowIfLEZero(expiration, nameof(expiration));
 
-        if (!_cacheOptions.Value.PenetrationSetting.Disable && _redisOptions.Value.EnableBloomFilter)
+        var bloomFilterName = GetPenetrationBloomFilterName();
+        if (bloomFilterName is not null)
         {
-            var exists = await _redisDb.BfExistsAsync(_cacheOptions.Value.PenetrationSetting.BloomFilterSetting.Name, cacheKey);
+            var exists = await _redisDb.BfExistsAsync(bloomFilterName, cacheKey);
             if (!exists)
             {
                 if (_cacheOptions.Value.EnableLogging)
@@ -95,7 +97,7 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
                 _logger?.LogInformation("Cache Hit : cachekey = {cacheKey}", cacheKey);
             }
 
-            var value = _serializer.Deserialize<T>(result);
+            var value = _serializer.Deserialize<T>(GetBytes(result));
             return new CacheValue<T>(value, true);
         }
 
@@ -106,35 +108,48 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
             _logger?.LogInformation("Cache Missed : cachekey = {cacheKey}", cacheKey);
         }
 
-        var (success, lockValue) = await _redisDb.LockAsync(cacheKey, _cacheOptions.Value.LockMs / 1000);
-
-        if (!success)
+        var lockWaitTimeoutMs = Math.Max(1, _cacheOptions.Value.LockWaitTimeoutMs);
+        var lockWaitStarted = Environment.TickCount64;
+        while (true)
         {
+            var (success, lockValue) = await _redisDb.LockAsync(cacheKey, Math.Max(1, _cacheOptions.Value.LockMs / 1000));
+            if (success)
+            {
+                try
+                {
+                    var cachedAfterLock = await BaseGetAsync<T>(cacheKey);
+                    if (cachedAfterLock.HasValue)
+                    {
+                        return cachedAfterLock;
+                    }
+
+                    var item = await dataRetriever();
+                    if (item != null)
+                    {
+                        await SetAsync(cacheKey, item, expiration);
+                        return new CacheValue<T>(item, true);
+                    }
+
+                    return CacheValue<T>.NoValue;
+                }
+                finally
+                {
+                    await _redisDb.SafedUnLockAsync(cacheKey, lockValue);
+                }
+            }
+
+            var cachedValue = await BaseGetAsync<T>(cacheKey);
+            if (cachedValue.HasValue)
+            {
+                return cachedValue;
+            }
+
+            if (Environment.TickCount64 - lockWaitStarted >= lockWaitTimeoutMs)
+            {
+                throw new TimeoutException($"Timed out waiting for cache lock '{cacheKey}'.");
+            }
+
             await Task.Delay(_cacheOptions.Value.SleepMs);
-            return await GetAsync(cacheKey, dataRetriever, expiration);
-        }
-
-        try
-        {
-            var item = await dataRetriever();
-            if (item != null)
-            {
-                await SetAsync(cacheKey, item, expiration);
-                return new CacheValue<T>(item, true);
-            }
-            else
-            {
-                return CacheValue<T>.NoValue;
-            }
-        }
-        catch (Exception)
-        {
-            throw;
-        }
-        finally
-        {
-            //remove mutex key
-            await _redisDb.SafedUnLockAsync(cacheKey, lockValue);
         }
     }
 
@@ -148,9 +163,10 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
-        if (!_cacheOptions.Value.PenetrationSetting.Disable && _redisOptions.Value.EnableBloomFilter)
+        var bloomFilterName = GetPenetrationBloomFilterName();
+        if (bloomFilterName is not null)
         {
-            var exists = await _redisDb.BfExistsAsync(_cacheOptions.Value.PenetrationSetting.BloomFilterSetting.Name, cacheKey);
+            var exists = await _redisDb.BfExistsAsync(bloomFilterName, cacheKey);
             if (!exists)
             {
                 if (_cacheOptions.Value.EnableLogging)
@@ -172,7 +188,7 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
                 _logger?.LogInformation("Cache Hit : cachekey = {cacheKey}", cacheKey);
             }
 
-            var value = _serializer.Deserialize<T>(result);
+            var value = _serializer.Deserialize<T>(GetBytes(result));
             return new CacheValue<T>(value, true);
         }
         else
@@ -321,7 +337,7 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
             var cachedValue = values[i];
             if (!cachedValue.IsNull)
             {
-                result.Add(keyArray[i], new CacheValue<T>(_serializer.Deserialize<T>(cachedValue), true));
+                result.Add(keyArray[i], new CacheValue<T>(_serializer.Deserialize<T>(GetBytes(cachedValue)), true));
             }
             else
             {
@@ -351,14 +367,15 @@ public partial class DefaultCachingProvider : AbstracCacheProvider, ICacheProvid
         var result = new Dictionary<string, CacheValue<T>>();
         for (var i = 0; i < redisKeys.Length; i++)
         {
+            var key = (string?)redisKeys[i] ?? throw new InvalidOperationException("Redis returned a null key.");
             var cachedValue = values[i];
             if (!cachedValue.IsNull)
             {
-                result.Add(redisKeys[i], new CacheValue<T>(_serializer.Deserialize<T>(cachedValue), true));
+                result.Add(key, new CacheValue<T>(_serializer.Deserialize<T>(GetBytes(cachedValue)), true));
             }
             else
             {
-                result.Add(redisKeys[i], CacheValue<T>.NoValue);
+                result.Add(key, CacheValue<T>.NoValue);
             }
         }
 

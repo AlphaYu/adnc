@@ -20,7 +20,7 @@
 
 Demo 服务的通用配置在：
 
-- `src/Demo/Shared/resources/appsettings.shared.Development.json`
+- `src/Demos/Microservices/Shared/resources/appsettings.shared.Development.json`
 
 其中已包含 `SkyWalking` 节点（节选）：
 
@@ -45,7 +45,7 @@ Demo 服务的通用配置在：
 
 各 Demo 服务的 `launchSettings.json` 已预留开关（默认注释）。以 Cust 为例：
 
-- `src/Demo/Cust/Api/Properties/launchSettings.json`
+- `src/Demos/Microservices/Cust/Api/Properties/launchSettings.json`
 
 将以下配置取消注释即可：
 
@@ -57,7 +57,7 @@ Demo 服务的通用配置在：
 
 部署脚本中已给出示例（默认注释），例如：
 
-- `src/deploy_demo.sh`
+- `deploy/staging/deploy_demo.sh`
 
 核心是给容器增加两个环境变量：
 

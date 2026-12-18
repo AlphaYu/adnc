@@ -36,6 +36,16 @@ public sealed class CacheOptions
     public int LockMs { get; set; } = 5000;
 
     /// <summary>
+    /// Maximum time to wait for the cache stampede lock.
+    /// </summary>
+    public int LockWaitTimeoutMs { get; set; } = 30000;
+
+    /// <summary>
+    /// Maximum attempts for background cache eviction.
+    /// </summary>
+    public int MaxEvictionRetryCount { get; set; } = 3;
+
+    /// <summary>
     ///Penetration setting
     /// </summary>
     public PenetrationOptions PenetrationSetting { get; set; } = default!;

@@ -6,8 +6,8 @@ on: workflow_dispatch
 
 env:
   REPOSITORY: "adnc"
-  RUNNER_DEMO_SOURCE_ROOT: /home/runner/work/adnc/adnc/src/Gateways/Ocelot
-  PUBLISH_PATH: bin/Release/net8.0/linux-x64/publish
+  RUNNER_DEMO_SOURCE_ROOT: ${{ github.workspace }}/src/Gateways/Ocelot
+  PUBLISH_PATH: bin/Release/net10.0/linux-x64/publish
   IMAGE_NAME: adnc-gateway-ocelot
 
 jobs:
@@ -20,17 +20,20 @@ jobs:
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: 8.0.x
+        dotnet-version: 10.0.x
         
+    - name: Restore Solution
+      run: dotnet restore ${RUNNER_DEMO_SOURCE_ROOT}/Adnc.Ocelot.sln --runtime linux-x64
+
     - name: Publish Solution
-      run: dotnet publish ${RUNNER_DEMO_SOURCE_ROOT}/Adnc.Ocelot.sln --configuration Release  --runtime linux-x64 --self-contained false
+      run: dotnet publish ${RUNNER_DEMO_SOURCE_ROOT}/Adnc.Ocelot.sln --configuration Release --runtime linux-x64 --self-contained false --no-restore
       
     - name: Build && Push images
       run: |
         cd ${RUNNER_DEMO_SOURCE_ROOT}/${PUBLISH_PATH}
         touch Dockerfile
         echo '' > Dockerfile
-        echo "FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base" >> Dockerfile
+        echo "FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base" >> Dockerfile
         echo "WORKDIR /app" >> Dockerfile
         echo "COPY . /app" >> Dockerfile
         echo "ENTRYPOINT [ \"dotnet\",\"Adnc.Gateway.Ocelot.dll\" ]" >> Dockerfile
@@ -64,7 +67,10 @@ jobs:
           docker run \
                 -d \
                 --name=${IMAGE_NAME}-${RANDOM} \
-                -p 5000:80 \
+                --restart unless-stopped \
+                --network adnc_network_main \
+                --ip 172.80.0.198 \
+                -p 5000:8080 \
                 -e ASPNETCORE_ENVIRONMENT=Staging \
                 -e TZ=Asia/Shanghai \
                 $IMAGE_ID

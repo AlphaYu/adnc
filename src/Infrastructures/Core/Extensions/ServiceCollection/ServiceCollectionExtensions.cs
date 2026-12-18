@@ -4,9 +4,16 @@ namespace Microsoft.Extensions.DependencyInjection;
 
 public static partial class ServiceCollectionExtensions
 {
-    private static readonly ConcurrentDictionary<string, char> _registeredModels = new();
-
-    public static bool HasRegistered(this IServiceCollection _, string modelName) => !_registeredModels.TryAdd(modelName.ToLower(), '1');
+    public static bool HasRegistrationMarker<TMarker>(this IServiceCollection services)
+        where TMarker : class
+    {
+        var exists = services.Any(d => d.ServiceType == typeof(TMarker));
+        if (!exists)
+        {
+            services.TryAddSingleton<TMarker>();
+        }
+        return exists;
+    }
 
     public static IServiceCollection ReplaceConfiguration(this IServiceCollection services, IConfiguration configuration)
     {

@@ -4,14 +4,14 @@
 
 ## 1. 服务公共配置
 
-> `adnc\src\Demo\Shared\resources\appsettings.shared.Development.json`
+> `adnc\src\Demos\Microservices\Shared\resources\appsettings.shared.Development.json`
 
 ### 1.1 RegisterType
 
 - 服务注册类型：
   - `Direct`：不进行注册，服务间调用通过 URI 地址，详见 `RpcInfo` 节点。
   - `Consul`：注册到 Consul，服务间调用通过服务名，详见 `RpcInfo` 节点。
-  - `CoreDns`：注册到 K8S，服务间调用通过 K8S 内部域名，详见 `RpcInfo` 节点。
+  - `CoreDns`：ADNC 不执行服务注册；服务间调用使用在 `RpcInfo` 中配置的 Kubernetes Service DNS 地址。
 
 ```json
 "RegisterType": "Direct"
@@ -180,7 +180,7 @@
 ### 1.9 Logging
 
 - `Logging`：日志相关配置信息
-  - `LogContainer`：日志记录方式，支持 `console`、`file`、`loki`，分别对应 `adnc\src\Demo\Shared\resources\NLog` 目录下的配置文件
+  - `LogContainer`：日志记录方式，支持 `console`、`file`、`loki`，分别对应 `adnc\src\Demos\Microservices\Shared\resources\NLog` 目录下的配置文件
   - `LogLevel`：日志级别配置
 - `Loki`：当 `Logging:LogContainer = loki` 时，从该节点读取 Loki 连接信息
 
@@ -270,8 +270,8 @@
 ## 2. 单服务专属配置
 
 > 以下以 Admin.Api 服务的开发环境和生产环境配置为例：
-> adnc\src\Demo\Admin.Api\appsettings.Development.json
-> adnc\src\Demo\Admin.Api\appsettings.Production.json
+> adnc\src\Demos\Microservices\Admin.Api\appsettings.Development.json
+> adnc\src\Demos\Microservices\Admin.Api\appsettings.Production.json
 
 ### 2.1 `appsettings.Development.json`
 

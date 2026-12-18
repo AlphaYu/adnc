@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="10.1.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Infrastructures\Core\Adnc.Infra.Core.csproj" />
+    <ProjectReference Include="..\..\src\Infrastructures\Repository.Dapper\Adnc.Infra.Repository.Dapper.csproj" />
+    <ProjectReference Include="..\..\src\Infrastructures\Repository.EfCore\Adnc.Infra.Repository.EfCore.csproj" />
+    <ProjectReference Include="..\..\src\Infrastructures\Repository.EfCore.SqlServer\Adnc.Infra.Repository.EfCore.SqlServer.csproj" />
+    <ProjectReference Include="..\..\src\Infrastructures\Repository\Adnc.Infra.Repository.csproj" />
+    <ProjectReference Include="..\..\src\ServiceShared\Application\Adnc.Shared.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\SoftDeleteBulkScenarios.cs" Link="SoftDeleteBulkScenarios.cs" />
+  </ItemGroup>
+
+</Project>

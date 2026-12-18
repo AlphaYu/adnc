@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<PropertyGroup>
+		<Description>Order Center Service</Description>
+	</PropertyGroup>
+  <ItemGroup>
+    <None Include="..\..\Shared\resources\**\*" Link="%(Link)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+	<ItemGroup>
+    <ProjectReference Include="..\..\..\..\ServiceShared\WebApi\Adnc.Shared.WebApi.csproj" />
+    <ProjectReference Include="..\Application\Adnc.Demo.Ord.Application.csproj" />
+    <ProjectReference Include="..\Repository\Adnc.Demo.Ord.Repository.csproj" />
+	</ItemGroup>
+</Project>

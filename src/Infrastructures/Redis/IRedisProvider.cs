@@ -134,14 +134,14 @@ public interface IRedisProvider
     /// </summary>
     /// <param name="cacheKey"></param>
     /// <returns></returns>
-    string StringGet(string cacheKey);
+    string? StringGet(string cacheKey);
 
     /// <summary>
     /// https://redis.io/commands/get
     /// </summary>
     /// <param name="cacheKey"></param>
     /// <returns></returns>
-    Task<string> StringGetAsync(string cacheKey);
+    Task<string?> StringGetAsync(string cacheKey);
 
     /// <summary>
     /// https://redis.io/commands/strlen
@@ -237,7 +237,7 @@ public interface IRedisProvider
     /// <param name="cacheKey"></param>
     /// <param name="field"></param>
     /// <returns></returns>
-    string HGet(string cacheKey, string field);
+    string? HGet(string cacheKey, string field);
 
     /// <summary>
     /// https://redis.io/commands/hgetall
@@ -282,7 +282,7 @@ public interface IRedisProvider
     /// <param name="cacheKey"></param>
     /// <param name="fields"></param>
     /// <returns></returns>
-    Dictionary<string, string> HMGet(string cacheKey, IList<string> fields);
+    Dictionary<string, string?> HMGet(string cacheKey, IList<string> fields);
 
     /// <summary>
     /// https://redis.io/commands/hset
@@ -324,7 +324,7 @@ public interface IRedisProvider
     /// <param name="cacheKey"></param>
     /// <param name="field"></param>
     /// <returns></returns>
-    Task<string> HGetAsync(string cacheKey, string field);
+    Task<string?> HGetAsync(string cacheKey, string field);
 
     /// <summary>
     /// https://redis.io/commands/hgetall
@@ -369,7 +369,7 @@ public interface IRedisProvider
     /// <param name="cacheKey"></param>
     /// <param name="fields"></param>
     /// <returns></returns>
-    Task<Dictionary<string, string>> HMGetAsync(string cacheKey, IList<string> fields);
+    Task<Dictionary<string, string?>> HMGetAsync(string cacheKey, IList<string> fields);
 
     #endregion Hashes
 
@@ -381,8 +381,8 @@ public interface IRedisProvider
     /// <typeparam name="T"></typeparam>
     /// <param name="cacheKey"></param>
     /// <param name="index"></param>
-    /// <returns></returns>
-    T LIndex<T>(string cacheKey, long index);
+    /// <returns>The item, or default(T) if the index does not exist.</returns>
+    T? LIndex<T>(string cacheKey, long index);
 
     /// <summary>
     /// https://redis.io/commands/llen
@@ -396,8 +396,8 @@ public interface IRedisProvider
     /// </summary>
     /// <typeparam name="T"></typeparam>
     /// <param name="cacheKey"></param>
-    /// <returns></returns>
-    T LPop<T>(string cacheKey);
+    /// <returns>The item, or default(T) if the list is empty.</returns>
+    T? LPop<T>(string cacheKey);
 
     /// <summary>
     /// https://redis.io/commands/lpush
@@ -416,7 +416,7 @@ public interface IRedisProvider
     /// <param name="start"></param>
     /// <param name="stop"></param>
     /// <returns></returns>
-    List<T> LRange<T>(string cacheKey, long start, long stop);
+    List<T?> LRange<T>(string cacheKey, long start, long stop);
 
     /// <summary>
     /// https://redis.io/commands/lrem
@@ -499,8 +499,8 @@ public interface IRedisProvider
     /// </summary>
     /// <typeparam name="T"></typeparam>
     /// <param name="cacheKey"></param>
-    /// <returns></returns>
-    T RPop<T>(string cacheKey);
+    /// <returns>The item, or default(T) if the list is empty.</returns>
+    T? RPop<T>(string cacheKey);
 
     /// <summary>
     /// https://redis.io/commands/lindex
@@ -508,8 +508,8 @@ public interface IRedisProvider
     /// <typeparam name="T"></typeparam>
     /// <param name="cacheKey"></param>
     /// <param name="index"></param>
-    /// <returns></returns>
-    Task<T> LIndexAsync<T>(string cacheKey, long index);
+    /// <returns>The item, or default(T) if the index does not exist.</returns>
+    Task<T?> LIndexAsync<T>(string cacheKey, long index);
 
     /// <summary>
     /// https://redis.io/commands/llen
@@ -523,8 +523,8 @@ public interface IRedisProvider
     /// </summary>
     /// <typeparam name="T"></typeparam>
     /// <param name="cacheKey"></param>
-    /// <returns></returns>
-    Task<T> LPopAsync<T>(string cacheKey);
+    /// <returns>The item, or default(T) if the list is empty.</returns>
+    Task<T?> LPopAsync<T>(string cacheKey);
 
     /// <summary>
     /// https://redis.io/commands/lpush
@@ -543,7 +543,7 @@ public interface IRedisProvider
     /// <param name="start"></param>
     /// <param name="stop"></param>
     /// <returns></returns>
-    Task<List<T>> LRangeAsync<T>(string cacheKey, long start, long stop);
+    Task<List<T?>> LRangeAsync<T>(string cacheKey, long start, long stop);
 
     /// <summary>
     /// https://redis.io/commands/lrem
@@ -626,8 +626,8 @@ public interface IRedisProvider
     /// </summary>
     /// <typeparam name="T"></typeparam>
     /// <param name="cacheKey"></param>
-    /// <returns></returns>
-    Task<T> RPopAsync<T>(string cacheKey);
+    /// <returns>The item, or default(T) if the list is empty.</returns>
+    Task<T?> RPopAsync<T>(string cacheKey);
 
     #endregion List
 
@@ -665,15 +665,15 @@ public interface IRedisProvider
     /// <typeparam name="T"></typeparam>
     /// <param name="cacheKey"></param>
     /// <returns></returns>
-    List<T> SMembers<T>(string cacheKey);
+    List<T?> SMembers<T>(string cacheKey);
 
     /// <summary>
     /// https://redis.io/commands/spop
     /// </summary>
     /// <typeparam name="T"></typeparam>
     /// <param name="cacheKey"></param>
-    /// <returns></returns>
-    T SPop<T>(string cacheKey);
+    /// <returns>The item, or default(T) if the set is empty.</returns>
+    T? SPop<T>(string cacheKey);
 
     /// <summary>
     /// https://redis.io/commands/srandmember
@@ -682,7 +682,7 @@ public interface IRedisProvider
     /// <param name="cacheKey"></param>
     /// <param name="count"></param>
     /// <returns></returns>
-    List<T> SRandMember<T>(string cacheKey, int count = 1);
+    List<T?> SRandMember<T>(string cacheKey, int count = 1);
 
     /// <summary>
     /// https://redis.io/commands/srem
@@ -725,15 +725,15 @@ public interface IRedisProvider
     /// <typeparam name="T"></typeparam>
     /// <param name="cacheKey"></param>
     /// <returns></returns>
-    Task<List<T>> SMembersAsync<T>(string cacheKey);
+    Task<List<T?>> SMembersAsync<T>(string cacheKey);
 
     /// <summary>
     /// https://redis.io/commands/spop
     /// </summary>
     /// <typeparam name="T"></typeparam>
     /// <param name="cacheKey"></param>
-    /// <returns></returns>
-    Task<T> SPopAsync<T>(string cacheKey);
+    /// <returns>The item, or default(T) if the set is empty.</returns>
+    Task<T?> SPopAsync<T>(string cacheKey);
 
     /// <summary>
     /// https://redis.io/commands/srandmember
@@ -742,7 +742,7 @@ public interface IRedisProvider
     /// <param name="cacheKey"></param>
     /// <param name="count"></param>
     /// <returns></returns>
-    Task<List<T>> SRandMemberAsync<T>(string cacheKey, int count = 1);
+    Task<List<T?>> SRandMemberAsync<T>(string cacheKey, int count = 1);
 
     /// <summary>
     /// https://redis.io/commands/srem
@@ -808,7 +808,7 @@ public interface IRedisProvider
     /// <param name="start"></param>
     /// <param name="stop"></param>
     /// <returns></returns>
-    List<T> ZRange<T>(string cacheKey, long start, long stop);
+    List<T?> ZRange<T>(string cacheKey, long start, long stop);
 
     /// <summary>
     /// https://redis.io/commands/zrank
@@ -888,7 +888,7 @@ public interface IRedisProvider
     /// <param name="start"></param>
     /// <param name="stop"></param>
     /// <returns></returns>
-    Task<List<T>> ZRangeAsync<T>(string cacheKey, long start, long stop);
+    Task<List<T?>> ZRangeAsync<T>(string cacheKey, long start, long stop);
 
     /// <summary>
     /// https://redis.io/commands/zrank
@@ -1015,7 +1015,7 @@ public interface IRedisProvider
     /// <param name="cacheKey"></param>
     /// <param name="members"></param>
     /// <returns></returns>
-    List<string> GeoHash(string cacheKey, List<string> members);
+    List<string?> GeoHash(string cacheKey, List<string> members);
 
     /// <summary>
     /// https://redis.io/commands/geohash
@@ -1023,7 +1023,7 @@ public interface IRedisProvider
     /// <param name="cacheKey"></param>
     /// <param name="members"></param>
     /// <returns></returns>
-    Task<List<string>> GeoHashAsync(string cacheKey, List<string> members);
+    Task<List<string?>> GeoHashAsync(string cacheKey, List<string> members);
 
     /// <summary>
     /// https://redis.io/commands/geopos

@@ -1,372 +1,60 @@
-## ADNC 如何使用仓储 - 基础功能
-[GitHub 仓库地址](https://github.com/alphayu/adnc)
+# ADNC 仓储：EF Core 基础操作
 
-本文重点介绍如何使用仓储操作 MariaDB/Mysql。
+[GitHub 仓库](https://github.com/alphayu/adnc)
 
-## 总体设计
-仓储相关基础架构层
-- `Adnc.Infra.Repository` 定义仓储接口、工作单元接口、实体基类与常量。
-- `Adnc.Infra.Repository.EfCore` 实现仓储接口 `IEfRepository`、`IEfBasicRepository`、`IUnitOfWork`，通过 EF Core 完成增删改查及事务操作。
-- `Adnc.Infra.Repository.Dapper` 实现仓储接口 `IAdoExecuterRepository`、`IAdoQuerierRepository`、`IAdoExecuterWithQuerierRepository`，通过 Dapper 执行原生 SQL 以完成增删改查操作。
+ADNC 的仓储基础接口位于 `Adnc.Infra.Repository`，EF Core 实现位于 `Adnc.Infra.Repository.EfCore`。应用服务通常注入 `IEfRepository<TEntity>`；只需通用增删改查接口时，也可使用 `IEfBasicRepository<TEntity>`。Dapper 能力通过 `IEfRepository<TEntity>.AdoQuerier` 提供，详见 [执行原生 SQL](14-efcore-pemelo-sql-zh.md)。
 
-三个仓储实现层中，`Adnc.Infra.Repository.EfCore` 是核心：EF Core 是 `ADNC` 的主力 ORM，而 `Adnc.Infra.Dapper` 作为辅助能力补充。
+## 跟踪式增删改
 
-## 通过构造函数注入使用
+`InsertAsync`、`InsertRangeAsync`、`UpdateAsync`、`UpdateRangeAsync`、`DeleteAsync(entity)` 和 `DeleteRangeAsync` 最终都会调用共享 `DbContext` 的 `SaveChangesAsync`。因此它们保存的是**整个上下文**中的待处理更改，返回值也是本次 `SaveChangesAsync` 的结果，不只是传入实体数量。它们不会提交调用方已开启的显式事务。
+
+| 方法 | 当前行为 |
+| --- | --- |
+| `InsertAsync` / `InsertRangeAsync` | 将实体加入跟踪并保存。批量方法即使集合为空也会调用保存。 |
+| `UpdateAsync` / `UpdateRangeAsync` | 实体必须已跟踪，且不能处于 `Added` 或 `Deleted` 状态；调用保存，不会强制把所有列标记为已修改。 |
+| `DeleteAsync(entity)` / `DeleteRangeAsync` | 保存上下文中的待处理更改；软删除实体的额外规则见下文。 |
+
+示例：默认查询不跟踪实体，更新前需显式启用跟踪。
 
 ```csharp
-//注入EFCore仓储
-public CustomerAppService(IEfRepository<Customer> efRepo)
-{
-    _efRepo = efRepo;
-}
+var entity = await repository.FetchAsync(
+    x => x.Id == id,
+    noTracking: false);
 
-//单独注入Dapper仓储，非必要情况下不要单独注入。
-public CustomerAppService(IAdoExecuterWithQuerierRepository dapperRepo)
-{
-    _dapperRepo = dapperRepo;
-}
+entity.Name = "updated";
+await repository.UpdateAsync(entity);
 ```
 
-## EFCore仓储方法使用介绍
-### InsertAsync
-#### 方法签名
+跟踪式更新由 EF Core 的变更跟踪决定实际写入哪些映射属性。若实体的 `RowVersion` 已配置为并发令牌，EF Core 会在实际生成的 UPDATE 中检查原始版本；冲突时抛出 `DbUpdateConcurrencyException`。
+
+## 软删除与物理删除
+
+`AdncDbContext.SaveChanges` 会把模型中包含布尔型 `IsDeleted` 属性的已删除实体转换为软删除。仓储的 `DeleteAsync(entity)` 和 `DeleteRangeAsync` 对软删除实体有额外约束：
+
+- 软删除实体必须已被当前 `DbContext` 跟踪；否则抛出 `ArgumentException`。
+- 批量删除会先验证所有软删除实体，再改变任何实体的状态，避免验证失败时只删除了部分实体。
+- 删除目标实体时，其尚未保存的业务属性修改会被丢弃；只更新 `IsDeleted` 和修改审计字段。上下文中其他实体的待处理修改仍会照常保存。
+- 若实体仍处于 `Added` 状态，EF Core 会取消该实体的新增，而不是软删除数据库中的记录。
+- 不含 `IsDeleted` 映射属性的实体仍执行物理删除；这些实体仍可传入未跟踪实例。
+
+直接对 `DbContext` 调用 `Remove` 后再保存，也会经过 `AdncDbContext` 的软删除转换逻辑。使用仓储方法时请遵守上述跟踪要求。
+
+## 直接批量操作
+
+`ExecuteUpdateAsync` 和 `ExecuteDeleteAsync` 直接执行数据库操作，不通过变更跟踪，也不调用 `SaveChanges`。它们不会保存同一上下文中的其他待处理更改，也不会同步已跟踪实体。
+
 ```csharp
-/// <summary>
-/// 插入单个实体
-/// </summary>
-/// <param name="entity"><see cref="TEntity"/></param>
-/// <param name="cancellationToken"><see cref="CancellationToken"/></param>
-/// <returns></returns>
-Task<int> InsertAsync(TEntity entity, CancellationToken cancellationToken = default);
-```
-#### 单元测试
-```csharp
-[Fact]
-public async Task TestInsertSingle01()
-{
-    var customerRsp = fixture.Container.GetRequiredService<IEfRepository<Customer>>();
-    var customter = GenerateCustomer();
-    var id = customter.Id;
-    await customerRsp.InsertAsync(customter);
-
-    var newCust = await customerRsp.AdoQuerier.QueryAsync<Customer>("SELECT *  FROM customer WHERE Id=@Id", new { Id = id });
-    Assert.NotEmpty(newCust);
-}
-```
-### InsertRangeAsync
-#### 方法签名
-```csharp
-/// <summary>
-/// 批量插入实体
-/// </summary>
-/// <param name="entities"><see cref="TEntity"/></param>
-/// <param name="cancellationToken"><see cref="CancellationToken"/></param>
-/// <returns></returns>
-Task<int> InsertRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default);
-```
-#### 单元测试
-```csharp
-[Fact]
-public async Task TestInsertRange()
-{
-    var customerRsp = fixture.Container.GetRequiredService<IEfRepository<Customer>>();
-    var custLogsRsp = fixture.Container.GetRequiredService<IEfRepository<CustomerTransactionLog>>();
-
-    var customer = await customerRsp.FetchAsync(x => x.Id > 1);
-
-    var id0 = UnittestHelper.GetNextId();
-    var id1 = UnittestHelper.GetNextId();
-    var logs = new List<CustomerTransactionLog>
-    {
-        new CustomerTransactionLog{ Id=id0,Account=customer.Account,ChangedAmount=0,Amount=0,ChangingAmount=0,CustomerId=customer.Id,ExchangeType=ExchangeBehavior.Recharge,ExchageStatus=ExchageStatus.Finished,Remark="test"}
-        ,
-        new CustomerTransactionLog{ Id=id1,Account=customer.Account,ChangedAmount=0,Amount=0,ChangingAmount=0,CustomerId=customer.Id,ExchangeType=ExchangeBehavior.Recharge,ExchageStatus=ExchageStatus.Finished,Remark="test"}
-    };
-
-    await custLogsRsp.InsertRangeAsync(logs);
-
-    var logsFromDb = await custLogsRsp.Where(x => x.Id == id0 || x.Id == id1).ToListAsync();
-    Assert.NotEmpty(logsFromDb);
-    Assert.Equal(2, logsFromDb.Count);
-}
-```
-### UpdateAsync
-不指定更新字段，实体必须是跟踪状。
-#### 方法签名
-```csharp
-/// <summary>
-/// 更新单个实体
-/// </summary>
-/// <param name="entity"><see cref="TEntity"/></param>
-/// <param name="cancellationToken"><see cref="CancellationToken"/></param>
-/// <returns></returns>
-Task<int> UpdateAsync(TEntity entity, CancellationToken cancellationToken = default);
-```
-#### 单元测试
-```csharp
-[Fact]
-public async Task TestUpdateWithTraking()
-{
-    var customerRsp = fixture.Container.GetRequiredService<IEfRepository<Customer>>();
-
-    var cus1 = await InsertCustomer();
-    var cus2 = await InsertCustomer();
-
-    var ids = await customerRsp.AdoQuerier.QueryAsync<long>("SELECT Id FROM customer where ID in @ids ORDER BY ID", new { ids = new[] { cus1.Id, cus2.Id } });
-    var id0 = ids.ToArray()[0];
-
-    // IEfRepository<> disables tracking by default, so tracking must be enabled manually.
-    var customer = await customerRsp.FetchAsync(x => x.Id == id0, noTracking: false);
-    // The entity is already tracked.
-    customer.Realname = "Tracked01";
-    await customerRsp.UpdateAsync(customer);
-    var newCust1 = await customerRsp.AdoQuerier.QueryAsync<Customer>("SELECT * FROM customer WHERE Id=@Id", new { Id = id0 });
-    Assert.Equal("Tracked01", newCust1.FirstOrDefault().Realname);
-
-    var customerId = (await customerRsp.AdoQuerier.QueryAsync<long>("SELECT Id  FROM customerfinance limit 0,1")).FirstOrDefault();
-    customer = await customerRsp.FetchAsync(x => x.Id == customerId, x => x.FinanceInfo, noTracking: false);
-    customer.Account = "ParentChildUpdate01";
-    customer.FinanceInfo.Account = "ParentChildUpdate01";
-    await customerRsp.UpdateAsync(customer);
-    var newCust2 = await customerRsp.FetchAsync(x => x.Id == customerId, x => x.FinanceInfo);
-    Assert.Equal("ParentChildUpdate01", newCust2.Account);
-    Assert.Equal("ParentChildUpdate01", newCust2.FinanceInfo.Account);
-}
-```
-### ExecuteUpdateAsync
-指定更新字段，实体可以是任何状态。
-#### 方法签名
-```csharp
-/// <summary>
-/// Batch update.
-/// </summary>
-/// <param name="whereExpression">Query condition</param>
-/// <param name="setPropertyCalls">Fields to update</param>
-/// <param name="cancellationToken"><see cref="CancellationToken"/></param>
-/// <returns></returns>
-Task<int> ExecuteUpdateAsync(Expression<Func<TEntity, bool>> whereExpression, Expression<Func<SetPropertyCalls<TEntity>, SetPropertyCalls<TEntity>>> setPropertyCalls, CancellationToken cancellationToken = default);
-```
-#### 单元测试
-```csharp
-[Fact]
-public async Task TestUpdateAssigns()
-{
-    var customerRsp = fixture.Container.GetRequiredService<IEfRepository<Customer>>();
-
-    var cus1 = await InsertCustomer();
-    var cus2 = await InsertCustomer();
-    var cus3 = await InsertCustomer();
-    var cus4 = await InsertCustomer();
-
-    var ids = await customerRsp.AdoQuerier.QueryAsync<long>("SELECT Id FROM customer where ID in @ids ORDER BY ID", new { ids = new[] { cus1.Id, cus2.Id, cus3.Id, cus4.Id } });
-    var id0 = ids.ToArray()[0];
-    var customer = await customerRsp.FetchAsync(x=>x.Id == id0, noTracking: false);
-    // The entity is already tracked and specific columns are selected, so Realname will not be updated.
-    customer.Nickname = "UpdateSelectedColumn";
-    customer.Realname = "ColumnNotSelected";
-    await customerRsp.ExecuteUpdateAsync(x => x.Id == customer.Id,
-                                         setters => setters.SetProperty(c => c.Nickname, "UpdateSelectedColumn"));
-    var newCus = (await customerRsp.AdoQuerier.QueryAsync<Customer>("SELECT * FROM customer WHERE ID=@ID", customer)).FirstOrDefault();
-    Assert.Equal("UpdateSelectedColumn", newCus.Nickname);
-    Assert.NotEqual("ColumnNotSelected", newCus.Realname);
-}
+var affected = await repository.ExecuteUpdateAsync(
+    x => x.Id == id,
+    setters => setters.SetProperty(x => x.Name, "updated"));
 ```
 
+`ExecuteUpdateAsync` 对完整审计实体会追加 `ModifyBy`、`ModifyTime`。`ExecuteDeleteAsync` 对含 `IsDeleted` 属性的实体执行软删除，并更新可用的修改审计字段；其他实体执行物理删除。两者都会遵守查询上的全局过滤器，返回受影响行数。
 
-###  DeleteAsync
-根据Id删除
-#### 方法签名
-```csharp
-/// <summary>
-/// 删除实体
-/// </summary>
-/// <param name="keyValue">Id</param>
-/// <param name="cancellationToken"><see cref="CancellationToken"/></param>
-/// <returns></returns>
-Task<int> DeleteAsync(long keyValue, CancellationToken cancellationToken = default);
-```
-#### 单元测试
-```csharp
-[Fact]
-public async Task TestDelete()
-{
-    //single hard delete 
-    var customer = await this.InsertCustomer();
-    var customerFromDb = await _customerRsp.FindAsync(customer.Id);
-    Assert.Equal(customer.Id, customerFromDb.Id);
+批量操作不会自动检查并发令牌。需要乐观并发时，应在筛选条件中加入调用方持有的原始 `RowVersion`，并将受影响行数为 `0` 视为版本不匹配。批量操作也不会刷新跟踪对象；对同一记录混用批量和跟踪操作前，应先处理待保存的修改，必要时重新加载实体。
 
-    await _customerRsp.DeleteAsync(customer.Id);
-    var result = await _customerRsp.QueryAsync<Customer>("SELECT * FROM Customer WHERE ID=@Id", new { Id = customer.Id });
-    Assert.Empty(result);
-}
-```
-### ExecuteDeleteAsync
-根据条件批量删除
-#### 方法签名
-```csharp
-/// <summary>
-/// Batch delete entities.
-/// </summary>
-/// <param name="whereExpression">Query condition</param>
-/// <param name="cancellationToken"><see cref="CancellationToken"/></param>
-/// <returns></returns>
-Task<int> ExecuteDeleteAsync(Expression<Func<TEntity, bool>> whereExpression, CancellationToken cancellationToken = default);
-```
-#### 单元测试
-```csharp
-[Fact]
-public async Task TestDeleteRange()
-{
-    var customerRsp = fixture.Container.GetRequiredService<IEfRepository<Customer>>();
+## 查询
 
-    //batch hand delete
-    var cus1 = await InsertCustomer();
-    var cus2 = await InsertCustomer();
-    var total = await customerRsp.CountAsync(c => c.Id == cus1.Id || c.Id == cus2.Id);
-    Assert.Equal(2, total);
+`GetQueryable` 和 `FetchAsync` 默认使用 `AsNoTracking`；需要修改查询结果时传入 `noTracking: false`。在应用了 `AbstractEntityTypeConfiguration<TEntity>` 的实体上，软删除全局过滤器默认隐藏已删除记录；查询这类记录可使用 EF Core 的 `IgnoreQueryFilters()`。`writeDb: true` 会为查询添加仓储的主库路由标记，具体行为取决于数据库代理和读写分离配置。
 
-    await customerRsp.ExecuteDeleteAsync(c => c.Id == cus1.Id || c.Id == cus2.Id);
-    var result2 = await customerRsp.AdoQuerier.QueryAsync<Customer>("SELECT * FROM customer WHERE ID in @ids", new { ids = new[] { cus1.Id, cus2.Id } });
-    Assert.Equal(0, result2.Count());
-}
-```
-### FetchAsync
-根据查询条件返回第一条
-#### 方法签名
-```csharp
-/// <summary>
-/// 根据条件查询,返回单个实体
-/// </summary>
-/// <param name="whereExpression">查询条件</param>
-/// <param name="navigationPropertyPath">导航属性,可选参数</param>
-/// <param name="orderByExpression">排序字段，默认主键，可选参数</param>
-/// <param name="ascending">排序方式，默认逆序，可选参数</param>
-/// <param name="writeDb">是否读写库,默认false，可选参数</param>
-/// <param name="noTracking">是否开启跟踪，默认不开启，可选参数</param>
-/// <param name="cancellationToken"><see cref="CancellationToken"/></param>
-Task<TEntity> FetchAsync(Expression<Func<TEntity, bool>> whereExpression, Expression<Func<TEntity, dynamic>> navigationPropertyPath = null, Expression<Func<TEntity, object>> orderByExpression = null, bool ascending = false, bool writeDb = false, bool noTracking = true, CancellationToken cancellationToken = default);
-
-/// <summary>
-/// 根据条件查询,返回单个实体或对象
-/// </summary>
-/// <typeparam name="TResult">匿名对象</typeparam>
-/// <param name="selector">选择器</param>
-/// <param name="whereExpression">查询条件</param>
-/// <param name="orderByExpression">排序字段，默认主键，可选参数</param>
-/// <param name="ascending">排序方式，默认逆序，可选参数</param>
-/// <param name="writeDb">是否读写库,默认false，可选参数</param>
-/// <param name="noTracking">是否开启跟踪，默认不开启，可选参数</param>
-/// <param name="cancellationToken"><see cref="CancellationToken"/></param>
-Task<TResult> FetchAsync<TResult>(Expression<Func<TEntity, TResult>> selector, Expression<Func<TEntity, bool>> whereExpression, Expression<Func<TEntity, object>> orderByExpression = null, bool ascending = false, bool writeDb = false, bool noTracking = true, CancellationToken cancellationToken = default);
-```
-#### 单元测试
-```csharp
-[Fact]
-public async Task TestFetch()
-{
-    //指定列查询
-    var customer = await _customerRsp.FetchAsync(x => new { x.Id, x.Account}, x => x.Id > 1);
-    Assert.NotNull(customer);
-
-    //指定列查询，指定列包含导航属性
-    var customer2 = await _customerRsp.FetchAsync(x => new { x.Id, x.Account, x.FinanceInfo }, x => x.Id > 1);
-    Assert.NotNull(customer2);
-
-    //不指定列查询
-    var customer3 = await _customerRsp.FetchAsync(x => x.Id > 1);
-    Assert.NotNull(customer3);
-
-    //不指定列查询，预加载导航属性
-    var customer4 = await _customerRsp.FetchAsync(x => x.Id > 1, x => x.FinanceInfo);
-    Assert.NotNull(customer4);
-}
-```
-### AnyAsync 
-查询实体是否已经存在，调用Ef的原生方法。
-#### 方法签名
-```csharp
-/// <summary>
-/// 根据条件查询实体是否存在
-/// </summary>
-/// <param name="whereExpression">查询条件</param>
-/// <param name="writeDb">是否读写库，默认false,可选参数</param>
-/// param name="cancellationToken"><see cref="CancellationToken"/></param>
-/// <returns></returns>
-Task<bool> AnyAsync(Expression<Func<TEntity, bool>> whereExpression, bool writeDb = false, CancellationToken cancellationToken = default);
-```
-
-### CountAsync 
-统计符合条件的实体数量，调用Ef的原生方法。
-#### 方法签名
-```csharp
-/// <summary>
-/// 统计符合条件的实体数量
-/// </summary>
-/// <param name="whereExpression">查询条件</param>
-/// <param name="writeDb">是否读写库，默认false,可选参数</param>
-/// param name="cancellationToken"><see cref="CancellationToken"/></param>
-/// <returns></returns>
-Task<int> CountAsync(Expression<Func<TEntity, bool>> whereExpression, bool writeDb = false, CancellationToken cancellationToken = default);
-```
-### Where,GetAll 
-这是两个万能查询方法，根据查询条件返回一个IQueryable。
-`GetAll()` `==` `Where(x=>true)`
-#### 方法签名
-```csharp
-/// <summary>
-/// 根据条件查询，返回IQueryable<TEntity>
-/// </summary>
-/// <param name="expression">查询条件</param>
-/// <param name="writeDb">是否读写库，默认false,可选参数</param>
-/// <param name="noTracking">是否开启跟踪，默认false,可选参数</param>
-IQueryable<TEntity> Where(Expression<Func<TEntity, bool>> expression, bool writeDb = false, bool noTracking = true);
-
- /// <summary>
- /// 返回IQueryable<TEntity>
- /// </summary>
- /// <param name="writeDb">是否读写库，默认false,可选参数</param>
- /// <param name="noTracking">是否开启跟踪，默认false,可选参数</param>
-IQueryable<TEntity> GetAll(bool writeDb = false, bool noTracking = true);
-```
-#### 单元测试
-```csharp
-//测试查询
-[Fact]
-public async Task TestWhereAndGetAll()
-{
-    //返回集合
-    var customers = await _customerRsp.Where(x => x.Id > 1).ToListAsync();
-    Assert.NotEmpty(customers);
-
-    //返回单个
-    var customer = await _customerRsp.Where(x => x.Id > 1).OrderByDescending(x => x.Id).FirstOrDefaultAsync();
-    Assert.NotNull(customer);
-
-    //组合查询
-    //GetAll() = Where(x=>true)
-    var customerAll = _customerRsp.GetAll();
-    var custsLogs = _custLogsRsp.GetAll();
-
-    var logs = await customerAll.Join(custsLogs, c => c.Id, t => t.CustomerId, (c, t) => new
-    {
-        t.Id
-        ,
-        t.CustomerId
-        ,
-        t.Account
-        ,
-        t.ChangedAmount
-        ,
-        t.ChangingAmount
-        ,
-        c.Realname
-    })
-    .Where(c => c.Id > 1)
-    .ToListAsync();
-
-    Assert.NotEmpty(logs);
-}
-```
----
-
-如有帮助，欢迎 [star & fork](https://github.com/alphayu/adnc)。
+> `ExecuteUpdateAsync`、`ExecuteDeleteAsync` 的详细注意事项和事务边界见本目录的事务文档。

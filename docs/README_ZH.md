@@ -1,8 +1,13 @@
 # ADNC 文档
 
-ADNC 是一套面向模块化单体、分布式应用及微服务系统的实用 .NET 8 参考架构。
+ADNC 是一套基于 .NET 10、面向模块化单体、分布式应用及微服务系统的实用参考架构。
 
-本文档站使用 Docsify 构建，并按主题组织。新用户建议先阅读快速上手与 Docker 部署文档；已有项目经验的读者可以直接进入开发、数据访问、分布式能力或运维相关章节。
+本文档站使用 Docsify 构建，并按主题组织。可以先阅读两个 Demo 指南了解不同架构示例，再按需查看框架的快速上手、开发、数据访问、分布式能力与运维文档。
+
+## Demo 指南
+
+- [微服务 Demo](demos/microservices-zh)
+- [Modulith Demo](demos/modulith-zh)
 
 ## 入门
 
@@ -44,7 +49,7 @@ ADNC 是一套面向模块化单体、分布式应用及微服务系统的实用
 
 ## 架构
 
-- [整体架构图](architecture/adnc-overall-architecture.svg)
+- [整体架构图](assets/images/adnc_framework-e1682145003197.png)
 - [ADR-001: 优先采用模块化单体架构](architecture/adr/ADR-001-modular-monolith-first)
 
 ## Language

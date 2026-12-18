@@ -32,7 +32,7 @@ Contracts/
 
 ## 4. DTO Mapping
 
-- Use Mapster or AutoMapper to convert between entities and DTOs.
+- Use Mapster to convert between entities and DTOs.
 - DTOs are only used to carry data and should not contain business logic.
 
 ## 5. Transaction Control

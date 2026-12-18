@@ -1,7 +1,7 @@
 namespace Adnc.Infra.EventBus;
 
 [Serializable]
-public abstract class BaseEvent
+public abstract class BaseEvent : IEvent
 {
     public BaseEvent()
     {
@@ -29,21 +29,21 @@ public abstract class BaseEvent
     public string EventSource { get; set; } = string.Empty;
 
     /// <summary>
-    /// Method that handles the event
+    /// Stable consumer identifier for idempotent processing
     /// </summary>
     public string EventTarget { get; set; } = string.Empty;
 }
 
 [Serializable]
-public class EventEntity<TData> : BaseEvent
+public class BaseEvent<TData> : BaseEvent
     where TData : class
 {
-    public EventEntity()
+    public BaseEvent()
         : base()
     {
     }
 
-    public EventEntity(long id, TData data, string source)
+    public BaseEvent(long id, TData data, string source)
         : base(id, source)
     {
         Data = data;

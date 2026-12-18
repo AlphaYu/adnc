@@ -27,7 +27,7 @@ public class DefaultJsonSerializer : ISerializer
     /// <returns>The deserialize.</returns>
     /// <param name="bytes">Bytes.</param>
     /// <typeparam name="T">The 1st type parameter.</typeparam>
-    public T Deserialize<T>(byte[] bytes)
+    public T? Deserialize<T>(byte[] bytes)
     {
         return JsonSerializer.Deserialize<T>(bytes, _jsonSerializerOption);
     }
@@ -38,7 +38,7 @@ public class DefaultJsonSerializer : ISerializer
     /// <returns>The deserialize.</returns>
     /// <param name="bytes">Bytes.</param>
     /// <param name="type">Type.</param>
-    public object Deserialize(byte[] bytes, Type type)
+    public object? Deserialize(byte[] bytes, Type type)
     {
         return JsonSerializer.Deserialize(bytes, type, _jsonSerializerOption);
     }
@@ -48,7 +48,7 @@ public class DefaultJsonSerializer : ISerializer
     /// </summary>
     /// <returns>The object.</returns>
     /// <param name="value">Value.</param>
-    public object DeserializeObject(ArraySegment<byte> value)
+    public object? DeserializeObject(ArraySegment<byte> value)
     {
         var jr = new Utf8JsonReader(value);
         jr.Read();
@@ -56,7 +56,7 @@ public class DefaultJsonSerializer : ISerializer
         {
             jr.Read();
             var typeName = Encoding.UTF8.GetString(jr.ValueSpan.ToArray());
-            var type = Type.GetType(typeName, throwOnError: true);
+            var type = Type.GetType(typeName, throwOnError: true) ?? throw new TypeLoadException(typeName);
 
             jr.Read();
             return JsonSerializer.Deserialize(ref jr, type, _jsonSerializerOption);

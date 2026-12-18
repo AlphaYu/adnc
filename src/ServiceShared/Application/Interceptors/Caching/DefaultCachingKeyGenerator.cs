@@ -1,0 +1,83 @@
+using System.Text;
+
+namespace Adnc.Shared.Application.Interceptors;
+
+/// <summary>
+/// Default Adnc.Infra.Redis key generator.
+/// </summary>
+public class DefaultCachingKeyGenerator : ICachingKeyGenerator
+{
+    private const char LinkChar = ':';
+
+    //public string GetCacheKey(MethodInfo methodInfo, object[] args, string prefix)
+    //{
+    //    var methodArguments = args?.Any() == true
+    //                              ? args.Select(ParameterCacheKeys.GenerateCacheKey)
+    //                              : new[] { "0" };
+    //    return GenerateCacheKey(methodInfo, prefix, methodArguments);
+    //}
+
+    public string GetCacheKey(MethodInfo methodInfo, object?[]? args, string prefix)
+    {
+        IEnumerable<string?> methodArguments = ["0"];
+        if (args?.Length > 0)
+        {
+            var cacheParams = methodInfo.GetParameters().Where(x => x.GetCustomAttribute<CachingParamAttribute>() != null)
+                                                                            .Select(x => x.Position);
+
+            if (cacheParams?.Any() == true)
+            {
+                methodArguments = args.Where((_, index) => cacheParams.Contains(index))
+                                                          .Select(ParameterCacheKeys.GenerateCacheKey);
+            }
+            else
+            {
+                methodArguments = args.Select(ParameterCacheKeys.GenerateCacheKey);
+            }
+        }
+        return GenerateCacheKey(methodInfo, prefix, methodArguments);
+    }
+
+    public string[] GetCacheKeys(MethodInfo methodInfo, object?[]? args, string prefix)
+    {
+        var cacheKeys = new List<string>();
+        if (args?.Length > 0 && args[0] is Array array)
+        {
+            foreach (var arg0 in array)
+            {
+                var cloneArgs = (object?[])args.Clone();
+                cloneArgs[0] = arg0;
+                cacheKeys.Add(GetCacheKey(methodInfo, cloneArgs, prefix));
+            }
+        }
+        else
+        {
+            cacheKeys.Add(GetCacheKey(methodInfo, args, prefix));
+        }
+
+        return cacheKeys.ToArray();
+    }
+
+    public string GetCacheKeyPrefix(MethodInfo methodInfo, string prefix)
+    {
+        if (!string.IsNullOrWhiteSpace(prefix))
+        {
+            return $"{prefix}{LinkChar}";
+        }
+
+        var typeName = methodInfo.DeclaringType?.Name;
+        var methodName = methodInfo.Name;
+
+        return $"{typeName}{LinkChar}{methodName}{LinkChar}";
+    }
+
+    private string GenerateCacheKey(MethodInfo methodInfo, string prefix, IEnumerable<string?> parameters)
+    {
+        var cacheKeyPrefix = GetCacheKeyPrefix(methodInfo, prefix);
+
+        var builder = new StringBuilder();
+        builder.Append(cacheKeyPrefix);
+        builder.Append(string.Join(LinkChar.ToString(), parameters));
+        return builder.ToString();
+    }
+}

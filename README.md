@@ -1,4 +1,4 @@
-# <div align="center"><img src="./docs/assets/images/adnc-github.png" alt="ADNC A pragmatic .NET 8 framework for modular monoliths to evolve seamlessly into distributed microservices." style="zoom:50%;" /></div>
+# <div align="center"><img src="./docs/assets/images/adnc-github.png" alt="ADNC A .NET 10 framework with reusable infrastructure and examples for modular monoliths and microservices." style="zoom:50%;" /></div>
 
 <div align="center">
   <a href="./LICENSE"><img alt="GitHub license" src="https://img.shields.io/github/license/AlphaYu/Adnc"/></a>
@@ -7,7 +7,7 @@
   <img alt="Visitors" src="https://komarev.com/ghpvc/?username=alphayu&color=red&label=Visitors"/>
 </div>
 <p align="center">
-  A pragmatic .NET 8 framework for modular monoliths to evolve seamlessly into distributed microservices.
+  A pragmatic .NET 10 framework for modular monoliths to evolve seamlessly into distributed microservices.
 </p>
 <p align="center">
   <a href="#why-adnc">Why ADNC</a> ·
@@ -22,110 +22,264 @@
 
 ## What Is ADNC?
 
-`ADNC` is an open-source `.NET 8` framework for building modular business systems that can evolve from modular monoliths into distributed microservices. It brings together the infrastructure, conventions, and sample services that teams typically need when building production-grade systems: gateway routing, service discovery, centralized configuration, authentication, inter-service communication, event-driven integration, persistence, caching, observability, resilience, and deployment support.
+ADNC is an open-source framework for building business applications with .NET 10. It provides reusable infrastructure and shared service components for common needs such as authentication, service discovery, configuration, database access, caching, messaging, and observability.
 
-The repository is both a framework and a working reference implementation. It includes reusable `Adnc.Infra.*` packages, shared service-layer packages, an Ocelot gateway, a multi-service demo domain, database scripts, Docker Compose infrastructure assets, and English/Chinese documentation.
+The repository includes two runnable demos: a microservices system and a modular monolith (Modulith). It also contains the Ocelot gateway, database scripts, Docker Compose files, and documentation in English and Chinese.
 
-ADNC is intentionally not a one-size-fits-all template. It demonstrates how different service shapes can coexist in the same system: classic layered services, compact single-project services, and DDD-style services with explicit domain layers.
+The demos use different project structures. Some services follow a traditional layered structure, some are kept in a single project, and others have separate domain layers. They are examples of different ways to organize services, not a requirement that every application follow the same layout.
 
-## Why ADNC
+## Why ADNC?
 
-**Distributed systems fail most often at the boundaries.** 
-Service ownership, data consistency, configuration drift, and integration contracts are where real complexity lies. ADNC focuses on solving these **boundary challenges** rather than just scaffolding simple controllers and repositories.
+Building distributed business systems involves more than creating APIs and accessing databases. Teams also need to deal with service boundaries, data consistency, configuration, communication between services, and operational concerns.
 
-ADNC is built on three core pillars:
+ADNC brings common infrastructure for these tasks into reusable packages. The demos show how the packages fit together in both a modular monolith and a microservices system.
 
-*   **Modular Monolith First** – Design with strict boundaries from day one. *Stop the "Big Ball of Mud" before it starts.*
-*   **Strategic Evolution** – Extract services only when scale justifies complexity. *Distributed systems are a cost, not a feature.*
-*   **Enterprise Infrastructure** – Production-ready building blocks for .NET 8. *Focus on business behavior, not plumbing.*
+ADNC may be useful if you:
 
-#### Use ADNC when you need:
-- **A Strategic Baseline:** A pragmatic .NET 8 framework that balances simplicity and scalability.
-- **Seamless Evolution:** A path to evolve modular monoliths into distributed microservices without massive rewrites.
-- **Architectural Discipline:** Consistent infrastructure abstractions (Caching, Messaging, Auth) across services.
-- **Production Realism:** A demo including Gateway, Identity, CAP (Event Bus), SkyWalking (Tracing), and more.
+- Want a starting point with common .NET infrastructure already integrated.
+- Need examples of both modular monolith and microservices architectures.
+- Prefer to keep business logic in application-specific projects while reusing infrastructure.
+- Want to study practical integrations with tools such as Consul, CAP, RabbitMQ, Redis, EF Core, Dapper, and Ocelot.
 
-#### ADNC is not:
-- A black-box platform that hides .NET application architecture.
-- A code generator that produces architecture without intent.
-- A microservice-only template that forces every bounded context to be deployed independently from day one.
-- A benchmark claim. Performance notes are scenario references, not guarantees.
+ADNC is not intended to hide the underlying .NET architecture or generate an application without design decisions. It does not require every business module to become an independently deployed service.
 
 ## Design Principles
 
-**Modular first, distributed when necessary**
-Service boundaries should be explicit before deployment boundaries become expensive. ADNC helps teams establish clear modular boundaries first and introduce distributed deployment only when it is actually needed.
+**Start with clear module boundaries**
 
-**Different domains deserve different shapes**
-A simple CRUD service shouldn't be forced into the same complexity as a domain-heavy service. ADNC promotes informed trade-offs across different project styles.
+Keep related business capabilities together and make their dependencies explicit. A modular monolith can be a good starting point; services can be separated later when there is a concrete reason to do so.
 
-**Shared Infrastructure, Owned Business Logic**
-Cross-cutting concerns (Caching, Repositories, Events, Logging) are centralized in reusable building blocks. Business logic remains pure and isolated within service-specific Application and Domain layers.
+**Use the structure that fits the service**
 
-**Operational concerns are first-class citizens**
-Configuration, Tracing, Gateway routing, and HealthChecks are treated as core architectural requirements, not operational afterthoughts.
+A small CRUD-oriented service may not need the same project structure as a domain-heavy service. The demos intentionally show more than one approach.
 
-**Prefer replaceable integrations over reinvention**
-ADNC orchestrates the best of the .NET ecosystem—**Consul, Cap, EF Core, Dapper, Redis, SkyAPM**—behind consistent conventions rather than reinventing the wheel.
+**Reuse infrastructure, keep business logic close to its domain**
+
+Common concerns such as persistence, caching, messaging, authentication, and logging belong in reusable components. Business rules should remain with the service or module that owns them.
+
+**Include operational needs in the design**
+
+Configuration, service discovery, logging, tracing, health checks, and deployment are part of running a system. The repository includes examples and supporting components for these areas.
+
+**Build on the .NET ecosystem**
+
+ADNC integrates existing libraries, including Ocelot, Consul, Refit, gRPC, EF Core, Dapper, CAP, RabbitMQ, Redis, Polly, and NLog. It focuses on bringing them together with consistent conventions rather than replacing them.
 
 ## Architecture at a Glance
 
-![adnc-framework](./docs/assets/images/adnc_framework-e1682145003197.png)
+The repository brings together the Ocelot gateway, reusable infrastructure packages, shared service-layer libraries, and demo applications. The diagrams below show project dependencies within the infrastructure and shared-service solutions.
 
-At a high level, ADNC is organized into four parts:
+### Infrastructure Package Dependencies
 
-| Layer                | Responsibility                                               |
-| -------------------- | ------------------------------------------------------------ |
-| Gateway              | Ocelot-based API gateway, routing, authentication integration, Consul provider, resilience policies |
-| Infrastructure       | Reusable packages for Consul, Redis, repositories, event bus, ID generation, helpers, and core primitives |
-| Shared Service Layer | Common application, domain, repository, remote-call, and web API building blocks |
-| Demo Services        | Business services that show layered, compact, and DDD-oriented service structures |
-
-### Infrastructure Packages
-
-The `src/Infrastructures` directory contains reusable packages under the `Adnc.Infra.*` namespace.
-
-| Area                                | Projects                                                     |
-| ----------------------------------- | ------------------------------------------------------------ |
-| Core primitives                     | `Adnc.Infra.Core`, `Adnc.Infra.Helper`                       |
-| Service discovery and configuration | `Adnc.Infra.Consul`                                          |
-| Event bus                           | `Adnc.Infra.EventBus`                                        |
-| ID generation                       | `Adnc.Infra.IdGenerater`                                     |
-| Redis                               | `Adnc.Infra.Redis`, `Adnc.Infra.Redis.Caching`               |
-| Repository abstraction              | `Adnc.Infra.Repository`                                      |
-| Repository implementations          | `Adnc.Infra.Repository.Dapper`, `Adnc.Infra.Repository.EfCore`, `Adnc.Infra.Repository.EfCore.MySql`, `Adnc.Infra.Repository.EfCore.SqlServer`, `Adnc.Infra.Repository.EfCore.MongoDB` |
+The diagram shows direct `ProjectReference` relationships among projects in `src/Infrastructures`.
 
 - NuGet: [packages matching `adnc.infra`](https://www.nuget.org/packages?q=adnc.infra)
 
-![ADNC infrastructure packages](./docs/assets/images/adnc-framework-2.png)
+```mermaid
+%%{init: {
+  "theme": "base",
+  "flowchart": {
+    "curve": "basis",
+    "nodeSpacing": 35,
+    "rankSpacing": 55,
+    "htmlLabels": true
+  },
+  "themeVariables": {
+    "fontFamily": "Arial, sans-serif",
+    "fontSize": "14px",
+    "lineColor": "#94A3B8",
+    "textColor": "#1E293B",
+    "clusterBkg": "#F8FAFC",
+    "clusterBorder": "#CBD5E1"
+  }
+}}%%
 
-### Shared Service Packages
+flowchart TB
 
-The `src/ServiceShared` directory contains reusable service-level building blocks under the `Adnc.Shared.*` namespace.
+    subgraph Foundation["01 · FOUNDATION"]
+        direction TB
+        Core["Adnc.Infra.Core"]
+    end
 
-| Area                         | Projects                                                     |
-| ---------------------------- | ------------------------------------------------------------ |
-| Shared constants and context | `Adnc.Shared`                                                |
-| Application layer            | `Adnc.Shared.Application`, `Adnc.Shared.Application.Contracts` |
-| Domain layer                 | `Adnc.Shared.Domain`                                         |
-| Repository layer             | `Adnc.Shared.Repository`                                     |
-| Remote calls                 | `Adnc.Shared.Remote`                                         |
-| Web API infrastructure       | `Adnc.Shared.WebApi`                                         |
+    subgraph BusinessSupport["02 · BUSINESS SUPPORT UTILITIES"]
+        direction TB
+        Helper["Adnc.Infra.Helper"]
+    end
+
+    subgraph Discovery["03 · SERVICE DISCOVERY"]
+        direction TB
+        Consul["Adnc.Infra.Consul"]
+    end
+
+    subgraph DataAccess["04 · DATA ACCESS"]
+        direction TB
+        Repository["Adnc.Infra.Repository"]
+        Dapper["Adnc.Infra.Repository.Dapper"]
+        EfCore["Adnc.Infra.Repository.EfCore"]
+        MySql["Adnc.Infra.Repository.EfCore.MySql"]
+        SqlServer["Adnc.Infra.Repository.EfCore.SqlServer"]
+
+        Repository ~~~ Dapper
+        Dapper ~~~ EfCore
+        MySql ~~~ SqlServer
+    end
+
+    subgraph Messaging["05 · MESSAGING"]
+        direction TB
+        EventBus["Adnc.Infra.EventBus"]
+        Cap["Adnc.Infra.EventBus.Cap"]
+    end
+
+    subgraph Caching["06 · CACHING"]
+        direction TB
+        Redis["Adnc.Infra.Redis"]
+        RedisCaching["Adnc.Infra.Redis.Caching"]
+    end
+
+    subgraph IDGeneration["07 · ID GENERATION"]
+        direction TB
+        IdGenerator["Adnc.Infra.IdGenerater"]
+    end
+
+    Consul --> Core
+
+    Dapper --> Core
+    Dapper --> Repository
+
+    EfCore --> Core
+    EfCore --> Repository
+
+    MySql --> EfCore
+    MySql --> Repository
+
+    SqlServer --> EfCore
+    SqlServer --> Repository
+
+    Cap --> EventBus
+    Cap --> Core
+
+    Redis --> Core
+
+    RedisCaching --> Core
+    RedisCaching --> Redis
+
+    IdGenerator --> Redis
+    IdGenerator --> Core
+
+    classDef core fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A,stroke-width:2px
+    classDef helper fill:#F3E8FF,stroke:#9333EA,color:#581C87,stroke-width:1.5px
+    classDef discovery fill:#E0F2FE,stroke:#0284C7,color:#075985
+    classDef data fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef messaging fill:#FFEDD5,stroke:#EA580C,color:#9A3412
+    classDef caching fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef idgen fill:#FCE7F3,stroke:#DB2777,color:#831843
+
+    class Core core
+    class Helper helper
+    class Consul discovery
+    class Repository,Dapper,EfCore,MySql,SqlServer data
+    class EventBus,Cap messaging
+    class Redis,RedisCaching caching
+    class IdGenerator idgen
+
+    style Foundation fill:#EFF6FF,stroke:#93C5FD,stroke-width:1.5px
+    style BusinessSupport fill:#FAF5FF,stroke:#D8B4FE,stroke-width:1.5px
+    style Discovery fill:#F0F9FF,stroke:#7DD3FC,stroke-width:1px
+    style DataAccess fill:#F0FDF4,stroke:#86EFAC,stroke-width:1px
+    style Messaging fill:#FFF7ED,stroke:#FDBA74,stroke-width:1px
+    style Caching fill:#FFFBEB,stroke:#FCD34D,stroke-width:1px
+    style IDGeneration fill:#FDF2F8,stroke:#F9A8D4,stroke-width:1px
+```
+
+### Shared Service Package Dependencies
+
+The diagram shows direct `ProjectReference` relationships among `Adnc.Shared.*` projects only. References to `Adnc.Infra.*`, third-party NuGet packages, and other projects are not shown.
 
 - NuGet: [packages matching `adnc.shared`](https://www.nuget.org/packages?q=adnc.shared)
 
-<img src="./docs/assets/images/adnc-framework-3.png" alt="ADNC shared service packages" style="zoom:80%;" />
+```mermaid
+%%{init: {
+  "theme": "base",
+  "flowchart": {
+    "curve": "basis",
+    "nodeSpacing": 45,
+    "rankSpacing": 65,
+    "htmlLabels": true
+  },
+  "themeVariables": {
+    "fontFamily": "Arial, sans-serif",
+    "fontSize": "14px",
+    "lineColor": "#94A3B8",
+    "textColor": "#1E293B",
+    "clusterBkg": "#F8FAFC",
+    "clusterBorder": "#CBD5E1"
+  }
+}}%%
+
+flowchart TB
+
+    subgraph Presentation["01 · PRESENTATION"]
+        WebApi["Adnc.Shared.WebApi"]
+    end
+
+    subgraph ApplicationLayer["02 · APPLICATION"]
+        Application["Adnc.Shared.Application"]
+        Contracts["Adnc.Shared.Application.Contracts"]
+    end
+
+    subgraph DomainLayer["03 · DOMAIN"]
+        Domain["Adnc.Shared.Domain"]
+    end
+
+    subgraph SharedInfrastructure["04 · SHARED COMPONENTS"]
+        Repository["Adnc.Shared.Repository"]
+        Remote["Adnc.Shared.Remote"]
+        Shared["Adnc.Shared"]
+    end
+
+    WebApi --> Contracts
+    WebApi --> Remote
+    WebApi --> Shared
+
+    Application --> Contracts
+    Application --> Repository
+    Application --> Remote
+    Application --> Shared
+
+    Domain --> Shared
+
+    Remote --> Shared
+
+    classDef presentation fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A,stroke-width:2px
+    classDef application fill:#E0F2FE,stroke:#0284C7,color:#075985
+    classDef contracts fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef domain fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef infrastructure fill:#FFEDD5,stroke:#EA580C,color:#9A3412
+    classDef shared fill:#FEF3C7,stroke:#D97706,color:#78350F
+
+    class WebApi presentation
+    class Application application
+    class Contracts contracts
+    class Domain domain
+    class Repository,Remote infrastructure
+    class Shared shared
+
+    style Presentation fill:#EFF6FF,stroke:#93C5FD,stroke-width:1.5px
+    style ApplicationLayer fill:#F0F9FF,stroke:#7DD3FC,stroke-width:1.5px
+    style DomainLayer fill:#F0FDF4,stroke:#86EFAC,stroke-width:1.5px
+    style SharedInfrastructure fill:#FFF7ED,stroke:#FDBA74,stroke-width:1.5px
+```
 
 ## Core Capabilities
 
 | Capability            | ADNC Direction                                               |
 | --------------------- | ------------------------------------------------------------ |
 | API gateway           | Ocelot gateway with routing, Consul integration, authentication, and Polly support |
-| Service discovery     | Consul-based registration and discovery                      |
-| Configuration         | Local environment settings plus Consul-backed configuration center |
+| Service discovery     | Direct calls, Consul registration and discovery, or Kubernetes Service DNS |
+| Configuration         | File or Consul KV configuration for services; Ocelot route storage is configured separately |
 | Service communication | Refit-based HTTP clients and gRPC clients via `Grpc.Net.ClientFactory` |
 | Event integration     | CAP, RabbitMQ, integration event contracts, and event tracking support |
-| Persistence           | EF Core, Dapper, MySQL, SQL Server, and MongoDB-oriented infrastructure |
+| Persistence           | EF Core, Dapper, MySQL, SQL Server                            |
 | Transactions          | Unit of Work support and eventual consistency through CAP    |
 | Caching               | Redis provider, distributed cache abstraction, distributed locks, and Bloom filter support |
 | Security              | JWT authentication, authorization helpers, shared web API infrastructure |
@@ -137,18 +291,18 @@ The `src/ServiceShared` directory contains reusable service-level building block
 
 | Category                   | Technologies                                 |
 | -------------------------- | -------------------------------------------- |
-| Runtime                    | `.NET 8`                                     |
+| Runtime                    | `.NET 10`                                    |
 | Gateway                    | Ocelot                                       |
 | Registry and configuration | Consul                                       |
 | Remote calls               | Refit, gRPC                                  |
-| Persistence                | EF Core, Dapper, MySQL, SQL Server, MongoDB  |
+| Persistence                | EF Core, Dapper, MySQL, SQL Server             |
 | Messaging and consistency  | CAP, RabbitMQ                                |
 | Cache                      | Redis                                        |
 | Resilience                 | Polly                                        |
 | Logging and tracing        | NLog, Loki, SkyAPM, SkyWalking               |
 | Metrics and health         | Prometheus packages, AspNetCore HealthChecks |
 | API and validation         | Swashbuckle, FluentValidation                |
-| Mapping                    | AutoMapper                                   |
+| Mapping                    | Mapster                                      |
 
 ## Repository Structure
 
@@ -158,14 +312,16 @@ adnc
 ├── database/                  Database initialization script
 ├── deploy/                    Docker Compose assets for staging-like infrastructure
 ├── docs/
+│   ├── demos/                 Demo guides in English and Chinese
 │   ├── architecture/          Architecture decision records
-│   └── wiki/                  English and Chinese documentation source
+│   └── wiki/                  English and Chinese framework documentation
 ├── src/
 │   ├── Infrastructures/       ADNC infrastructure packages
 │   ├── ServiceShared/         Shared service-layer building blocks
 │   ├── Gateways/              Ocelot gateway
-│   └── Demo/                  Demo microservices
-├── test/                      Test-related projects
+│   ├── Demos/Microservices/                  Demo microservices
+│   └── Demos/Modulith/          Modular monolith demo
+├── tests/                     Test-related projects
 ├── README.md
 ├── README_ZH.md
 └── LICENSE
@@ -178,120 +334,45 @@ adnc
 | `src/Adnc.sln`                        | Main solution containing the ADNC framework projects |
 | `src/Infrastructures/Adnc.Infra.sln`  | Infrastructure-only solution                         |
 | `src/ServiceShared/Adnc.Shared.sln`   | Shared service-layer solution                        |
-| `src/Demo/Adnc.Demo.sln`              | Demo service solution                                |
+| `src/Adnc.Microservices.sln`              | Microservices demo solution                         |
+| `src/Adnc.Modulith.sln`               | Modular monolith demo solution                      |
 | `src/Gateways/Ocelot/Adnc.Ocelot.sln` | Ocelot gateway solution                              |
 
 Build configuration is centralized through:
 
-- `src/Directory.Build.props`: shared build settings, including `net8.0`, nullable reference types, implicit usings, package metadata, and documentation generation.
+- `src/Directory.Build.props`: shared build settings, including `net10.0`, nullable reference types, implicit usings, package metadata, and documentation generation.
 - `src/Directory.Packages.props`: Central Package Management for NuGet versions.
 - `src/.editorconfig`: cross-editor code style configuration.
 
 ## Getting Started
 
-The fastest way to get started is to follow the quick start guide. The demo requires infrastructure such as Consul, Redis, RabbitMQ, MySQL, logging components, and service configuration, so the startup sequence matters.
+Use the quick start guide for the microservices demo. The two demos have separate setup instructions and solutions.
 
-1. Install the `.NET 8 SDK`.
-2. Read the [ADNC Quick Start Guide](https://docs.aspdotnetcore.net/wiki/en/02-quickstart).
-3. Open `src/Adnc.sln` for framework packages or `src/Demo/Adnc.Demo.sln` for demo services.
-4. Prepare infrastructure from the quick start guide or the Docker Compose assets in `deploy/staging`.
-5. Initialize demo data from [`database/mysql/adnc.sql`](./database/mysql/adnc.sql).
-6. Start the gateway and demo services in the documented order.
+1. Choose a guide: [Microservices](https://docs.aspdotnetcore.net/demos/microservices-en) or [Modulith](https://docs.aspdotnetcore.net/demos/modulith-en).
+2. Open `src/Adnc.sln` for framework packages, `src/Adnc.Microservices.sln` for microservices, or `src/Adnc.Modulith.sln` for the Modulith.
 
-For Docker-oriented setup, use the [Quick Docker Deployment Guide](https://docs.aspdotnetcore.net/wiki/en/03-quickly-docker-deploy).
+For microservices deployment, see the [Quick Docker Deployment Guide](https://docs.aspdotnetcore.net/wiki/en/03-quickly-docker-deploy).
 
-## Demo Domain
+## Demos
 
-The demo contains five business services and shared cross-service contracts. Each service uses a different structure to make the architectural trade-offs visible.
+ADNC includes two complementary examples. The microservices demo shows independently hosted services and distributed integration; the Modulith demo shows explicit module boundaries in one host and process.
 
-| Service | Business Scope                                               | Architecture Style                                           |
-| ------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| Admin   | Organization, users, roles, permissions, dictionaries, and configuration | Classic layered architecture with separated application contracts |
-| Maint   | Logs, audits, and operations management                      | Classic layered architecture with contracts merged into the application layer |
-| Cust    | Customer management                                          | Minimal single-project service                               |
-| Ord     | Order management                                             | DDD-style service with a domain layer                        |
-| Whse    | Warehouse management                                         | DDD-style service with a domain layer                        |
-
-### Shared Contracts
-
-```text
-src/Demo/Shared
-├── Remote.Event/      Integration event contracts
-├── Remote.Grpc/       gRPC client definitions
-├── Remote.Http/       HTTP client definitions
-├── protos/            gRPC protocol definitions
-└── resources/         Shared configuration and resources
-```
-
-### Service Layouts
-
-```text
-Admin/
-├── Api/
-├── Application/
-├── Application.Contracts/
-└── Repository/
-
-Maint/
-├── Api/
-├── Application/
-└── Repository/
-
-Cust/
-└── Api/
-
-Ord/
-├── Api/
-├── Application/
-├── Domain/
-└── Migrations/
-
-Whse/
-├── Api/
-├── Application/
-├── Domain/
-└── Migrations/
-```
+| Demo | Focus | Guide |
+| ---- | ----- | ----- |
+| Microservices | Five services with varied project structures, a gateway, and cross-service contracts | [English](https://docs.aspdotnetcore.net/demos/microservices-en) · [中文](https://docs.aspdotnetcore.net/demos/microservices-zh) |
+| Modulith | Customer, Catalog, and Ordering modules in one host, with a CAP-based order saga | [English](https://docs.aspdotnetcore.net/demos/modulith-en) · [中文](https://docs.aspdotnetcore.net/demos/modulith-zh) |
 
 ## Documentation
 
-| Index | Topic                                                        |
-| ----- | ------------------------------------------------------------ |
-| 01    | [ADNC Project Tour: A Practical .NET 8 Implementation](https://docs.aspdotnetcore.net/wiki/en/01-adnc-intro) |
-| 02    | [ADNC Quick Start Guide](https://docs.aspdotnetcore.net/wiki/en/02-quickstart) |
-| 03    | [ADNC Quick Docker Deployment Guide](https://docs.aspdotnetcore.net/wiki/en/03-quickly-docker-deploy) |
-| 04    | [ADNC Configuration Nodes Detailed Explanation](https://docs.aspdotnetcore.net/wiki/en/04-appsettings) |
-| 05    | [ADNC Development Workflow](https://docs.aspdotnetcore.net/wiki/en/05-feature-dev-guide) |
-| 06    | [ADNC Repository Layer Development Guide](https://docs.aspdotnetcore.net/wiki/en/06-repository-dev-guide) |
-| 07    | [ADNC Service Layer Development Guide](https://docs.aspdotnetcore.net/wiki/en/07-service-dev-guide) |
-| 08    | [ADNC API Layer Development Guide](https://docs.aspdotnetcore.net/wiki/en/08-api-dev-guide) |
-| 09    | [ADNC Authentication and Authorization](https://docs.aspdotnetcore.net/wiki/en/09-claims-based-authentication) |
-| 10    | [ADNC Repository Usage: Basic Functionality](https://docs.aspdotnetcore.net/wiki/en/10-efcore-pemelo-curd) |
-| 11    | [ADNC Repository Usage: Code First](https://docs.aspdotnetcore.net/wiki/en/11-efcore-pemelo-codefirst) |
-| 12    | [ADNC Repository Usage: Switching Database Types](https://docs.aspdotnetcore.net/wiki/en/12-efcore-pemelo-sqlserver) |
-| 13    | [ADNC Repository Usage: Transactions and Unit of Work](https://docs.aspdotnetcore.net/wiki/en/13-efcore-pemolo-unitofwork) |
-| 14    | [ADNC Repository Usage: Executing Raw SQL](https://docs.aspdotnetcore.net/wiki/en/14-efcore-pemelo-sql) |
-| 15    | [ADNC Repository Usage: Read/Write Splitting](https://docs.aspdotnetcore.net/wiki/en/15-maxsale-readwritesplit) |
-| 16    | [ADNC ID Generator: Snowflake Algorithm](https://docs.aspdotnetcore.net/wiki/en/16-snowflake-max_value-wokerid) |
-| 17    | [ADNC Cache: Redis, Distributed Locks, and Bloom Filters](https://docs.aspdotnetcore.net/wiki/en/17-cache-redis-distributedlock-bloomfilter) |
-| 18    | [ADNC Inter-service Communication: HTTP with Refit](https://docs.aspdotnetcore.net/wiki/en/18-service-http-call) |
-| 19    | [ADNC Inter-service Communication: gRPC](https://docs.aspdotnetcore.net/wiki/en/19-service-grpc-call) |
-| 20    | [ADNC Inter-service Communication: Events with CAP](https://docs.aspdotnetcore.net/wiki/en/20-service-event-call) |
-| 21    | [ADNC Observability: Enabling SkyAPM and SkyWalking](https://docs.aspdotnetcore.net/wiki/en/21-skyapm-tracing) |
-| 22    | [ADNC Configuration Center: Consul](https://docs.aspdotnetcore.net/wiki/en/22-config-center) |
-| 23    | [ADNC Service Registry: Consul](https://docs.aspdotnetcore.net/wiki/en/23-registry-center) |
+Browse the [English documentation](https://docs.aspdotnetcore.net/) or [中文文档](https://docs.aspdotnetcore.net/README_ZH).
 
 ## Ecosystem
 
-### Front-end
+### Microservices Front-end
 
-ADNC has a companion admin front-end built with Vue 3, Vite, TypeScript, and Element Plus.
+An out-of-the-box admin front-end template built with Vue 3, Vite, TypeScript, and Element Plus.
 
-- [adnc-vue-elementplus](https://github.com/alphayu/adnc-vue-elementplus)
-
-![ADNC exception log page](./docs/assets/images/adnc-dashboard-nlog.png)
-
-![ADNC role management page](./docs/assets/images/adnc-dashboard-role.png)
+- [adnc-vue3: ADNC's Vue 3 front-end](https://github.com/alphayu/adnc-vue-elementplus)
 
 ### Links
 
@@ -302,7 +383,7 @@ ADNC has a companion admin front-end built with Vue 3, Vite, TypeScript, and Ele
 
 ## Performance Notes
 
-The project includes JMeter-oriented notes from a demo environment covering gateway routing, service discovery, configuration center access, synchronous service calls, CRUD operations, local transactions, distributed transactions, caching, Bloom filters, tracing, logging, and operation logs.
+The repository includes JMeter test notes from a demo environment. The scenarios cover gateway routing, service discovery, configuration-center access, synchronous service calls, CRUD operations, local and distributed transactions, caching, Bloom filters, tracing, logging, and operation logs.
 
 Reference environment:
 
@@ -316,7 +397,7 @@ These numbers are environment-specific and should be treated as scenario notes, 
 
 ## Contributing
 
-Issues, discussions, and pull requests are welcome. For larger changes, start by opening an issue that explains the problem, proposed direction, and expected impact on existing packages, demo services, or documentation.
+Issues, discussions, and pull requests are welcome. For a larger change, please open an issue first. Describe the problem, the change you have in mind, and any expected impact on existing packages, demo services, or documentation.
 
 When contributing code, try to preserve the project intent:
 
@@ -327,7 +408,7 @@ When contributing code, try to preserve the project intent:
 
 ## Community
 
-If ADNC helps you evaluate, teach, or build .NET distributed systems, consider giving the repository a star.
+If you find ADNC useful, a GitHub star is appreciated.
 
 ## License
 

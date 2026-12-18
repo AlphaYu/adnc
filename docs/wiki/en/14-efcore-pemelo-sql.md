@@ -1,72 +1,33 @@
-# ADNC Repository Usage - execute raw SQL
+# ADNC Repositories: Dapper and Raw SQL
 
 [GitHub repository](https://github.com/alphayu/adnc)
 
-This article mainly introduces how to execute raw SQL in the`ADNC` repository. When encountering scenarios such as complex queries, multi-table queries, and large-volume write operations, reluctantly using EF Core implementation is not the best solution. For example,`SqlSugar`and`FreeSql`also provide the ability to directly operate ADO to execute SQL; therefore, in a production environment, the appropriate use of raw SQL is often inevitable.
+Use raw SQL for complex queries, provider-specific SQL, or bulk operations that are not a good fit for EF Core. Normally access Dapper through `IEfRepository<TEntity>.AdoQuerier` so application services do not manage database connections separately.
 
-## execute raw SQL in the EF Core repository
-The following takes the EF Core repository interface as an example to illustrate one attribute and two methods related to SQL:
+## Querying with Dapper
 
-```csharp
-public interface IEfRepository<TEntity> : IEfBaseRepository<TEntity>
-where TEntity : EfEntity
-{
-    /// <summary>
-    /// Executes a raw SQL query.
-    /// </summary>
-    IAdoQuerierRepository? AdoQuerier { get; }
-
-    /// <summary>
-    /// Executes a raw SQL write operation.
-    /// </summary>
-    Task<int> ExecuteSqlInterpolatedAsync(FormattableString sql, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Executes a raw SQL write operation.
-    /// </summary>
-    Task<int> ExecuteSqlRawAsync(string sql, CancellationToken cancellationToken = default);
-}
-```
-The implementation instructions are as follows:
-- `AdoQuerier`The implementation class injects the`IAdoQuerierRepository`interface through the constructor and assigns it to the object after setting up the database connection. The implementation of this interface in ADNC is located in`DapperRepository`of the`Adnc.Infra.Repository.Dapper`project. The definition of`IAdoQuerierRepository`almost covers Dapper's common query methods, so Dapper's query capabilities can be called through`AdoQuerier`in the EF Core repository.
-- `ExecuteSqlInterpolatedAsync`Directly call the EF native method`DbContext.Database.ExecuteSqlInterpolatedAsync()`to execute SQL (write operation). This method can reduce the risk of SQL injection and is recommended to be used first.
-- `ExecuteSqlRawAsync`Directly call the EF native method`DbContext.Database.ExecuteSqlRawAsync()`to execute SQL (write operation).
-
-The sample code is as follows:
+If no connection has been configured, first access to `AdoQuerier` gives the current `AdncDbContext` connection to the Dapper repository. Pass values as parameters; do not concatenate user input:
 
 ```csharp
-var sql2 = @"SELECT * FROM Customer ORDER BY Id ASC";
-var dbCustomer = await _customerRsp.AdoQuerier.QueryFirstAsync<Customer>(sql2, null, _customerRsp.CurrentDbTransaction);
-
-var rawSql1 = "update Customer set nickname='test8888' where id=1000000000";
-var rows = await _customerRsp.ExecuteSqlRawAsync(rawSql1);
-
-var id=10000000;
-var newNickName = "test8888";
-FormattableString formatSql2 = $"update Customer set nickname={newNickName} where id={id}";
-rows = await _customerRsp.ExecuteSqlInterpolatedAsync(formatSql2);
+var rows = await repository.AdoQuerier.QueryAsync<Customer>(
+    "SELECT * FROM customer WHERE id = @Id",
+    new { Id = id },
+    repository.CurrentDbTransaction);
 ```
-# Use Dapper repository directly
-> Unless absolutely necessary, it is not recommended to use Dapper repository directly. Prioritize unified access through`AdoQuerier`of the EF Core repository to reduce the coupling of the data access layer and keep the calling method consistent. The advantage of using the Dapper repository directly is the flexibility to operate on any database type it supports.
+
+`CurrentDbTransaction` may be `null`. To participate in an explicit current EF Core transaction, pass it to Dapper's `transaction` parameter; Dapper does not discover the `DbContext` transaction automatically. Dapper operations do not update EF tracking state or automatically apply EF global query filters, audit logic, or concurrency-token checks.
+
+Inject `IAdoExecuterWithQuerierRepository` directly only when independent connection management or Dapper functionality not exposed by `IEfRepository` is needed. When doing so, set the connection yourself and manage parameterization and transaction passing.
+
+## EF Core raw SQL
+
+Use `ExecuteSqlInterpolatedAsync` for parameterized interpolated writes:
 
 ```csharp
-public class xxxAppService
-{
-    private IAdoExecuterWithQuerierRepository _dapperRepo;
-    public xxxAppService(IAdoExecuterWithQuerierRepository dapperRepo)
-    {
-        _dapperRepo = dapperRepo;
-        _dapperRepo.ChangeOrSetDbConnection(connectingstring,DbTypes.MYSQL);
-    }
-
-    public Demomethod()
-    {
-        var sql="SELECT * FROM Customer Order by Id desc";
-        var result = await _dapperRepo.QueryAsync(sql);
-    }
-}
+var affected = await repository.ExecuteSqlInterpolatedAsync(
+    $"UPDATE customer SET nickname = {nickname} WHERE id = {id}");
 ```
 
-----
+`ExecuteSqlInterpolatedAsync` sends interpolated values as SQL parameters. `ExecuteSqlRawAsync` accepts a raw SQL string; do not concatenate untrusted input into it. The repository's current `ExecuteSqlRawAsync` overload does not take a separate parameter object, so prefer the interpolated method or execute parameterized SQL through Dapper.
 
-If you can help, welcome [star & fork](https://github.com/alphayu/adnc).
+Both EF SQL methods execute through the current `DbContext.Database` and can participate in its current explicit transaction. They do not call ADNC's `SaveChanges` audit handling, synchronize tracked entities, or automatically check concurrency tokens. Maintain audit fields, version predicates, and entity state explicitly when needed.

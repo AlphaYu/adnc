@@ -47,42 +47,42 @@ public partial class DefaultRedisProvider : IRedisProvider
         return flag;
     }
 
-    public List<T> SMembers<T>(string cacheKey)
+    public List<T?> SMembers<T>(string cacheKey)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
-        var list = new List<T>();
+        var list = new List<T?>();
 
         var bytes = _redisDb.SetMembers(cacheKey);
 
         foreach (var item in bytes)
         {
-            list.Add(_serializer.Deserialize<T>(item));
+            list.Add(DeserializeCollectionItem<T>(item));
         }
 
         return list;
     }
 
-    public T SPop<T>(string cacheKey)
+    public T? SPop<T>(string cacheKey)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
         var bytes = _redisDb.SetPop(cacheKey);
 
-        return _serializer.Deserialize<T>(bytes);
+        return DeserializeItem<T>(bytes);
     }
 
-    public List<T> SRandMember<T>(string cacheKey, int count = 1)
+    public List<T?> SRandMember<T>(string cacheKey, int count = 1)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
-        var list = new List<T>();
+        var list = new List<T?>();
 
         var bytes = _redisDb.SetRandomMembers(cacheKey, count);
 
         foreach (var item in bytes)
         {
-            list.Add(_serializer.Deserialize<T>(item));
+            list.Add(DeserializeCollectionItem<T>(item));
         }
 
         return list;
@@ -153,42 +153,42 @@ public partial class DefaultRedisProvider : IRedisProvider
         return flag;
     }
 
-    public async Task<List<T>> SMembersAsync<T>(string cacheKey)
+    public async Task<List<T?>> SMembersAsync<T>(string cacheKey)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
-        var list = new List<T>();
+        var list = new List<T?>();
 
         var vals = await _redisDb.SetMembersAsync(cacheKey);
 
         foreach (var item in vals)
         {
-            list.Add(_serializer.Deserialize<T>(item));
+            list.Add(DeserializeCollectionItem<T>(item));
         }
 
         return list;
     }
 
-    public async Task<T> SPopAsync<T>(string cacheKey)
+    public async Task<T?> SPopAsync<T>(string cacheKey)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
         var bytes = await _redisDb.SetPopAsync(cacheKey);
 
-        return _serializer.Deserialize<T>(bytes);
+        return DeserializeItem<T>(bytes);
     }
 
-    public async Task<List<T>> SRandMemberAsync<T>(string cacheKey, int count = 1)
+    public async Task<List<T?>> SRandMemberAsync<T>(string cacheKey, int count = 1)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(cacheKey, nameof(cacheKey));
 
-        var list = new List<T>();
+        var list = new List<T?>();
 
         var bytes = await _redisDb.SetRandomMembersAsync(cacheKey, count);
 
         foreach (var item in bytes)
         {
-            list.Add(_serializer.Deserialize<T>(item));
+            list.Add(DeserializeCollectionItem<T>(item));
         }
 
         return list;

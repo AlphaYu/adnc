@@ -24,25 +24,4 @@ public partial class EncryptProivder
         str_md5_out = str_md5_out.Replace("-", "");
         return isLower ? str_md5_out.ToLower() : str_md5_out;
     }
-
-    /// <summary>
-    /// Md5HMAC hash
-    /// </summary>
-    /// <param name="srcString">The string to be encrypted</param>
-    /// <param name="isLower"></param>
-    /// <param name="key">encrypte key</param>
-    /// <returns></returns>
-    public string Md5HMAC(string srcString, string key, bool isLower = false)
-    {
-        ArgumentNullException.ThrowIfNullOrWhiteSpace(srcString, nameof(srcString));
-        ArgumentNullException.ThrowIfNullOrWhiteSpace(key, nameof(key));
-
-        var secrectKey = Encoding.UTF8.GetBytes(key);
-        using var md5 = new HMACMD5(secrectKey);
-        var bytes_md5_in = Encoding.UTF8.GetBytes(srcString);
-        var bytes_md5_out = md5.ComputeHash(bytes_md5_in);
-        var str_md5_out = BitConverter.ToString(bytes_md5_out);
-        str_md5_out = str_md5_out.Replace("-", "");
-        return isLower ? str_md5_out.ToLower() : str_md5_out;
-    }
 }

@@ -15,12 +15,14 @@ public class DiscoverProviderBuilder
 
     public DiscoverProviderBuilder WithLoadBalancer(ILoadBalancer balancer)
     {
+        ArgumentNullException.ThrowIfNull(balancer);
         _discoverProvider.LoadBalancer = balancer;
         return this;
     }
 
     public DiscoverProviderBuilder WithServiceName(string serviceName)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(serviceName);
         _discoverProvider.ServiceName = serviceName;
         return this;
     }
@@ -33,17 +35,13 @@ public class DiscoverProviderBuilder
 
     public DiscoverProviderBuilder WithLogger(ILogger<dynamic> logger)
     {
+        ArgumentNullException.ThrowIfNull(logger);
         _discoverProvider.Logger = logger;
         return this;
     }
 
     public IDiscoverProvider Build()
     {
-        if (_discoverProvider.ServiceName is null)
-        {
-            throw new ArgumentNullException(nameof(_discoverProvider.ServiceName));
-        }
-
         if (_discoverProvider.CacheSeconds == 0)
         {
             _discoverProvider.CacheSeconds = 5;

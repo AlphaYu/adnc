@@ -10,12 +10,13 @@ public sealed class PermissionCacheHandler(ICacheProvider cacheProvider) : Abstr
 {
     protected override async Task<bool> CheckUserPermissions(long userId, IEnumerable<string> requestPermissions, string userBelongsRoleIds)
     {
-        if (requestPermissions == null || !requestPermissions.Any())
+        var requestedPermissionArray = requestPermissions?.ToArray();
+        if (requestedPermissionArray is null || requestedPermissionArray.Length == 0)
         {
             return await Task.FromResult(true);
         }
 
-        var permStr = string.Join("", requestPermissions);
+        var permStr = string.Join("", requestedPermissionArray);
         if (permStr.IsNullOrWhiteSpace())
         {
             return await Task.FromResult(true);
@@ -26,7 +27,9 @@ public sealed class PermissionCacheHandler(ICacheProvider cacheProvider) : Abstr
             return await Task.FromResult(false);
         }
 
-        var roleIds = userBelongsRoleIds.Split(",", StringSplitOptions.RemoveEmptyEntries).Select(x => long.Parse(x.Trim()));
+        var roleIds = userBelongsRoleIds.Split(",", StringSplitOptions.RemoveEmptyEntries)
+            .Select(x => long.Parse(x.Trim()))
+            .ToHashSet();
 
         var cache = await cacheProvider.GetAsync<List<PermissionInfo>>(GeneralConsts.RoleMenuCodesCacheKey);
 
@@ -35,14 +38,20 @@ public sealed class PermissionCacheHandler(ICacheProvider cacheProvider) : Abstr
             return await Task.FromResult(false);
         }
 
-        var upperCodes = cache.Value.Where(x => roleIds.Contains(x.RoleId)).SelectMany(x => x.Perms.Select(y => y.ToUpper())).Distinct();
-        if (upperCodes == null || !upperCodes.Any())
+        var upperCodes = cache.Value
+            .Where(x => roleIds.Contains(x.RoleId))
+            .SelectMany(x => x.Perms)
+            .Select(x => x.ToUpper())
+            .ToHashSet();
+        if (upperCodes.Count == 0)
         {
             return await Task.FromResult(false);
         }
 
-        var result = upperCodes.Intersect(requestPermissions.Select(x => x.ToUpper()));
+        var requestedPermissionSet = requestedPermissionArray
+            .Select(x => x.ToUpper())
+            .ToHashSet();
 
-        return await Task.FromResult(result.Any());
+        return await Task.FromResult(upperCodes.Overlaps(requestedPermissionSet));
     }
 }

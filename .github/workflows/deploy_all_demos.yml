@@ -8,16 +8,16 @@ on: workflow_dispatch
 
 env:
   REPOSITORY: "adnc"
-  RUNNER_DEMO_SOURCE_ROOT: /home/runner/work/adnc/adnc/src
-  PUBLISH_PATH: bin/Release/net8.0/linux-x64/publish
+  RUNNER_DEMO_SOURCE_ROOT: ${{ github.workspace }}/src
+  PUBLISH_PATH: bin/Release/net10.0/linux-x64/publish
   USR_IMAGE_NAME: adnc-demo-admin-api
-  USR_PROJECT_PATH: Demo/Admin/Api
+  USR_PROJECT_PATH: Demos/Microservices/Admin/Api
   USR_START_FILE: "Adnc.Demo.Admin.Api.dll"
   MAINT_IMAGE_NAME: adnc-demo-maint-api
-  MAINT_PROJECT_PATH: Demo/Maint/Api
+  MAINT_PROJECT_PATH: Demos/Microservices/Maint/Api
   MAINT_START_FILE: "Adnc.Demo.Maint.Api.dll"
   CUST_IMAGE_NAME: adnc-demo-cust-api
-  CUST_PROJECT_PATH: Demo/Cust/Api
+  CUST_PROJECT_PATH: Demos/Microservices/Cust/Api
   CUST_START_FILE: "Adnc.Demo.Cust.Api.dll"
 
 jobs:
@@ -29,10 +29,13 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
+
+      - name: Restore Solution
+        run: dotnet restore ${RUNNER_DEMO_SOURCE_ROOT}/Adnc.Microservices.sln --runtime linux-x64
 
       - name: Publish Solution
-        run: dotnet publish ${RUNNER_DEMO_SOURCE_ROOT}/Adnc.sln --configuration Release  --runtime linux-x64 --self-contained false
+        run: dotnet publish ${RUNNER_DEMO_SOURCE_ROOT}/Adnc.Microservices.sln --configuration Release --runtime linux-x64 --self-contained false --no-restore
 
       - name: Build && Push images
         run: |
@@ -42,7 +45,7 @@ jobs:
           cd ${RUNNER_DEMO_SOURCE_ROOT}/${PROJECT_PATH}/${PUBLISH_PATH}
           touch Dockerfile
           echo '' > Dockerfile
-          echo "FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base" >> Dockerfile
+          echo "FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base" >> Dockerfile
           echo "WORKDIR /app" >> Dockerfile
           echo "COPY . /app" >> Dockerfile
           echo "ENTRYPOINT [ \"dotnet\",\"${USR_START_FILE}\" ]" >> Dockerfile
@@ -64,7 +67,7 @@ jobs:
           cd ${RUNNER_DEMO_SOURCE_ROOT}/${PROJECT_PATH}/${PUBLISH_PATH}
           touch Dockerfile
           echo '' > Dockerfile
-          echo "FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base" >> Dockerfile
+          echo "FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base" >> Dockerfile
           echo "WORKDIR /app" >> Dockerfile
           echo "COPY . /app" >> Dockerfile
           echo "ENTRYPOINT [ \"dotnet\",\"${MAINT_START_FILE}\" ]" >> Dockerfile
@@ -86,7 +89,7 @@ jobs:
           cd ${RUNNER_DEMO_SOURCE_ROOT}/${PROJECT_PATH}/${PUBLISH_PATH}
           touch Dockerfile
           echo '' > Dockerfile
-          echo "FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base" >> Dockerfile
+          echo "FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base" >> Dockerfile
           echo "WORKDIR /app" >> Dockerfile
           echo "COPY . /app" >> Dockerfile
           echo "ENTRYPOINT [ \"dotnet\",\"${CUST_START_FILE}\" ]" >> Dockerfile
@@ -120,6 +123,8 @@ jobs:
             docker run \
                   -d \
                   --name=${IMAGE_NAME}-${RANDOM} \
+                  --restart unless-stopped \
+                  --network adnc_network_main \
                   -e ASPNETCORE_ENVIRONMENT=Staging \
                   -e TZ=Asia/Shanghai \
                   -e DEMO_SERVER=true \
@@ -134,6 +139,8 @@ jobs:
             docker run \
                   -d \
                   --name=${IMAGE_NAME}-${RANDOM} \
+                  --restart unless-stopped \
+                  --network adnc_network_main \
                   -e ASPNETCORE_ENVIRONMENT=Staging \
                   -e TZ=Asia/Shanghai \
                   -e DEMO_SERVER=true \
@@ -148,6 +155,8 @@ jobs:
             docker run \
                   -d \
                   --name=${IMAGE_NAME}-${RANDOM} \
+                  --restart unless-stopped \
+                  --network adnc_network_main \
                   -e ASPNETCORE_ENVIRONMENT=Staging \
                   -e TZ=Asia/Shanghai \
                   $IMAGE_ID

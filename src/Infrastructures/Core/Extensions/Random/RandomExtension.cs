@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace System;
@@ -67,7 +67,8 @@ public static class RandomExtension
     /// <returns>A random number</returns>
     public static int StrictNext(this Random _, int seed = int.MaxValue)
     {
-        return new Random((int)Stopwatch.GetTimestamp()).Next(seed);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(seed);
+        return RandomNumberGenerator.GetInt32(seed);
     }
 
     /// <summary>
@@ -106,6 +107,12 @@ public static class RandomExtension
     /// <returns>A random number following a normal distribution</returns>
     public static double NextGauss(this Random rand, double mean, double stdDev)
     {
+        ArgumentNullException.ThrowIfNull(rand);
+        if (double.IsNaN(stdDev) || double.IsInfinity(stdDev) || stdDev < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(stdDev));
+        }
+
         var u1 = 1.0 - rand.NextDouble();
         var u2 = 1.0 - rand.NextDouble();
         var randStdNormal = Math.Sqrt(-2.0 * Math.Log(u1)) * Math.Sin(2.0 * Math.PI * u2);

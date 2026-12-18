@@ -1,7 +1,7 @@
 # ADNC The complete development process using Student as an example
 [GitHub repository](https://github.com/alphayu/adnc)
 
-This article takes the Student entity as an example, combined with the project code style, to systematically explain the standard process for implementing the complete CRUD function from Entity definition to Controller layer in the ADNC project. The content covers key links such as Entity, EntityConfig, DTO, Validator, Service, AutoMapper, and Controller, aiming to standardize development practices and improve code consistency and maintainability.
+This article takes the Student entity as an example, combined with the project code style, to systematically explain the standard process for implementing the complete CRUD function from Entity definition to Controller layer in the ADNC project. The content covers key links such as Entity, EntityConfig, DTO, Validator, Service, Mapster, and Controller, aiming to standardize development practices and improve code consistency and maintainability.
 
 ---
 
@@ -11,10 +11,10 @@ This article takes the Student entity as an example, combined with the project c
 
 Create a new Student entity in the `Repository\Entities` directory:
 
-1. The entity class must directly or indirectly inherit`EfEntity`.
-2. If the entity contains fields`CreateBy`,`CreateByTime`,`ModifyBy`, and`ModifyTime`, it needs to inherit`EfFullAuditEntity`.
-3. If the entity only contains`CreateBy`and`CreateByTime`fields, it needs to inherit`EfBasicAuditEntity`.
-4. If the entity does not contain the above audit fields, it will inherit`EfEntity`.
+1. The entity class must directly or indirectly inherit`Entity`.
+2. If the entity contains fields`CreateBy`,`CreateByTime`,`ModifyBy`, and`ModifyTime`, it needs to inherit`FullAuditEntity`.
+3. If the entity only contains`CreateBy`and`CreateByTime`fields, it needs to inherit`BasicAuditEntity`.
+4. If the entity does not contain the above audit fields, it will inherit`Entity`.
 5. If the entity needs to support soft deletion, implement the `ISoftDelete` interface.
 6. If the entity needs to support optimistic locking (row concurrency control), implement the `IConcurrency` interface.
 
@@ -24,7 +24,7 @@ namespace Adnc.Demo.Admin.Repository.Entities;
 /// <summary>
 /// Student
 /// </summary>
-public class Student : EfBasicAuditEntity, ISoftDelete
+public class Student : BasicAuditEntity, ISoftDelete
 {
     public static readonly int Name_MaxLength = 50;
 
@@ -40,7 +40,7 @@ public class Student : EfBasicAuditEntity, ISoftDelete
 }
 ```
 
-Register it in `EntityInfo.cs`:
+Register it in `ModelConfigurationContributor.cs`:
 
 ```csharp
 modelBuilder.Entity<Student>().ToTable("sch_student");
@@ -79,13 +79,21 @@ dotnet ef database update --project Repository\Adnc.Demo.Admin.Repository.csproj
 
 ## 2. Application/Application.Contracts layer
 
-### 2.1 Configure AutoMapper
+### 2.1 Configure Mapster
 
-Add mapping configuration in `Application\AutoMapper\MapperProfile.cs`:
+Add mapping configuration in `Application\MapperProfile.cs`:
 
 ```csharp
-CreateMap<Student, StudentDto>();
-CreateMap<StudentCreationDto, Student>();
+using Mapster;
+
+public sealed class MapperProfile : IRegister
+{
+    public void Register(TypeAdapterConfig config)
+    {
+        config.NewConfig<Student, StudentDto>();
+        config.NewConfig<StudentCreationDto, Student>();
+    }
+}
 ```
 
 ### 2.2 Create DTOs

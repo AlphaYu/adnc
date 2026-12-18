@@ -75,7 +75,7 @@ public class ArgumentChecker
         var MinDate = new DateTime(1900, 1, 1);
         var MaxDate = new DateTime(9999, 12, 31, 23, 59, 59, 999);
 
-        if (argument > MaxDate && argument < MinDate)
+        if (argument > MaxDate || argument < MinDate)
         {
             throw new ArgumentOutOfRangeException(argumentName);
         }
@@ -91,7 +91,7 @@ public class ArgumentChecker
     {
         if (limitLength != sourceLength)
         {
-            throw new ArgumentException(argumentName, string.Format("The length of arugment {0} must be equal to {1}.", argumentName, limitLength));
+            throw new ArgumentException($"The length of argument {argumentName} must be equal to {limitLength}.", argumentName);
         }
     }
 

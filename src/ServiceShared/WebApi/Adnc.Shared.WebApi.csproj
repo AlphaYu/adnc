@@ -10,27 +10,29 @@
 		<FrameworkReference Include="Microsoft.AspNetCore.App" />
 	</ItemGroup>
 	<ItemGroup>
-		<PackageReference Include="System.ValueTuple" />
 		<PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" />
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
 		<PackageReference Include="FluentValidation">
 		  <TreatAsUsed>true</TreatAsUsed>
 		</PackageReference>
-		<PackageReference Include="FluentValidation.AspNetCore" />
 		<PackageReference Include="MicroElements.Swashbuckle.FluentValidation" />
 		<PackageReference Include="Swashbuckle.AspNetCore" />
 		<PackageReference Include="Swashbuckle.AspNetCore.SwaggerGen" />
 		<PackageReference Include="MiniProfiler.AspNetCore.Mvc" />
 		<PackageReference Include="MiniProfiler.EntityFrameworkCore" />
 		<!--<PackageReference Include="SkyApm.Diagnostics.MongoDB"/>-->
-		<PackageReference Include="AspNetCore.HealthChecks.Rabbitmq" />
-		<PackageReference Include="AspNetCore.HealthChecks.UI.Client" />
-		<PackageReference Include="AspNetCore.HealthChecks.MySql" />
-		<!--<PackageReference Include="AspNetCore.HealthChecks.Redis"/>-->
-		<PackageReference Include="LiteX.HealthChecks.Redis" />
+		<PackageReference Include="RabbitMQ.Client" />
+		<PackageReference Include="DotNetCore.CAP.RabbitMQ" />
+		<PackageReference Include="MySqlConnector" />
+		<PackageReference Include="Microsoft.Data.SqlClient" />
+		<PackageReference Include="Microsoft.Bcl.Cryptography" />
+		<PackageReference Include="StackExchange.Redis" />
 		<PackageReference Include="prometheus-net.AspNetCore" />
 		<PackageReference Include="prometheus-net.DotNetRuntime" />
 		<PackageReference Include="NLog.Targets.Loki">
+		  <TreatAsUsed>true</TreatAsUsed>
+		</PackageReference>
+		<PackageReference Include="NLog.Targets.Network">
 		  <TreatAsUsed>true</TreatAsUsed>
 		</PackageReference>
 		<!--<PackageReference Include="NLog.Mongo">
@@ -42,12 +44,9 @@
 		<PackageReference Include="SkyAPM.Agent.AspNetCore">
 			<TreatAsUsed>true</TreatAsUsed>
 		</PackageReference>
-		<PackageReference Include="DotNetCore.CAP.Dashboard.K8s" />
 	</ItemGroup>
 	<ItemGroup>
     <ProjectReference Include="..\..\Infrastructures\Consul\Adnc.Infra.Consul.csproj" />
-    <ProjectReference Include="..\..\Infrastructures\EventBus\Adnc.Infra.EventBus.csproj" />
-    <ProjectReference Include="..\..\Infrastructures\Helper\Adnc.Infra.Helper.csproj" />
     <ProjectReference Include="..\..\Infrastructures\Redis.Caching\Adnc.Infra.Redis.Caching.csproj" />
 		<ProjectReference Include="..\Application.Contracts\Adnc.Shared.Application.Contracts.csproj" />
 		<ProjectReference Include="..\Remote\Adnc.Shared.Remote.csproj" />

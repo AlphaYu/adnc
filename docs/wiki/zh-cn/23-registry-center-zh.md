@@ -6,7 +6,9 @@
 
 - `Direct`：不进行注册，服务间调用直接使用固定 URL。
 - `Consul`：注册到 Consul，服务间调用通过“服务名”发现实例地址。
-- `CoreDns`：在 K8S 场景使用 CoreDNS（通过集群内域名访问）。
+- `CoreDns`：服务间调用使用 Kubernetes Service 的 DNS 名称；ADNC 的 Consul 注册代码不会向 CoreDNS 注册服务。
+
+Ocelot 网关使用自己的 Consul 集成（`Ocelot.Discovery.Consul`）进行下游服务发现，通过 `GlobalConfiguration:ServiceDiscoveryProvider` 配置，与微服务的 `RegisterType` 设置相互独立。
 
 ---
 
@@ -24,14 +26,14 @@
 
 本项目中：
 
-- **配置中心** 用 `ConfigurationType` 控制（`File/Consul/...`），用于“加载 appsettings 配置”。详见 `docs/wiki/zh-cn/config-center-zh.md`。
-- **注册中心** 用 `RegisterType` 控制（`Direct/Consul/CoreDns`），用于“服务启动时注册 + 服务间调用时发现”。
+- **配置中心** 用 `ConfigurationType` 控制（`File/Consul/...`），用于“加载 appsettings 配置”。详见 `docs/wiki/zh-cn/22-config-center-zh.md`。
+- **注册与发现方式** 由 `RegisterType` 控制（`Direct/Consul/CoreDns`）：`Consul` 会注册服务并在调用时按服务名发现实例；`Direct` 和 `CoreDns` 使用配置的地址，不由 ADNC 执行服务注册。
 
 两者可以配合使用：
 
 - 常见做法：`ConfigurationType = Consul`（配置来自 Consul KV）+ `RegisterType = Consul`（服务也注册到 Consul）。
 - 也可以仅使用注册中心：`ConfigurationType = File` + `RegisterType = Consul`（配置走本地文件，但依旧注册到 Consul）。
-- 也可以配置中心Consul，注册中心CoreDns：`ConfigurationType = Consul` + `RegisterType = CoreDns`（配置走Consul，注册到 CoreDns）。
+- 也可以使用 Consul 配置中心和 Kubernetes DNS 地址：`ConfigurationType = Consul` + `RegisterType = CoreDns`（配置走 Consul，服务调用使用集群内 DNS；ADNC 不向 CoreDNS 注册）。
 
 ---
 
@@ -39,13 +41,15 @@
 
 各服务在 `Program.cs` 中会调用：
 
-- `app.UseRegistrationCenter()`（见 `src/Demo/*/Api/Program.cs`）
+- `app.UseRegistrationCenter()`（见 `src/Demos/Microservices/*/Api/Program.cs`）
 
 核心逻辑位于 `src/ServiceShared/WebApi/Extensions/HostExtension.cs`：
 
 - 读取 `RegisterType`：
   - `Direct`：不注册
-  - `Consul/CoreDns`：调用 `RegisterToConsul(...)`
+  - `Consul`：调用 `RegisterToConsul(...)`
+  - `CoreDns`：不通过 `UseRegistrationCenter` 注册，由 Kubernetes Service 和 DNS 提供发现能力
+  - `Nacos`：尚未实现
 - 注册与注销时机：
   - `ApplicationStarted`：向 Consul 注册服务
   - `ApplicationStopping`：从 Consul 注销服务
@@ -63,7 +67,7 @@
 
 ### 3.1 开启 `RegisterType = Consul`
 
-以本地开发为例（默认 `src/Demo/Shared/resources/appsettings.shared.Development.json` 是 `Direct`），你可以在对应环境配置中设置：
+以本地开发为例（默认 `src/Demos/Microservices/Shared/resources/appsettings.shared.Development.json` 是 `Direct`），你可以在对应环境配置中设置：
 
 ```json
 {
@@ -101,7 +105,7 @@
 
 本项目注册到 Consul 的地址来自 `Kestrel:Endpoints:Default:Url`。
 
-例如 Demo 的 Cust 服务（`src/Demo/Cust/Api/appsettings.Development.json`）：
+例如 Demo 的 Cust 服务（`src/Demos/Microservices/Cust/Api/appsettings.Development.json`）：
 
 ```json
 {

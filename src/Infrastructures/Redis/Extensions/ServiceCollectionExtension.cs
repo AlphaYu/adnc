@@ -6,26 +6,28 @@ using StackExchangeProvider = Adnc.Infra.Redis.Providers.StackExchange;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
+sealed file class RedisModuleMarker;
+
 public static class ServiceCollectionExtension
 {
-    public static IServiceCollection AddAdncInfraRedis(this IServiceCollection services, IConfigurationSection redisSection, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
+    public static IServiceCollection AddRedisModule(this IServiceCollection services, IConfigurationSection redisSection, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
         ArgumentNullException.ThrowIfNull(redisSection, nameof(redisSection));
 
-        if (services.HasRegistered(nameof(AddAdncInfraRedis)))
+        if (services.HasRegistrationMarker<RedisModuleMarker>())
         {
             return services;
         }
 
         var redisConfig = redisSection.Get<RedisOptions>() ?? throw new InvalidDataException("RedisOptions is null");
         services.Configure<RedisOptions>(redisSection);
-        services.AddSingleton(provider =>
+        services.AddSingleton<ISerializer>(provider =>
         {
             var serializerType = typeof(ISerializer);
             var scanedAssembly = typeof(ISerializer).Assembly;
-            var serializers = scanedAssembly.ExportedTypes.Where(type => type.IsAssignableTo(serializerType) && type.IsNotAbstractClass(true));
-            var serializerName = string.IsNullOrWhiteSpace(redisConfig.SerializerName) ? ConstValue.Serializer.DefaultBinarySerializerName : redisConfig.SerializerName;
+            var serializers = scanedAssembly.GetTypes().Where(type => type.IsAssignableTo(serializerType) && type.IsNotAbstractClass(false));
+            var serializerName = string.IsNullOrWhiteSpace(redisConfig.SerializerName) ? ConstValue.Serializer.DefaultJsonSerializerName : redisConfig.SerializerName;
             var instanceType = serializers.Single(x => x.Name.Contains(serializerName, StringComparison.CurrentCultureIgnoreCase));
             return (ISerializer)ActivatorUtilities.CreateInstance(provider, instanceType);
         });
@@ -52,13 +54,12 @@ public static class ServiceCollectionExtension
         return services;
     }
 
-    public static IServiceCollection AddAdncStackExchange(IServiceCollection services)
+    private static IServiceCollection AddAdncStackExchange(IServiceCollection services)
     {
-        return
-            services
-            .AddSingleton<StackExchangeProvider.DefaultDatabaseProvider>()
-            .AddSingleton<StackExchangeProvider.DefaultRedisProvider>()
-            .AddSingleton<IRedisProvider>(x => x.GetRequiredService<StackExchangeProvider.DefaultRedisProvider>())
-            .AddSingleton<IDistributedLocker>(x => x.GetRequiredService<StackExchangeProvider.DefaultRedisProvider>());
+        services.AddSingleton<StackExchangeProvider.DefaultDatabaseProvider>();
+        services.AddSingleton<StackExchangeProvider.DefaultRedisProvider>();
+        services.AddSingleton<IRedisProvider>(provider => provider.GetRequiredService<StackExchangeProvider.DefaultRedisProvider>());
+        services.AddSingleton<IDistributedLocker>(provider => provider.GetRequiredService<StackExchangeProvider.DefaultRedisProvider>());
+        return services;
     }
 }

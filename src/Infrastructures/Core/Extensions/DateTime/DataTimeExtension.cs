@@ -1,5 +1,5 @@
-using System.Diagnostics;
 using System.Globalization;
+using System.Text;
 
 namespace System;
 
@@ -24,23 +24,22 @@ public static class DataTimeExtension
     /// </summary>
     /// <param name="_"></param>
     /// <param name="year">The year</param>
-    /// <returns>The number of weeks in that year</returns>
+    /// <returns>The number of ISO 8601 weeks in that year</returns>
     public static int GetWeekAmount(this DateTime _, int year)
     {
-        var end = new DateTime(year, 12, 31); // last day of the year
+        var end = new DateTime(year, 12, 28);
         var gc = new GregorianCalendar();
-        return gc.GetWeekOfYear(end, CalendarWeekRule.FirstDay, DayOfWeek.Monday); // total week count for the year
+        return gc.GetWeekOfYear(end, CalendarWeekRule.FirstFourDayWeek, DayOfWeek.Monday);
     }
 
     /// <summary>
-    /// Returns the week number of the year. By default, Sunday is considered the first day of the week.
+    /// Returns the ISO 8601 week number of the year.
     /// </summary>
     /// <param name="value">The date</param>
     /// <returns>The week number</returns>
     public static int WeekOfYear(this in DateTime value)
     {
-        var gc = new GregorianCalendar();
-        return gc.GetWeekOfYear(value, CalendarWeekRule.FirstDay, DayOfWeek.Sunday);
+        return ISOWeek.GetWeekOfYear(value);
     }
 
     /// <summary>
@@ -51,8 +50,13 @@ public static class DataTimeExtension
     /// <returns>The week number</returns>
     public static int WeekOfYear(this in DateTime date, DayOfWeek week)
     {
+        if (week == DayOfWeek.Monday)
+        {
+            return ISOWeek.GetWeekOfYear(date);
+        }
+
         var gc = new GregorianCalendar();
-        return gc.GetWeekOfYear(date, CalendarWeekRule.FirstDay, week);
+        return gc.GetWeekOfYear(date, CalendarWeekRule.FirstFourDayWeek, week);
     }
 
     /// <summary>
@@ -69,10 +73,14 @@ public static class DataTimeExtension
     /// <param name="dtWeekEnd">The end date of the week</param>
     public static void GetWeekTime(this DateTime _, int nYear, int nNumWeek, out DateTime dtWeekStart, out DateTime dtWeekEnd)
     {
-        var dt = new DateTime(nYear, 1, 1);
-        dt += new TimeSpan((nNumWeek - 1) * 7, 0, 0, 0);
-        dtWeekStart = dt.AddDays(-(int)dt.DayOfWeek + (int)DayOfWeek.Monday);
-        dtWeekEnd = dt.AddDays((int)DayOfWeek.Saturday - (int)dt.DayOfWeek + 1);
+        var weekAmount = _.GetWeekAmount(nYear);
+        ArgumentOutOfRangeException.ThrowIfLessThan(nNumWeek, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(nNumWeek, weekAmount);
+
+        var jan4 = new DateTime(nYear, 1, 4);
+        var daysSinceMonday = ((int)jan4.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7;
+        dtWeekStart = jan4.AddDays(-daysSinceMonday + (nNumWeek - 1) * 7);
+        dtWeekEnd = dtWeekStart.AddDays(6);
     }
 
     /// <summary>
@@ -85,10 +93,8 @@ public static class DataTimeExtension
     /// <param name="dtWeekEnd">The end date of the week</param>
     public static void GetWeekWorkTime(this DateTime _, int nYear, int nNumWeek, out DateTime dtWeekStart, out DateTime dtWeekEnd)
     {
-        var dt = new DateTime(nYear, 1, 1);
-        dt += new TimeSpan((nNumWeek - 1) * 7, 0, 0, 0);
-        dtWeekStart = dt.AddDays(-(int)dt.DayOfWeek + (int)DayOfWeek.Monday);
-        dtWeekEnd = dt.AddDays((int)DayOfWeek.Saturday - (int)dt.DayOfWeek + 1).AddDays(-2);
+        GetWeekTime(_, nYear, nNumWeek, out dtWeekStart, out var weekEnd);
+        dtWeekEnd = weekEnd.AddDays(-2);
     }
 
     /// <summary>
@@ -106,49 +112,54 @@ public static class DataTimeExtension
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>
-    public static double GetTotalSeconds(this in DateTime value) => new DateTimeOffset(value).ToUnixTimeSeconds();
+    public static long GetTotalSeconds(this in DateTime value) => new DateTimeOffset(value).ToUnixTimeSeconds();
 
     /// <summary>
     /// Gets the number of milliseconds that have passed since 1970-01-01 00:00:00 (Unix epoch).
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>
-    public static double GetTotalMilliseconds(this in DateTime value) => new DateTimeOffset(value).ToUnixTimeMilliseconds();
+    public static long GetTotalMilliseconds(this in DateTime value) => new DateTimeOffset(value).ToUnixTimeMilliseconds();
 
     /// <summary>
     /// Gets the microsecond timestamp relative to 1970-01-01 00:00:00 (Unix epoch).
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>
-    public static long GetTotalMicroseconds(this in DateTime value) => new DateTimeOffset(value).Ticks / 10;
+    public static long GetTotalMicroseconds(this in DateTime value) =>
+        (new DateTimeOffset(value).UtcTicks - DateTimeOffset.UnixEpoch.Ticks) / TimeSpan.TicksPerMicrosecond;
 
     /// <summary>
     /// Gets the nanosecond timestamp relative to 1970-01-01 00:00:00 (Unix epoch).
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>
-    public static long GetTotalNanoseconds(this in DateTime value) => new DateTimeOffset(value).Ticks * 100 + Stopwatch.GetTimestamp() % 100;
+    public static long GetTotalNanoseconds(this in DateTime value) =>
+        checked((new DateTimeOffset(value).UtcTicks - DateTimeOffset.UnixEpoch.Ticks) * 100);
 
     /// <summary>
     /// Gets the number of minutes that have passed since 1970-01-01 00:00:00 (Unix epoch).
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>
-    public static double GetTotalMinutes(this in DateTime value) => new DateTimeOffset(value).Offset.TotalMinutes;
+    public static double GetTotalMinutes(this in DateTime value) =>
+        (new DateTimeOffset(value) - DateTimeOffset.UnixEpoch).TotalMinutes;
 
     /// <summary>
     /// Gets the number of hours that have passed since 1970-01-01 00:00:00 (Unix epoch).
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>
-    public static double GetTotalHours(this in DateTime value) => new DateTimeOffset(value).Offset.TotalHours;
+    public static double GetTotalHours(this in DateTime value) =>
+        (new DateTimeOffset(value) - DateTimeOffset.UnixEpoch).TotalHours;
 
     /// <summary>
     /// Gets the number of days that have passed since 1970-01-01 00:00:00 (Unix epoch).
     /// </summary>
     /// <param name="value"></param>
     /// <returns></returns>
-    public static double GetTotalDays(this in DateTime value) => new DateTimeOffset(value).Offset.TotalDays;
+    public static double GetTotalDays(this in DateTime value) =>
+        (new DateTimeOffset(value) - DateTimeOffset.UnixEpoch).TotalDays;
 
     /// <summary>
     /// Returns the number of days in the current year.
@@ -253,16 +264,16 @@ public static class DataTimeExtension
     /// <returns>The weekday number</returns>
     public static string GetWeekNumberOfDay(this in DateTime value)
     {
-        return value.DayOfWeek.ToString() switch
+        return value.DayOfWeek switch
         {
-            "Mondy" => "1",
-            "Tuesday" => "2",
-            "Wednesday" => "3",
-            "Thursday" => "4",
-            "Friday" => "5",
-            "Saturday" => "6",
-            "Sunday" => "7",
-            _ => ""
+            DayOfWeek.Monday => "1",
+            DayOfWeek.Tuesday => "2",
+            DayOfWeek.Wednesday => "3",
+            DayOfWeek.Thursday => "4",
+            DayOfWeek.Friday => "5",
+            DayOfWeek.Saturday => "6",
+            DayOfWeek.Sunday => "7",
+            _ => string.Empty
         };
     }
 
@@ -284,10 +295,10 @@ public static class DataTimeExtension
     /// </summary>
     /// <param name="value">The input date string</param>
     /// <returns>True if valid, False if not</returns>
-    public static bool IsDateTime(this string value)
+    public static bool IsDateTime(this string? value)
     {
-        _ = DateTime.TryParse(value, out var result);
-        return result.CompareTo(DateTime.Parse("1800-1-1")) > 0;
+        _ = DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var result);
+        return result > new DateTime(1800, 1, 1);
     }
 
     /// <summary>
@@ -319,74 +330,13 @@ public static class DataTimeExtension
     /// <param name="lastDay">The last day</param>
     public static void GetDateFormat(this DateTime _, int month, out string firstDay, out string lastDay)
     {
-        var year = DateTime.Now.Year + month / 12;
-        if (month != 12)
-        {
-            month %= 12;
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThan(month, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(month, 12);
 
-        switch (month)
-        {
-            case 1:
-                firstDay = DateTime.Now.ToString($"{year}-0{month}-01");
-                lastDay = DateTime.Now.ToString($"{year}-0{month}-31");
-                break;
-
-            case 2:
-                firstDay = DateTime.Now.ToString(year + "-0" + month + "-01");
-                lastDay = DateTime.IsLeapYear(DateTime.Now.Year) ? DateTime.Now.ToString(year + "-0" + month + "-29") : DateTime.Now.ToString(year + "-0" + month + "-28");
-                break;
-
-            case 3:
-                firstDay = DateTime.Now.ToString(year + "-0" + month + "-01");
-                lastDay = DateTime.Now.ToString("yyyy-0" + month + "-31");
-                break;
-
-            case 4:
-                firstDay = DateTime.Now.ToString(year + "-0" + month + "-01");
-                lastDay = DateTime.Now.ToString(year + "-0" + month + "-30");
-                break;
-
-            case 5:
-                firstDay = DateTime.Now.ToString(year + "-0" + month + "-01");
-                lastDay = DateTime.Now.ToString(year + "-0" + month + "-31");
-                break;
-
-            case 6:
-                firstDay = DateTime.Now.ToString(year + "-0" + month + "-01");
-                lastDay = DateTime.Now.ToString(year + "-0" + month + "-30");
-                break;
-
-            case 7:
-                firstDay = DateTime.Now.ToString(year + "-0" + month + "-01");
-                lastDay = DateTime.Now.ToString(year + "-0" + month + "-31");
-                break;
-
-            case 8:
-                firstDay = DateTime.Now.ToString(year + "-0" + month + "-01");
-                lastDay = DateTime.Now.ToString(year + "-0" + month + "-31");
-                break;
-
-            case 9:
-                firstDay = DateTime.Now.ToString(year + "-0" + month + "-01");
-                lastDay = DateTime.Now.ToString(year + "-0" + month + "-30");
-                break;
-
-            case 10:
-                firstDay = DateTime.Now.ToString(year + "-" + month + "-01");
-                lastDay = DateTime.Now.ToString(year + "-" + month + "-31");
-                break;
-
-            case 11:
-                firstDay = DateTime.Now.ToString(year + "-" + month + "-01");
-                lastDay = DateTime.Now.ToString(year + "-" + month + "-30");
-                break;
-
-            default:
-                firstDay = DateTime.Now.ToString(year + "-" + month + "-01");
-                lastDay = DateTime.Now.ToString(year + "-" + month + "-31");
-                break;
-        }
+        var firstDate = new DateTime(DateTime.Today.Year, month, 1);
+        var lastDate = firstDate.AddMonths(1).AddDays(-1);
+        firstDay = firstDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        lastDay = lastDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -411,11 +361,10 @@ public static class DataTimeExtension
     /// <returns>The hour difference</returns>
     public static string GetTimeDelay(this in DateTime dtStart, DateTime dtEnd)
     {
-        var lTicks = (dtEnd.Ticks - dtStart.Ticks) / 10000000;
-        var sTemp = (lTicks / 3600).ToString().PadLeft(2, '0') + ":";
-        sTemp += (lTicks % 3600 / 60).ToString().PadLeft(2, '0') + ":";
-        sTemp += (lTicks % 3600 % 60).ToString().PadLeft(2, '0');
-        return sTemp;
+        var duration = dtEnd - dtStart;
+        var sign = duration < TimeSpan.Zero ? "-" : string.Empty;
+        duration = duration.Duration();
+        return $"{sign}{(int)duration.TotalHours:00}:{duration.Minutes:00}:{duration.Seconds:00}";
     }
 
     /// <summary>
@@ -444,7 +393,7 @@ public static class DataTimeExtension
         }
         else
         {
-            dateDiff = ts.Hours > 1 ? ts.Hours + "h ago" : ts.Minutes + "min ago";
+            dateDiff = ts.Hours >= 1 ? ts.Hours + "h ago" : ts.Minutes + "min ago";
         }
 
         return dateDiff;
@@ -458,49 +407,50 @@ public static class DataTimeExtension
     /// <returns>The time difference</returns>
     public static string GetDiffTime(this in DateTime beginTime, in DateTime endTime)
     {
-        var strResout = string.Empty;
-        // Gets the time interval in seconds between two times.
-        var span = endTime.Subtract(beginTime);
-        var sec = Convert.ToInt32(span.TotalSeconds);
-        var minutes = 1 * 60;
-        var hours = minutes * 60;
-        var day = hours * 24;
-        var month = day * 30;
-        var year = month * 12;
-
-        // Reminder time: returns 1 if the time has arrived, otherwise returns 0.
-        if (sec > year)
+        if (endTime < beginTime)
         {
-            strResout += sec / year + "y";
-            sec %= year; // Remaining
+            return "-" + GetDiffTime(endTime, beginTime);
         }
 
-        if (sec > month)
+        var cursor = beginTime;
+        var years = endTime.Year - cursor.Year;
+        if (cursor.AddYears(years) > endTime)
         {
-            strResout += sec / month + "mo";
-            sec %= month;
+            years--;
         }
+        cursor = cursor.AddYears(years);
 
-        if (sec > day)
+        var months = (endTime.Year - cursor.Year) * 12 + endTime.Month - cursor.Month;
+        if (cursor.AddMonths(months) > endTime)
         {
-            strResout += sec / day + "d";
-            sec %= day;
+            months--;
         }
+        cursor = cursor.AddMonths(months);
 
-        if (sec > hours)
+        var span = endTime - cursor;
+        var result = new StringBuilder();
+        if (years > 0)
         {
-            strResout += sec / hours + "h";
-            sec %= hours;
+            result.Append(years).Append('y');
         }
-
-        if (sec > minutes)
+        if (months > 0)
         {
-            strResout += sec / minutes + "m";
-            sec %= minutes;
+            result.Append(months).Append("mo");
         }
-
-        strResout += sec + "s";
-        return strResout;
+        if (span.Days > 0)
+        {
+            result.Append(span.Days).Append('d');
+        }
+        if (span.Hours > 0)
+        {
+            result.Append(span.Hours).Append('h');
+        }
+        if (span.Minutes > 0)
+        {
+            result.Append(span.Minutes).Append('m');
+        }
+        result.Append(span.Seconds).Append('s');
+        return result.ToString();
     }
 
     /// <summary>
@@ -617,4 +567,3 @@ public enum RangeMode
     /// </summary>
     CloseOpen
 }
-

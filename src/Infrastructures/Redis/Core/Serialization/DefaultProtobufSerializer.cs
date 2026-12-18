@@ -21,7 +21,7 @@ public class DefaultProtobufSerializer : ISerializer
     /// <returns>The deserialize.</returns>
     /// <param name="bytes">Bytes.</param>
     /// <typeparam name="T">The 1st type parameter.</typeparam>
-    public T Deserialize<T>(byte[] bytes)
+    public T? Deserialize<T>(byte[] bytes)
     {
         using var ms = new MemoryStream(bytes);
         return Serializer.Deserialize<T>(ms);
@@ -33,7 +33,7 @@ public class DefaultProtobufSerializer : ISerializer
     /// <returns>The deserialize.</returns>
     /// <param name="bytes">Bytes.</param>
     /// <param name="type">Type.</param>
-    public object Deserialize(byte[] bytes, Type type)
+    public object? Deserialize(byte[] bytes, Type type)
     {
         using (var ms = new MemoryStream(bytes))
         {
@@ -76,9 +76,9 @@ public class DefaultProtobufSerializer : ISerializer
     /// </summary>
     /// <returns>The object.</returns>
     /// <param name="value">Value.</param>
-    public object DeserializeObject(ArraySegment<byte> value)
+    public object? DeserializeObject(ArraySegment<byte> value)
     {
-        var raw = value.Array;
+        var raw = value.Array ?? throw new EndOfStreamException();
         var count = value.Count;
         var offset = value.Offset;
         var type = ReadType(raw, ref offset, ref count);
@@ -117,11 +117,9 @@ public class DefaultProtobufSerializer : ISerializer
         count -= len; // decr typeName body size
 
         // avoid encode string
-        var key = new ArraySegment<byte>(buffer, keyOffset, len);
+        var typeName = Encoding.UTF8.GetString(buffer, keyOffset, len);
 
-        var typeName = Encoding.UTF8.GetString(key.Array, key.Offset, key.Count);
-
-        return Type.GetType(typeName, throwOnError: true);
+        return Type.GetType(typeName, throwOnError: true) ?? throw new TypeLoadException(typeName);
     }
 
     /// <summary>

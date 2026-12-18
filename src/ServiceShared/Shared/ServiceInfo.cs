@@ -43,11 +43,6 @@ public interface IServiceInfo
     /// The assembly associated with the service startup.
     /// </summary>
     public Assembly StartAssembly { get; }
-
-    /// <summary>
-    /// Migrations Assembly Name
-    /// </summary>
-    public string MigrationsAssemblyName { get; }
 }
 
 public sealed class ServiceInfo : IServiceInfo
@@ -67,9 +62,8 @@ public sealed class ServiceInfo : IServiceInfo
     public string Version { get; private set; } = string.Empty;
     public string Description { get; private set; } = string.Empty;
     public Assembly StartAssembly { get; private set; } = default!;
-    public string MigrationsAssemblyName { get; private set; } = string.Empty;
 
-    public static ServiceInfo CreateInstance(Assembly startAssembly, string? migrationsAssemblyName = null)
+    public static ServiceInfo CreateInstance(Assembly startAssembly)
     {
         if (_instance is not null)
         {
@@ -103,7 +97,6 @@ public sealed class ServiceInfo : IServiceInfo
             };
 
             var names = startAssemblyName.Split(".");
-            migrationsAssemblyName ??= startAssemblyName.Replace($".{names.Last()}", ".Migrations");
             _instance = new ServiceInfo
             {
                 Id = serviceId,
@@ -114,7 +107,6 @@ public sealed class ServiceInfo : IServiceInfo
                 StartAssembly = startAssembly,
                 Description = description,
                 Version = $"{version.Major}.{version.Minor}.{version.Build}.{version.Revision}",
-                MigrationsAssemblyName = migrationsAssemblyName
             };
         }
         return _instance;

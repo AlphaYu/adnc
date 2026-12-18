@@ -22,7 +22,7 @@ public sealed class PermissionRemoteHandler(IAuthRestClient authRestClient) : Ab
 
         //var jwtToken = await contextAccessor.HttpContext.GetTokenAsync("access_token");
         //var refitResult = await _authRpcService.GetCurrenUserPermissions($"Bearer {jwtToken}", userId, codes);
-        var restResult = await authRestClient.GetCurrenUserPermissionsAsync(userId, requestPermissions, userBelongsRoleIds);
+        var restResult = await authRestClient.GetCurrenUserPermissionsAsync(userId, requestPermissions);
         if (!restResult.IsSuccessStatusCode)
         {
             return false;

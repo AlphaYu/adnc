@@ -3,8 +3,4 @@
 		<Description>Defines the base classes for Entity objects, the UnitOfWork interface, and repository interfaces.</Description>
 		<PackageTags>adnc,repository</PackageTags>
 	</PropertyGroup>
-	<ItemGroup>
-    <PackageReference Include="Castle.Core.AsyncInterceptor" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
-  </ItemGroup>
 </Project>

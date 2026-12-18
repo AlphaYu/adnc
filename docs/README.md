@@ -1,8 +1,13 @@
 # ADNC Documentation
 
-ADNC is a pragmatic .NET 8 framework for modular monoliths to evolve seamlessly into distributed microservices.
+ADNC is a pragmatic .NET 10 framework for modular monoliths to evolve seamlessly into distributed microservices.
 
-This Docsify site is organized by topic. Start with the quick start guides if you want to run the project locally, or jump directly to a specific development area.
+This Docsify site is organized by topic. Start with a demo guide to compare the microservices and Modulith examples, then use the framework guides for setup and development details.
+
+## Demos
+
+- [Microservices Demo](demos/microservices-en)
+- [Modulith Demo](demos/modulith-en)
 
 ## Getting Started
 
@@ -44,7 +49,7 @@ This Docsify site is organized by topic. Start with the quick start guides if yo
 
 ## Architecture
 
-- [Overall architecture diagram](architecture/adnc-overall-architecture.svg)
+- [Overall architecture diagram](assets/images/adnc_framework-e1682145003197.png)
 - [ADR-001: Prefer Modular Monolith as the Initial Architectural Style](architecture/adr/ADR-001-modular-monolith-first)
 
 ## Language

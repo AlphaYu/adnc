@@ -3,20 +3,22 @@ using Adnc.Infra.Repository.Dapper.Internal;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
+sealed file class DapperModuleMarker;
+
 public static class ServiceCollectionExtension
 {
-    public static IServiceCollection AddAdncInfraDapper(this IServiceCollection services, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
+    public static IServiceCollection AddDapperModule(this IServiceCollection services, ServiceLifetime lifetime = ServiceLifetime.Scoped)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
 
-        if (services.HasRegistered(nameof(AddAdncInfraDapper)))
+        if (services.HasRegistrationMarker<DapperModuleMarker>())
         {
             return services;
         }
 
-        services.Add(new ServiceDescriptor(typeof(IAdoExecuterWithQuerierRepository), typeof(DapperRepository), serviceLifetime));
-        services.Add(new ServiceDescriptor(typeof(IAdoExecuterRepository), typeof(DapperRepository), serviceLifetime));
-        services.Add(new ServiceDescriptor(typeof(IAdoQuerierRepository), typeof(DapperRepository), serviceLifetime));
+        services.Add(new ServiceDescriptor(typeof(IAdoExecuterWithQuerierRepository), typeof(DapperRepository), lifetime));
+        services.Add(new ServiceDescriptor(typeof(IAdoExecuterRepository), typeof(DapperRepository), lifetime));
+        services.Add(new ServiceDescriptor(typeof(IAdoQuerierRepository), typeof(DapperRepository), lifetime));
         SqlMapper.AddTypeHandler(new TimeStampeHandler());
         //services.TryAddScoped<IAdoExecuterRepository>(provider => provider.GetRequiredService<IAdoExecuterWithQuerierRepository>());
         //services.TryAddScoped<IAdoQuerierRepository>(provider => provider.GetRequiredService<IAdoExecuterWithQuerierRepository>());

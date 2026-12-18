@@ -1,0 +1,27 @@
+services:
+  consul:
+    image: hashicorp/consul:1.21
+    container_name: adnc-consul-local
+    restart: unless-stopped
+    command:
+      - agent
+      - -server
+      - -bootstrap-expect=1
+      - -ui
+      - -client=0.0.0.0
+      - -node=adnc-consul-local
+      - -datacenter=adnc-local
+      - -data-dir=/consul/data
+    ports:
+      - "8500:8500"
+      - "8600:8600/udp"
+    volumes:
+      - consul-data:/consul/data
+    healthcheck:
+      test: ["CMD", "consul", "info"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  consul-data:

@@ -4,7 +4,11 @@
 
 ## 1. Modify Configuration Files
 
-In the development environment, shared configuration for each `adnc` service is centralized in `adnc\src\Demo\Shared\resources\appsettings.shared.Development.json`, such as Redis and RabbitMQ settings.
+The repository targets .NET 10; install the SDK version specified by `global.json`.
+
+This guide covers the microservices demo. For the modular monolith, use the [separate Modulith quick start](../../modulith/quickstart-en).
+
+In the development environment, shared configuration for each `adnc` service is centralized in `adnc\src\Demos\Microservices\Shared\resources\appsettings.shared.Development.json`, such as Redis and RabbitMQ settings.
 
 Service-specific configuration is stored in each API project's `appsettings.Development.json`, such as database connection strings and service ports.
 

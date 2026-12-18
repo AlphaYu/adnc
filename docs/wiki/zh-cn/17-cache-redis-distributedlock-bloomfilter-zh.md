@@ -40,8 +40,8 @@ Task RemoveAsync(string key, CancellationToken token = default(CancellationToken
     //防止 cache 击穿配置。LockMs 为获取到分布式锁后的锁定时长；SleepMs 为未获取锁时的休眠时长，具体实现请参考源码。
     "LockMs": 6000,
     "SleepMs": 300,
-    //cache 序列化配置。目前仅实现了 binary 一种方式，可自行扩展。
-    "SerializerName": "binary",
+    //cache 序列化配置，支持 json 和 proto，默认为 json。
+    "SerializerName": "json",
     //cache 是否允许记录日志
     "EnableLogging": true,
     //Polly 超时时间。cache 与数据库同步补偿机制会用到该参数，具体实现请参考源码。
@@ -69,6 +69,11 @@ Task RemoveAsync(string key, CancellationToken token = default(CancellationToken
 ```
 ## IDistributedLocker 
 该接口提供一个安全的分布式锁，释放锁通过lua脚本+版本号(lockvalue)的方式释放，并且实现了自动续期的功能。
+
+> 升级注意：锁键不再将 `:` 替换为 `-`，以避免不同键发生冲突。对于包含 `:` 的锁键，新旧版本无法互斥；升级时应先停止所有旧版本并等待其锁释放或过期，再启动新版本。
+
+> 自动续期遇到 Redis 故障时会记录警告并在租期内重试；租期可能过期或确认失去所有权后会停止续期。当前接口不会通知调用方锁已丢失，也不提供 fencing token，不能保证断连期间原业务停止执行。
+
 ``` csharp
 public interface IDistributedLocker
 {
@@ -149,6 +154,10 @@ public class xxxAppService
 ```
 ## IRedisProvider 
 默认基于StackExchange.Redis实现了该接口，该接口提供Redis所有数据类型的操作方法。IRedisProvidert提供的方法太多了，这里就不放全部代码了。贴下布隆拦截器的几个方法。
+
+`StringGet`、`HGet` 和 `HMGet` 对不存在的值返回 `null`；`GeoHash` 对不存在的成员保留对应的 `null`。列表和集合的单项读取在没有元素时返回 `default(T)`：引用类型为 `null`，非可空值类型为其默认值；需要区分时可使用可空值类型，例如 `LPop<int?>`。集合中的 JSON `null` 会保留为 `null`。
+
+> 升级注意：`ZIncrBy` 和 `ZIncrByAsync` 现在使用与 `ZAdd` 一致的成员序列化方式。以前由递增操作写入的原始字符串成员不会自动迁移，使用前需核对并迁移相关有序集合数据。
 
 ```csharp
 public interface IRedisProvide
@@ -585,7 +594,7 @@ namespace Adnc.Usr.Application.Caching
                 using (var scope = _services.Value.CreateScope())
                 {
                     var repository = scope.ServiceProvider.GetRequiredService<IEfRepository<SysUser>>();
-                    ids = await repository.GetAll().Select(x => x.Id).ToListAsync();
+                    ids = await repository.GetQueryable().Select(x => x.Id).ToListAsync();
                 }
 
                 //这里不是固定的cachekey,只是前缀一样。

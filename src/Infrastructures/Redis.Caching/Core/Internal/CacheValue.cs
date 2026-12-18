@@ -8,7 +8,7 @@ namespace Adnc.Infra.Redis.Caching.Core;
 /// </remarks>
 /// <param name="value">Value.</param>
 /// <param name="hasValue">If set to <c>true</c> has value.</param>
-public class CacheValue<T>(T value, bool hasValue)
+public class CacheValue<T>(T? value, bool hasValue)
 {
     /// <summary>
     /// Gets a value indicating whether this <see cref="T:Adnc.Infra.Redis.Core.CacheValue`1"/> has value.
@@ -26,7 +26,7 @@ public class CacheValue<T>(T value, bool hasValue)
     /// Gets the value.
     /// </summary>
     /// <value>The value.</value>
-    public T Value { get; } = value;
+    public T? Value { get; } = value;
 
     /// <summary>
     /// Gets the null.

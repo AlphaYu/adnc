@@ -2,35 +2,30 @@ namespace Adnc.Infra.Consul.Configuration;
 
 public sealed class DefaultConsulConfigurationProvider(ConsulClient consulClient, string consulKeyPath, bool reloadOnChanges) : ConfigurationProvider
 {
-    private readonly int _waitMillisecond = 1000 * 3;
     private ulong _currentIndex;
-    private Task? _pollTask;
+
+    internal bool ReloadOnChanges => reloadOnChanges;
+    internal string KeyPath => consulKeyPath;
 
     public override void Load()
     {
-        if (_pollTask != null)
-        {
-            return;
-        }
         LoadData(GetData().GetAwaiter().GetResult());
-        PollReaload();
     }
 
     private void LoadData(QueryResult<KVPair> queryResult)
     {
-        _currentIndex = queryResult.LastIndex;
         if (queryResult.Response == null
             || queryResult.Response.Value == null
             || queryResult.Response.Value.Length == 0)
         {
-            Data = new Dictionary<string, string?>()
-            {
-                { "nullContent",""}
-            };
-            return;
+            Data = new Dictionary<string, string?>();
         }
-        Stream stream = new MemoryStream(queryResult.Response.Value);
-        Data = JsonConfigurationFileParser.Parse(stream);
+        else
+        {
+            using Stream stream = new MemoryStream(queryResult.Response.Value);
+            Data = JsonConfigurationFileParser.Parse(stream);
+        }
+        _currentIndex = queryResult.LastIndex;
     }
 
     private async Task<QueryResult<KVPair>> GetData()
@@ -43,23 +38,24 @@ public sealed class DefaultConsulConfigurationProvider(ConsulClient consulClient
         throw new InvalidOperationException($"Error loading configuration from consul. Status code: {res.StatusCode}.");
     }
 
-    private void PollReaload()
+    internal async Task ReloadIfChangedAsync(CancellationToken cancellationToken)
     {
-        if (reloadOnChanges)
+        var queryResult = await GetData(new QueryOptions
         {
-            _pollTask = Task.Run(async () =>
-            {
-                while (true)
-                {
-                    var queryResult = await GetData();
-                    if (queryResult.LastIndex != _currentIndex)
-                    {
-                        LoadData(queryResult);
-                        OnReload();
-                    }
-                    await Task.Delay(_waitMillisecond);
-                }
-            });
+            WaitIndex = _currentIndex,
+            WaitTime = TimeSpan.FromMinutes(5)
+        }, cancellationToken);
+        if (queryResult.LastIndex != _currentIndex)
+        {
+            LoadData(queryResult);
+            OnReload();
         }
     }
+
+    private Task<QueryResult<KVPair>> GetData(
+        QueryOptions? queryOptions = null,
+        CancellationToken cancellationToken = default)
+        => queryOptions is null
+            ? consulClient.KV.Get(consulKeyPath, cancellationToken)
+            : consulClient.KV.Get(consulKeyPath, queryOptions, cancellationToken);
 }

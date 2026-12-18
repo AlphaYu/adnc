@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ADNC Modulith Demo</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: #172033;
+            background: #f3f5f9;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 32px 18px 56px;
+        }
+
+        header, section {
+            background: #fff;
+            border: 1px solid #e1e6ef;
+            border-radius: 12px;
+            box-shadow: 0 4px 16px #1720330a;
+        }
+
+        header { padding: 24px; margin-bottom: 18px; }
+        h1 { margin: 0 0 8px; font-size: 1.65rem; }
+        h2 { margin: 0 0 18px; font-size: 1.15rem; }
+        p { color: #58657a; line-height: 1.55; }
+        header p { margin: 0; }
+        main { display: grid; gap: 16px; }
+        section { padding: 22px; }
+        .forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+        form { display: grid; align-content: start; gap: 11px; }
+        label { display: grid; gap: 5px; font-size: .9rem; font-weight: 600; }
+        input, select, button {
+            min-height: 40px;
+            border: 1px solid #cbd3df;
+            border-radius: 7px;
+            padding: 8px 10px;
+            font: inherit;
+        }
+        button { border: 0; color: white; background: #2459c4; font-weight: 650; cursor: pointer; }
+        button:hover { background: #1948a6; }
+        button:disabled { cursor: wait; opacity: .6; }
+        .secondary { color: #25334b; background: #e9edf5; }
+        .secondary:hover { background: #dce3ef; }
+        .hint, .message { min-height: 1.4em; margin: 0; font-size: .88rem; }
+        .success { color: #18764a; }
+        .error { color: #b42318; }
+        .warning { color: #8a5a00; }
+        .order-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+        .order-heading h2 { margin: 0; }
+        .status {
+            display: inline-block;
+            border-radius: 999px;
+            padding: 5px 11px;
+            color: #1948a6;
+            background: #e8efff;
+            font-size: .88rem;
+            font-weight: 700;
+        }
+        .order-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 18px; }
+        .step { border: 1px solid #e1e6ef; border-radius: 8px; padding: 14px; }
+        .step strong { display: block; margin-bottom: 6px; }
+        .step p { margin: 0; overflow-wrap: anywhere; }
+        .footer { margin-top: 16px; font-size: .85rem; }
+        a { color: #2459c4; }
+
+        @media (max-width: 520px) {
+            body { padding: 16px 10px 32px; }
+            header, section { padding: 17px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>ADNC Modulith Demo</h1>
+        <p>Create a customer and product, place an order, and watch Customer, Catalog, and Ordering coordinate through events.</p>
+        <p class="footer">
+            To demo compensation, create a product with zero stock and order one unit.
+            <a href="/status" target="_blank" rel="noopener noreferrer">Service status</a> ·
+            <a href="/host/modulith/cap" target="_blank" rel="noopener noreferrer">CAP Dashboard</a>
+        </p>
+    </header>
+
+    <main>
+        <section>
+            <h2>1. Set up a customer and product</h2>
+            <div class="forms">
+                <form id="customer-form">
+                    <h3>Create customer</h3>
+                    <label>Account
+                        <input id="customer-account" maxlength="32" placeholder="Leave blank to generate one">
+                    </label>
+                    <label>Nickname
+                        <input id="customer-nickname" maxlength="64" value="Demo customer" required>
+                    </label>
+                    <button type="submit">Create customer</button>
+                    <p id="customer-message" class="message" role="status" aria-live="polite"></p>
+                </form>
+
+                <form id="recharge-form">
+                    <h3>Recharge customer</h3>
+                    <label>Customer
+                        <select id="customer-select" required>
+                            <option value="">Create a customer first</option>
+                        </select>
+                    </label>
+                    <label>Amount
+                        <input id="recharge-amount" type="number" min="0.01" step="0.01" value="100" required>
+                    </label>
+                    <button type="submit">Recharge</button>
+                    <p id="recharge-message" class="message" role="status" aria-live="polite"></p>
+                </form>
+
+                <form id="product-form">
+                    <h3>Create product</h3>
+                    <label>Product name
+                        <input id="product-name" maxlength="64" placeholder="e.g. Demo product" required>
+                    </label>
+                    <label>Unit price
+                        <input id="product-price" type="number" min="0.01" step="0.01" value="20" required>
+                    </label>
+                    <label>Stock (set to 0 to demo compensation)
+                        <input id="product-stock" type="number" min="0" step="1" value="5" required>
+                    </label>
+                    <button type="submit">Create product</button>
+                    <p id="product-message" class="message" role="status" aria-live="polite"></p>
+                </form>
+            </div>
+        </section>
+
+        <section>
+            <h2>2. Place an order</h2>
+            <form id="order-form" class="forms">
+                <label>Customer
+                    <select id="order-customer" required>
+                        <option value="">Create a customer first</option>
+                    </select>
+                </label>
+                <label>Product
+                    <select id="order-product" required>
+                        <option value="">Create a product first</option>
+                    </select>
+                </label>
+                <label>Quantity
+                    <input id="order-quantity" type="number" min="1" step="1" value="1" required>
+                </label>
+                <button id="submit-order" type="submit">Submit and track order</button>
+            </form>
+            <p id="order-message" class="message" role="status" aria-live="polite"></p>
+            <p id="stock-warning" class="message" role="status" aria-live="polite"></p>
+        </section>
+
+        <section>
+            <div class="order-heading">
+                <h2>Order progress</h2>
+                <span id="order-status" class="status">Not submitted</span>
+            </div>
+            <p id="order-summary">Order status and module results will appear here after submission.</p>
+            <div class="order-grid">
+                <div class="step">
+                    <strong>Customer</strong>
+                    <p id="customer-step">Not started</p>
+                </div>
+                <div class="step">
+                    <strong>Catalog</strong>
+                    <p id="catalog-step">Not started</p>
+                </div>
+                <div class="step">
+                    <strong>Ordering / Saga</strong>
+                    <p id="ordering-step">Not started</p>
+                </div>
+            </div>
+            <button id="refresh-order" class="secondary" type="button" disabled style="margin-top: 14px">Refresh order status</button>
+        </section>
+    </main>
+
+    <script>
+        const byId = id => document.getElementById(id);
+        const terminalStatuses = new Set(["Completed", "Compensated", "Failed"]);
+        let currentOrderId = null;
+        let latestOrderStatus = null;
+        let polling = false;
+
+        function showMessage(id, text, kind = "") {
+            const element = byId(id);
+            element.textContent = text;
+            element.className = `message ${kind}`;
+        }
+
+        async function request(url, options = {}) {
+            const response = await fetch(url, {
+                ...options,
+                headers: { "Content-Type": "application/json", ...options.headers }
+            });
+            const text = await response.text();
+            let body = null;
+            if (text) {
+                try { body = JSON.parse(text); }
+                catch { body = text; }
+            }
+            if (!response.ok) {
+                const message = typeof body === "object" && body
+                    ? body.detail || body.title || body.message
+                    : body;
+                throw new Error(message || `Request failed (HTTP ${response.status})`);
+            }
+            return body;
+        }
+
+        function addOption(selectId, id, label) {
+            const select = byId(selectId);
+            if (select.options.length === 1 && !select.options[0].value) {
+                select.replaceChildren();
+            }
+            select.add(new Option(label, id));
+            select.value = id;
+        }
+
+        function resetCompletedOrderProgress() {
+            if (!currentOrderId || !terminalStatuses.has(latestOrderStatus)) return;
+
+            currentOrderId = null;
+            latestOrderStatus = null;
+            byId("refresh-order").disabled = true;
+            byId("order-status").textContent = "Not submitted";
+            byId("order-summary").textContent = "Order status and module results will appear here after submission.";
+            byId("customer-step").textContent = "Not started";
+            byId("catalog-step").textContent = "Not started";
+            byId("ordering-step").textContent = "Not started";
+            showMessage("order-message", "");
+            showMessage("stock-warning", "");
+        }
+
+        async function refreshPreparationProgress() {
+            if (currentOrderId) return;
+
+            const customerId = byId("order-customer").value;
+            const productId = byId("order-product").value;
+            try {
+                const [customer, product] = await Promise.all([
+                    customerId ? request(`/api/customer/customers/${customerId}`) : null,
+                    productId ? request(`/api/catalog/products/${productId}`) : null
+                ]);
+                if (customerId !== byId("order-customer").value || productId !== byId("order-product").value) return;
+
+                byId("customer-step").textContent = customer
+                    ? `Ready — balance: ${customer.balance}`
+                    : "Create and select a customer";
+                byId("catalog-step").textContent = product
+                    ? `Ready — stock: ${product.stock}`
+                    : "Create and select a product";
+                byId("ordering-step").textContent = customer && product
+                    ? "Ready to place an order"
+                    : "Set up a customer and product";
+                byId("order-summary").textContent = customer && product
+                    ? `${customer.nickname} and ${product.name} are selected and ready for an order.`
+                    : "Create and select a customer and product to get started.";
+            } catch (error) {
+                showMessage("order-message", `Could not refresh customer or product details: ${error.message}`, "error");
+            }
+        }
+
+        byId("customer-form").addEventListener("submit", async event => {
+            event.preventDefault();
+            const accountInput = byId("customer-account");
+            const account = accountInput.value.trim() || `demo-${Date.now()}`;
+            try {
+                const result = await request("/api/customer/customers", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        account,
+                        nickname: byId("customer-nickname").value.trim()
+                    })
+                });
+                resetCompletedOrderProgress();
+                addOption("customer-select", result.id, `${account} (#${result.id})`);
+                addOption("order-customer", result.id, `${account} (#${result.id})`);
+                showMessage("customer-message", `Customer created (ID: ${result.id})`, "success");
+                accountInput.value = "";
+                await refreshPreparationProgress();
+            } catch (error) {
+                showMessage("customer-message", error.message, "error");
+            }
+        });
+
+        byId("recharge-form").addEventListener("submit", async event => {
+            event.preventDefault();
+            const customerId = byId("customer-select").value;
+            if (!customerId) return;
+            try {
+                await request(`/api/customer/customers/${customerId}/recharge`, {
+                    method: "PUT",
+                    body: JSON.stringify({ amount: Number(byId("recharge-amount").value) })
+                });
+                const customer = await request(`/api/customer/customers/${customerId}`);
+                showMessage("recharge-message", `Recharge successful. Current balance: ${customer.balance}`, "success");
+                byId("order-customer").value = customerId;
+                resetCompletedOrderProgress();
+                await refreshPreparationProgress();
+            } catch (error) {
+                showMessage("recharge-message", error.message, "error");
+            }
+        });
+
+        byId("product-form").addEventListener("submit", async event => {
+            event.preventDefault();
+            try {
+                const name = byId("product-name").value.trim();
+                const result = await request("/api/catalog/products", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        name,
+                        price: Number(byId("product-price").value),
+                        stock: Number(byId("product-stock").value)
+                    })
+                });
+                resetCompletedOrderProgress();
+                addOption("order-product", result.id, `${name} (#${result.id})`);
+                showMessage("product-message", `Product created (ID: ${result.id})`, "success");
+                await refreshPreparationProgress();
+            } catch (error) {
+                showMessage("product-message", error.message, "error");
+            }
+        });
+
+        byId("customer-select").addEventListener("change", () => {
+            byId("order-customer").value = byId("customer-select").value;
+            resetCompletedOrderProgress();
+            refreshPreparationProgress();
+        });
+
+        byId("order-customer").addEventListener("change", () => {
+            resetCompletedOrderProgress();
+            refreshPreparationProgress();
+        });
+
+        byId("order-product").addEventListener("change", () => {
+            resetCompletedOrderProgress();
+            refreshPreparationProgress();
+        });
+
+        function renderOrder(order) {
+            const statusNames = {
+                Submitted: "Waiting for events",
+                CustomerConfirmed: "Customer confirmed; waiting for Catalog",
+                CatalogConfirmed: "Catalog confirmed; waiting for Customer",
+                Compensating: "Waiting for compensation events",
+                Completed: "Completed",
+                Compensated: "Compensated",
+                Failed: "Failed"
+            };
+            latestOrderStatus = order.status;
+            byId("order-status").textContent = statusNames[order.status] || order.status;
+            byId("order-summary").textContent =
+                `Order #${order.id} · ${order.quantity} unit(s) · Total: ${order.totalAmount}`;
+
+            const customerState = order.customerFailed
+                ? `Debit failed: ${order.customerFailureReason || "No reason provided"}`
+                : order.customerCompensated
+                    ? "Debited and refunded"
+                    : order.customerCompensationRequested
+                        ? "Refund requested; waiting for confirmation"
+                        : order.customerConfirmed ? "Balance debited" : "Waiting for debit result";
+            const catalogState = order.catalogFailed
+                ? `Stock deduction failed: ${order.catalogFailureReason || "No reason provided"}`
+                : order.catalogCompensated
+                    ? "Stock deducted and restored"
+                    : order.catalogCompensationRequested
+                        ? "Stock restore requested; waiting for confirmation"
+                        : order.catalogConfirmed ? "Stock deducted" : "Waiting for stock result";
+
+            byId("customer-step").textContent = customerState;
+            byId("catalog-step").textContent = catalogState;
+            byId("ordering-step").textContent =
+                `Status: ${order.status} · Latest event: ${order.lastEventName || "None"} (#${order.lastEventId || 0})`;
+        }
+
+        async function loadOrder() {
+            if (!currentOrderId) return null;
+            const order = await request(`/api/ordering/orders/${currentOrderId}`);
+            renderOrder(order);
+            return order;
+        }
+
+        async function followOrder() {
+            if (polling) return;
+            polling = true;
+            byId("refresh-order").disabled = true;
+            try {
+                for (let attempt = 0; attempt < 120; attempt++) {
+                    const order = await loadOrder();
+                    if (terminalStatuses.has(order.status)) {
+                        showMessage("order-message", "Order processing finished.", "success");
+                        return;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                }
+                showMessage("order-message", "Still processing. Refresh the order status to check again.");
+            } catch (error) {
+                showMessage("order-message", error.message, "error");
+            } finally {
+                polling = false;
+                byId("refresh-order").disabled = !currentOrderId;
+            }
+        }
+
+        byId("order-form").addEventListener("submit", async event => {
+            event.preventDefault();
+            const customerId = byId("order-customer").value;
+            const productId = byId("order-product").value;
+            if (!customerId || !productId) {
+                showMessage("order-message", "Create and select a customer and product first.", "error");
+                return;
+            }
+
+            byId("submit-order").disabled = true;
+            showMessage("stock-warning", "");
+            try {
+                const quantity = Number(byId("order-quantity").value);
+                const product = await request(`/api/catalog/products/${productId}`);
+                if (product.stock < quantity) {
+                    showMessage(
+                        "stock-warning",
+                        `Insufficient stock: ${product.stock} available, ${quantity} requested. If the customer balance is sufficient, the order will still be submitted to demonstrate Saga compensation; Catalog makes the final decision.`,
+                        "warning");
+                } else {
+                    showMessage(
+                        "stock-warning",
+                        `Stock check passed: ${product.stock} available. Catalog will verify stock again while processing.`,
+                        "success");
+                }
+
+                const result = await request("/api/ordering/orders", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        customerId: Number(customerId),
+                        productId: Number(productId),
+                        quantity
+                    })
+                });
+                currentOrderId = result.id;
+                latestOrderStatus = null;
+                byId("refresh-order").disabled = false;
+                showMessage("order-message", `Order #${currentOrderId} submitted. Waiting for event processing.`, "success");
+                await followOrder();
+            } catch (error) {
+                showMessage("order-message", error.message, "error");
+            } finally {
+                byId("submit-order").disabled = false;
+            }
+        });
+
+        byId("refresh-order").addEventListener("click", async () => {
+            try {
+                const order = await loadOrder();
+                if (order && terminalStatuses.has(order.status)) {
+                    showMessage("order-message", "Order processing finished.", "success");
+                }
+            } catch (error) {
+                showMessage("order-message", error.message, "error");
+            }
+        });
+    </script>
+</body>
+</html>

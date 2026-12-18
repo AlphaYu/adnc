@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<Description>This layer is used to define events and does not need to be published to NuGet.</Description>
+	</PropertyGroup>
+	<ItemGroup>
+    <ProjectReference Include="..\..\..\..\Infrastructures\EventBus\Adnc.Infra.EventBus.csproj" />
+  </ItemGroup>
+</Project>

@@ -3,7 +3,7 @@ namespace Adnc.Shared.WebApi.Authentication.Processors;
 public class BearerAuthenticationRemoteProcessor(IHttpContextAccessor contextAccessor, IAuthRestClient authRestClient, ILogger<BearerAuthenticationRemoteProcessor> logger)
     : AbstractAuthenticationProcessor
 {
-    protected override async Task<(string? ValidationVersion, bool Status)> GetValidatedInfoAsync(long userId)
+    protected override async Task<(string? ValidationVersion, bool Status, long[] RoleIds)> GetValidatedInfoAsync(long userId)
     {
         var userContext = contextAccessor?.HttpContext?.RequestServices.GetService<UserContext>();
         if (userContext is null)
@@ -19,11 +19,11 @@ public class BearerAuthenticationRemoteProcessor(IHttpContextAccessor contextAcc
         if (!apiReuslt.IsSuccessStatusCode)
         {
             logger.LogDebug("{StatusCode}:{Message}", apiReuslt.StatusCode, apiReuslt.Error?.Message);
-            return (null, false);
+            return (null, false, []);
         }
 
         var content = apiReuslt.Content;
         var status = content?.Status ?? false;
-        return (content?.ValidationVersion, status);
+        return (content?.ValidationVersion, status, content?.RoleIds ?? []);
     }
 }

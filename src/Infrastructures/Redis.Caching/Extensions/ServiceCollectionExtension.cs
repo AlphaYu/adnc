@@ -2,24 +2,25 @@ using Adnc.Infra.Redis.Caching;
 using Adnc.Infra.Redis.Caching.Configurations;
 using Adnc.Infra.Redis.Caching.Core.BloomFilter;
 using Adnc.Infra.Redis.Caching.Core.Diagnostics.SkyApm;
-using Adnc.Infra.Redis.Caching.Core.Interceptor;
-using Adnc.Infra.Redis.Caching.Core.Interceptor.Castle;
 using Adnc.Infra.Redis.Caching.Core.Preheater;
 using Adnc.Infra.Redis.Caching.Provider;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using SkyApm;
 using SkyApm.Utilities.DependencyInjection;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
+sealed file class RedisCachingModuleMarker;
+
 public static class ServiceCollectionExtension
 {
-    public static IServiceCollection AddAdncInfraRedisCaching(this IServiceCollection services, Assembly? assembly, IConfigurationSection redisSection, IConfigurationSection cachingSection, ServiceLifetime serviceLifetime = ServiceLifetime.Scoped)
+    public static IServiceCollection AddRedisCachingModule(this IServiceCollection services, Assembly? assembly, IConfigurationSection redisSection, IConfigurationSection cachingSection, ServiceLifetime lifetime = ServiceLifetime.Scoped)
     {
         ArgumentNullException.ThrowIfNull(services, nameof(services));
         ArgumentNullException.ThrowIfNull(redisSection, nameof(redisSection));
         ArgumentNullException.ThrowIfNull(cachingSection, nameof(cachingSection));
 
-        if (services.HasRegistered(nameof(AddAdncInfraRedisCaching)))
+        if (services.HasRegistrationMarker<RedisCachingModuleMarker>())
         {
             return services;
         }
@@ -31,7 +32,7 @@ public static class ServiceCollectionExtension
 
         if (assembly is not null)
         {
-            var preheatableImpl = assembly.ExportedTypes.SingleOrDefault(type => type.IsAssignableTo(typeof(ICachePreheatable)) && type.IsNotAbstractClass(true));
+            var preheatableImpl = assembly.GetTypes().SingleOrDefault(type => type.IsAssignableTo(typeof(ICachePreheatable)) && type.IsNotAbstractClass(false));
             if (preheatableImpl is not null)
             {
                 services
@@ -41,26 +42,20 @@ public static class ServiceCollectionExtension
             }
 
             var bloomFilterType = typeof(IBloomFilter);
-            var bloomFilterImpls = assembly.ExportedTypes.Where(type => type.IsAssignableTo(bloomFilterType) && type.IsNotAbstractClass(true)).ToList();
+            var bloomFilterImpls = assembly.GetTypes().Where(type => type.IsAssignableTo(bloomFilterType) && type.IsNotAbstractClass(false)).ToList();
             if (bloomFilterImpls.IsNotNullOrEmpty())
             {
-                bloomFilterImpls.ForEach(implType => services.AddSingleton(bloomFilterType, implType));
-
-                services
-                    .AddSingleton<IBloomFilter, NullBloomFilter>()
-                    .AddSingleton<BloomFilterFactory>()
-                    .AddHostedService<BloomFilterHostedService>();
+                bloomFilterImpls.ForEach(implType => services.TryAddEnumerable(ServiceDescriptor.Singleton(bloomFilterType, implType)));
+                services.TryAddEnumerable(ServiceDescriptor.Singleton<IBloomFilter, NullBloomFilter>());
+                services.TryAddSingleton<BloomFilterFactory>();
+                services.AddHostedService<BloomFilterHostedService>();
             }
         }
 
-        services
-            .AddAdncInfraRedis(redisSection)
-            .Configure<CacheOptions>(cachingSection)
-            .AddSingleton<ICacheProvider, DefaultCachingProvider>()
-            .AddSingleton<ICachingKeyGenerator, DefaultCachingKeyGenerator>();
-
-        services.Add(new ServiceDescriptor(typeof(CachingInterceptor), typeof(CachingInterceptor), serviceLifetime));
-        services.Add(new ServiceDescriptor(typeof(CachingAsyncInterceptor), typeof(CachingAsyncInterceptor), serviceLifetime));
+        services.AddRedisModule(redisSection)
+                .Configure<CacheOptions>(cachingSection);
+        services.TryAddSingleton<ICacheProvider, DefaultCachingProvider>();
+        services.AddHostedService<CacheEvictionHostedService>();
 
         return services;
     }

@@ -1,8 +1,13 @@
 * [ADNC Documentation](/)
 
+* Demos
+  * [Microservices Demo](/demos/microservices-en)
+  * [Modulith Demo](/demos/modulith-en)
+
 * Getting Started
   * [Project tour](/wiki/en/01-adnc-intro)
   * [Quick start](/wiki/en/02-quickstart)
+  * [Modulith quick start](/modulith/quickstart-en)
   * [Quick Docker deployment](/wiki/en/03-quickly-docker-deploy)
 
 * Developer Guides
@@ -34,8 +39,8 @@
   * [Consul service registry](/wiki/en/23-registry-center)
 
 * Architecture
-  * Overall architecture diagram
-  * ADR-001: Modular monolith first
+  * [Overall architecture diagram](/assets/images/adnc_framework-e1682145003197.png)
+  * [ADR-001: Modular monolith first](/architecture/adr/ADR-001-modular-monolith-first)
 
 * Language
   * [中文文档](/README_ZH)

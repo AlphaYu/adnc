@@ -13,7 +13,7 @@ public static class ApplicationBuilderConsulExtension
 
         var kestrelOptions = configurationSection.Get<KestrelOptions>();
 
-        var registration = ActivatorUtilities.CreateInstance<RegistrationProvider>(host.Services);
+        var registration = host.Services.GetRequiredService<RegistrationProvider>();
         var ipAddresses = registration.GetLocalIpAddress("InterNetwork");
         if (ipAddresses.IsNullOrEmpty())
         {
@@ -42,7 +42,7 @@ public static class ApplicationBuilderConsulExtension
     {
         ArgumentNullException.ThrowIfNull(serviceAddress);
 
-        var registration = ActivatorUtilities.CreateInstance<RegistrationProvider>(host.Services);
+        var registration = host.Services.GetRequiredService<RegistrationProvider>();
         registration.Register(serviceAddress, serviceId);
         return host;
     }
@@ -51,7 +51,7 @@ public static class ApplicationBuilderConsulExtension
     {
         ArgumentNullException.ThrowIfNull(instance);
 
-        var registration = ActivatorUtilities.CreateInstance<RegistrationProvider>(host.Services);
+        var registration = host.Services.GetRequiredService<RegistrationProvider>();
         registration.Register(instance);
         return host;
     }

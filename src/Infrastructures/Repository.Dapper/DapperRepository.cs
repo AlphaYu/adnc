@@ -13,7 +13,6 @@ public sealed class DapperRepository : IAdoExecuterWithQuerierRepository
     public IDbConnection CreateDbConnection(string connectionString, DbTypes dbType)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(connectionString, nameof(connectionString));
-        ArgumentNullException.ThrowIfNull(dbType, nameof(dbType));
 
         return _dbConnection = dbType switch
         {

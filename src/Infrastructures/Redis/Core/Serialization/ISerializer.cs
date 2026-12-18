@@ -25,7 +25,7 @@ public interface ISerializer
     /// <returns>The deserialize.</returns>
     /// <param name="bytes">Bytes.</param>
     /// <typeparam name="T">The 1st type parameter.</typeparam>
-    T Deserialize<T>(byte[] bytes);
+    T? Deserialize<T>(byte[] bytes);
 
     /// <summary>
     /// Deserialize the specified bytes.
@@ -33,7 +33,7 @@ public interface ISerializer
     /// <returns>The deserialize.</returns>
     /// <param name="bytes">Bytes.</param>
     /// <param name="type">Type.</param>
-    object Deserialize(byte[] bytes, Type type);
+    object? Deserialize(byte[] bytes, Type type);
 
     /// <summary>
     /// Serializes the object.
@@ -47,5 +47,5 @@ public interface ISerializer
     /// </summary>
     /// <returns>The object.</returns>
     /// <param name="value">Value.</param>
-    object DeserializeObject(ArraySegment<byte> value);
+    object? DeserializeObject(ArraySegment<byte> value);
 }

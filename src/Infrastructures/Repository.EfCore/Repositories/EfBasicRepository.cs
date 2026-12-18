@@ -1,27 +1,15 @@
-namespace Adnc.Infra.Repository.EfCore;
+namespace Adnc.Infra.Repository.EfCore.Repositories;
 
 /// <summary>
 /// Simple, basic EF repository — suitable for DDD development where entities must inherit AggregateRoot.
 /// </summary>
 /// <typeparam name="TEntity"></typeparam>
-public class EfBasicRepository<TEntity>(DbContext dbContext) : AbstractEfBaseRepository<DbContext, TEntity>(dbContext), IEfBasicRepository<TEntity>
-        where TEntity : Entity, IEfEntity<long>
+public class EfBasicRepository<TEntity>(AdncDbContext dbContext) : AbstractEfRepository<TEntity>(dbContext), IRepository<TEntity>,IEfBasicRepository<TEntity>
+        where TEntity : class
 {
-    public virtual async Task<int> RemoveAsync(TEntity entity, CancellationToken cancellationToken = default)
-    {
-        DbContext.Remove(entity);
-        return await DbContext.SaveChangesAsync(cancellationToken);
-    }
-
-    public virtual async Task<int> RemoveRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default)
-    {
-        DbContext.RemoveRange(entities);
-        return await DbContext.SaveChangesAsync(cancellationToken);
-    }
-
     public virtual async Task<TEntity?> GetAsync(long keyValue, Expression<Func<TEntity, dynamic>>? navigationPropertyPath = null, bool writeDb = false, CancellationToken cancellationToken = default)
     {
-        var query = GetDbSet(writeDb, false).Where(t => t.Id == keyValue);
+        var query = GetDbSet(writeDb, false).Where(CreateKeyPredicate(keyValue));
         if (navigationPropertyPath is null)
         {
             return await query.FirstOrDefaultAsync(cancellationToken);
@@ -40,18 +28,19 @@ public class EfBasicRepository<TEntity>(DbContext dbContext) : AbstractEfBaseRep
 
     public virtual async Task<TEntity?> GetAsync(long keyValue, IEnumerable<Expression<Func<TEntity, dynamic>>>? navigationPropertyPaths = null, bool writeDb = false, CancellationToken cancellationToken = default)
     {
-        if (navigationPropertyPaths is null)
+        var navigationPaths = navigationPropertyPaths?.ToList();
+        if (navigationPaths is null)
         {
             return await GetAsync(keyValue, navigationPropertyPath: null, writeDb, cancellationToken);
         }
 
-        if (navigationPropertyPaths.Count() == 1)
+        if (navigationPaths.Count == 1)
         {
-            return await GetAsync(keyValue, navigationPropertyPaths.First(), writeDb, cancellationToken);
+            return await GetAsync(keyValue, navigationPaths[0], writeDb, cancellationToken);
         }
 
-        var query = GetDbSet(writeDb, false).Where(t => t.Id == keyValue);
-        foreach (var navigationPath in navigationPropertyPaths)
+        var query = GetDbSet(writeDb, false).Where(CreateKeyPredicate(keyValue));
+        foreach (var navigationPath in navigationPaths)
         {
             query = query.Include(navigationPath);
         }

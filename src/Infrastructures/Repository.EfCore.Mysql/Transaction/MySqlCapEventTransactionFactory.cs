@@ -1,0 +1,37 @@
+namespace Adnc.Infra.Repository.EfCore.MySql.Transaction;
+
+public sealed class MySqlCapEventTransactionFactory(ICapPublisher? publisher = null) : IEventTransactionFactory<MySqlUnitOfWork>
+{
+    public IDbContextTransaction BeginTransaction(AdncDbContext context, IsolationLevel isolationLevel)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (context.Database.CurrentTransaction is not null)
+        {
+            throw new InvalidOperationException("The DbContext already has an active transaction.");
+        }
+        var capPublisher = publisher ?? throw new InvalidOperationException("CAP publisher is not configured for MySQL event transactions.");
+        var previous = capPublisher.Transaction;
+        if (previous?.DbTransaction is not null)
+        {
+            throw new InvalidOperationException("A CAP event transaction is already active.");
+        }
+
+        try
+        {
+            return context.Database.BeginTransaction(isolationLevel, capPublisher, false);
+        }
+        catch (Exception exception)
+        {
+            capPublisher.Transaction = previous;
+            try
+            {
+                context.Database.CurrentTransaction?.Dispose();
+            }
+            catch (Exception cleanupException)
+            {
+                throw new AggregateException(exception, cleanupException);
+            }
+            throw;
+        }
+    }
+}

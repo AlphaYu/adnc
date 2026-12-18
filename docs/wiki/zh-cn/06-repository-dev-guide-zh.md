@@ -20,7 +20,7 @@ Repository/
 ├── Entities/                 # 实体
 │   └── Config/               # EF Core 映射配置(Fluent API)
 ├── Migrations/               # 迁移(如单独工程则在 Migrations 工程中)
-└── EntityInfo.cs             # 实体注册/扫描(如框架需要)
+└── ModelConfigurationContributor.cs # 实体注册/扫描(如框架需要)
 ```
 
 ## 3. 实体建模规范
@@ -55,9 +55,9 @@ Repository/
 
 ## 8. 参考实现
 
-- 实体/映射/迁移示例：参见 `docs/wiki/zh-cn/feature-dev-guide-zh.md`。
-- EF Core 仓储与工作单元：参见 `docs/wiki/zh-cn/efcore-pemelo-curd-zh.md` 与 `docs/wiki/zh-cn/efcore-pemolo-unitofwork-zh.md`。
-- 原生 SQL 能力：参见 `docs/wiki/zh-cn/efcore-pemelo-sql-zh.md`。
+- 实体/映射/迁移示例：参见 `docs/wiki/zh-cn/05-feature-dev-guide-zh.md`。
+- EF Core 仓储与工作单元：参见 `docs/wiki/zh-cn/10-efcore-pemelo-curd-zh.md` 与 `docs/wiki/zh-cn/13-efcore-pemolo-unitofwork-zh.md`。
+- 原生 SQL 能力：参见 `docs/wiki/zh-cn/14-efcore-pemelo-sql-zh.md`。
 
 ----
 

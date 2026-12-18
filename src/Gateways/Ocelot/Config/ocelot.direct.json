@@ -1,10 +1,10 @@
 {
   //direct
   "GlobalConfiguration": {
-    "RequestIdKey": "RequestId",
+    "RequestIdKey": "X-Correlation-Id",
     //LeastConnection,RoundRobin,NoLoadBalance,CookieStickySessions
     "LoadBalancerOptions": {
-      "Type": "NoLoadBalance"
+      "Type": "NoLoadBalancer"
     },
     "UpstreamHeaderTransform": {
       "From": "gateway",
@@ -17,7 +17,7 @@
       // Whitelist entries are exempt from rate limiting
       "ClientWhitelist": [],
       // Whether rate limiting is enabled
-      "EnableRateLimiting": true,
+      "EnableRateLimiting": false,
       // Rate limit period, for example: 1s, 5m, 1h, 1d
       "Period": "1s",
       // Maximum number of requests allowed within the rate limit period
@@ -31,7 +31,7 @@
       // Circuit break duration in milliseconds
       "DurationOfBreak": 30000,
       // Timeout duration
-      "TimeoutValue": 5000
+      "TimeoutValue": 10000
     }
   },
   "Routes": [

@@ -1,4 +1,3 @@
-using Adnc.Shared.Remote;
 using Adnc.Shared.WebApi;
 
 namespace Microsoft.Extensions.Hosting;
@@ -12,7 +11,8 @@ public static class HostExtension
     {
         var configuration = host.Services.GetRequiredService<IConfiguration>();
         var serviceInfo = host.Services.GetRequiredService<IServiceInfo>();
-        var logger = host.Services.GetRequiredService<ILogger<RpcInfo>>();
+        var loggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
+        var logger = loggerFactory.CreateLogger(typeof(HostExtension).FullName ?? nameof(HostExtension));
         var registeredType = configuration.GetValue<string>($"{NodeConsts.RegisterType}") ?? RegisteredTypeConsts.Direct;
         logger.LogInformation("RegisteredType={registeredType}", registeredType);
         switch (registeredType)

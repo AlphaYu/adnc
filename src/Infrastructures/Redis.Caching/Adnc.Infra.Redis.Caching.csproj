@@ -8,7 +8,6 @@
 	</ItemGroup>
 	<ItemGroup>
 		<PackageReference Include="Polly" />
-		<PackageReference Include="Castle.Core.AsyncInterceptor" />
     <PackageReference Include="SkyAPM.Core" />
     <PackageReference Include="SkyAPM.Abstractions" />
     <PackageReference Include="SkyAPM.Utilities.DependencyInjection" />

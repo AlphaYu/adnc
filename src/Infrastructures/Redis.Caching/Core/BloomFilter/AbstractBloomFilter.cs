@@ -70,30 +70,45 @@ public abstract class AbstractBloomFilter(Lazy<IRedisProvider> redisProvider, La
 
     protected async Task InitAsync(IEnumerable<string> values)
     {
-        if (await ExistsBloomFilterAsync())
-        {
-            return;
-        }
+        const int maxAttempts = 10;
+        const int retryDelayMs = 500;
 
-        var (Success, LockValue) = await distributedLocker.Value.LockAsync(Name);
-        if (!Success)
+        for (var attempt = 1; attempt <= maxAttempts; attempt++)
         {
-            await Task.Delay(500);
-            await InitAsync(values);
-        }
-
-        try
-        {
-            if (values.IsNotNullOrEmpty())
+            var (success, lockValue) = await distributedLocker.Value.LockAsync(Name, autoDelay: true);
+            if (!success)
             {
+                if (attempt == maxAttempts)
+                {
+                    throw new TimeoutException($"Timed out while initializing Bloom filter '{Name}'.");
+                }
+
+                await Task.Delay(retryDelayMs);
+                continue;
+            }
+
+            try
+            {
+                if (await ExistsBloomFilterAsync())
+                {
+                    return;
+                }
+
                 await redisProvider.Value.BfReserveAsync(Name, ErrorRate, Capacity);
-                await redisProvider.Value.BfAddAsync(Name, values);
+                if (values.IsNotNullOrEmpty())
+                {
+                    await redisProvider.Value.BfAddAsync(Name, values);
+                }
+
+                return;
+            }
+            finally
+            {
+                await distributedLocker.Value.SafedUnLockAsync(Name, lockValue);
             }
         }
-        finally
-        {
-            await distributedLocker.Value.SafedUnLockAsync(Name, LockValue);
-        }
+
+        throw new TimeoutException($"Timed out while initializing Bloom filter '{Name}'.");
     }
 
     protected virtual async Task<bool> ExistsBloomFilterAsync() => await redisProvider.Value.KeyExistsAsync(Name);

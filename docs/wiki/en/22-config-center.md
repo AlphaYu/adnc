@@ -9,6 +9,8 @@ This project supports two configuration loading methods:
 
 > Note: The `Nacos/Etcd` branch has been reserved in the code but is not currently implemented. See `src/ServiceShared/WebApi/Extensions/WebApplicationBuilderExtension.cs`.
 
+> Scope: This guide describes configuration loading for microservices through `ServiceShared` and `Adnc.Infra.Consul`. The Ocelot gateway uses a separate integration: `AddConfigStoredInConsul()` stores and loads Ocelot route configuration through `GlobalConfiguration:ServiceDiscoveryProvider:ConfigurationKey`. It is not a general `IConfiguration` provider; gateway settings other than Ocelot routes come from local appsettings and environment variables.
+
 ---
 
 ## 0. Quick Start
@@ -38,7 +40,7 @@ Supported placeholders:
 
 Taking the Demo Cust service as an example, `appsettings.*.json` in test, staging, and production environments has been configured to use `Consul`:
 
-- `src/Demo/Cust/Api/appsettings.Staging.json`
+- `src/Demos/Microservices/Cust/Api/appsettings.Staging.json`
 
 Configuration excerpt:
 
