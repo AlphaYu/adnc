@@ -6,6 +6,7 @@
 - Before changing a feature, inspect its project references, the nearest matching implementation, and relevant tests. ADNC contains multiple service shapes; do not impose one project's structure on another.
 - Keep changes focused, reuse existing shared abstractions, and avoid adding dependencies or architecture layers unless the task requires them.
 - Do not invent business rules. Ask for clarification when requirements leave behavior ambiguous.
+- When documenting or diagramming architecture, verify project names, responsibilities, and dependencies against the actual solution and project files. Do not present inferred relationships as confirmed dependencies.
 
 ## Repository map
 
@@ -42,6 +43,24 @@ The demo services intentionally use different layouts:
 | Modulith | Host composed from Catalog, Customer, and Ordering modules |
 
 Use the closest matching service as the template. In particular, do not generate Domain/Infrastructure projects for every service by default.
+
+### Infrastructure Architectural Classification
+
+The following classifications apply only within the Infrastructure layer.
+They do not represent global architectural layers of the entire solution.
+
+- **Foundation**
+  - `Adnc.Infra.Core` (the only project in this category).
+  - Provides common extensions, primitives, and infrastructure-level building blocks.
+
+- **Business Support Utilities**
+  - `Adnc.Infra.Helper`
+  - Provides general-purpose helper utilities, such as hashing and security helpers.
+
+Other `Adnc.Infra.*` projects should be classified according to their actual responsibilities. Do not automatically classify them as Foundation.
+
+Do not infer a project's architectural classification solely from its name.
+Classify projects based on their actual responsibilities and project references.
 
 ## Choose the owning project
 

@@ -2,6 +2,38 @@
 
 The microservices demo shows how ADNC's shared infrastructure can support services with different business and project structures. Each service runs independently; the Ocelot gateway and shared contracts demonstrate cross-service integration.
 
+```plaintext
+                    ADNC MICROSERVICES ARCHITECTURE
+┌─────────────────────────────────────────────────────────────┐
+│                       API GATEWAY                           │
+│                   Adnc.Gateway.Ocelot                       │
+└──────────────────────────────┬──────────────────────────────┘
+                               │
+                               ▼
+┌─────────────────────────────────────────────────────────────┐
+│                       MICROSERVICES                          │
+│                                                             │
+│    ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌───────┐  ┌───────┐
+│    │  Admin  │  │  Maint  │  │  Cust   │  │  Ord  │  │ Whse  │
+│    └─────────┘  └─────────┘  └─────────┘  └───────┘  └───────┘
+└──────────────────────────────┬──────────────────────────────┘
+                               │
+                               ▼
+┌─────────────────────────────────────────────────────────────┐
+│                     SHARED COMPONENTS                       │
+│                                                             │
+│          ServiceShared          │       Shared Remote       │
+└──────────────────────────────┬──────────────────────────────┘
+                               │
+                               ▼
+┌─────────────────────────────────────────────────────────────┐
+│                       INFRASTRUCTURE                         │
+│                                                             │
+│  Foundation │ Data Access │ Messaging │ Caching │ Consul    │
+│             │             │           │         │           │
+│             │ Business Support Utilities │ ID Generation   │
+└─────────────────────────────────────────────────────────────┘
+```
 ## Services
 
 | Service | Business area | Project style |

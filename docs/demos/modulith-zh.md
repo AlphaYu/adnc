@@ -2,6 +2,38 @@
 
 `src/Demos/Modulith` 使用一个 Host、一个进程、一个数据库 Provider 和一个共享 MariaDB 数据库演示模块化单体边界。
 
+```plaintext
+                              MODULITH ARCHITECTURE
+
+┌──────────────────────────────┐       ┌────────────────────────────────┐
+│      Adnc.Modulith.Host      │       │    Adnc.Modulith.Migrations    │
+└───────────────┬──────────────┘       └────────────────────────────────┘
+                │
+                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                              BUSINESS MODULES                                │
+│                                                                              │
+│    ┌────────────────────┐  ┌────────────────────┐  ┌────────────────────┐    │
+│    │      CUSTOMER      │  │      ORDERING      │  │       CATALOG      │    │
+│    ├────────────────────┤  ├────────────────────┤  ├────────────────────┤    │
+│    │ Application        │  │ Application        │  │ Application        │    │
+│    │ Application.Contracts│ │Application.Contracts││ Application.Contracts│  │
+│    │ Repository         │  │ Repository         │  │ Repository         │    │
+│    └────────────────────┘  └────────────────────┘  └────────────────────┘    │
+│                                                                              │
+└───────────────────────────────────┬──────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                              SHARED SERVICES                                 │
+│                                                                              │
+│  Adnc.Shared.WebApi                                                          │
+│  Adnc.Shared.Application                                                     │
+│  Adnc.Shared.Application.Contracts                                           │
+│  Adnc.Shared.Repository                                                      │
+│  Adnc.Shared                                                                 │                             
+└──────────────────────────────────────────────────────────────────────────────┘
+```
 ## 模块与边界
 
 - `Customer` 负责客户资料、余额与退款。

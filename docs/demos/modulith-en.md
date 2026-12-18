@@ -2,6 +2,38 @@
 
 `src/Demos/Modulith` demonstrates three business modules running in one host and process, using one database provider and a shared MariaDB database.
 
+```plaintext
+                              MODULITH ARCHITECTURE
+
+┌──────────────────────────────┐       ┌────────────────────────────────┐
+│      Adnc.Modulith.Host      │       │    Adnc.Modulith.Migrations    │
+└───────────────┬──────────────┘       └────────────────────────────────┘
+                │
+                ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                              BUSINESS MODULES                                │
+│                                                                              │
+│    ┌────────────────────┐  ┌────────────────────┐  ┌────────────────────┐    │
+│    │      CUSTOMER      │  │      ORDERING      │  │       CATALOG      │    │
+│    ├────────────────────┤  ├────────────────────┤  ├────────────────────┤    │
+│    │ Application        │  │ Application        │  │ Application        │    │
+│    │ Application.Contracts│ │Application.Contracts││ Application.Contracts│  │
+│    │ Repository         │  │ Repository         │  │ Repository         │    │
+│    └────────────────────┘  └────────────────────┘  └────────────────────┘    │
+│                                                                              │
+└───────────────────────────────────┬──────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                              SHARED SERVICES                                 │
+│                                                                              │
+│  Adnc.Shared.WebApi                                                          │
+│  Adnc.Shared.Application                                                     │
+│  Adnc.Shared.Application.Contracts                                           │
+│  Adnc.Shared.Repository                                                      │
+│  Adnc.Shared                                                                 │                             
+└──────────────────────────────────────────────────────────────────────────────┘
+```
 ## Modules and boundaries
 
 - `Customer` owns customer data, balances, and refunds.
