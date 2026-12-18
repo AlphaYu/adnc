@@ -1,4 +1,4 @@
-# <div align="center"><img src="./docs/assets/images/adnc-github.png" alt="ADNC A pragmatic .NET 10 framework for modular monoliths to evolve seamlessly into distributed microservices." style="zoom:50%;" /></div>
+# <div align="center"><img src="./docs/assets/images/adnc-github.png" alt="ADNC A .NET 10 framework with reusable infrastructure and examples for modular monoliths and microservices." style="zoom:50%;" /></div>
 
 <div align="center">
   <a href="./LICENSE"><img alt="GitHub license" src="https://img.shields.io/github/license/AlphaYu/Adnc"/></a>
@@ -67,7 +67,7 @@ ADNC integrates existing libraries, including Ocelot, Consul, Refit, gRPC, EF Co
 
 ## Architecture at a Glance
 
-ADNC combines an Ocelot gateway, reusable infrastructure packages, shared service-layer libraries, and demo services with different project structures.
+The repository brings together the Ocelot gateway, reusable infrastructure packages, shared service-layer libraries, and demo applications. The diagrams below show project dependencies within the infrastructure and shared-service solutions.
 
 ### Infrastructure Package Dependencies
 
@@ -383,7 +383,7 @@ An out-of-the-box admin front-end template built with Vue 3, Vite, TypeScript, a
 
 ## Performance Notes
 
-The project includes JMeter-oriented notes from a demo environment covering gateway routing, service discovery, configuration center access, synchronous service calls, CRUD operations, local transactions, distributed transactions, caching, Bloom filters, tracing, logging, and operation logs.
+The repository includes JMeter test notes from a demo environment. The scenarios cover gateway routing, service discovery, configuration-center access, synchronous service calls, CRUD operations, local and distributed transactions, caching, Bloom filters, tracing, logging, and operation logs.
 
 Reference environment:
 
@@ -397,7 +397,7 @@ These numbers are environment-specific and should be treated as scenario notes, 
 
 ## Contributing
 
-Issues, discussions, and pull requests are welcome. For larger changes, start by opening an issue that explains the problem, proposed direction, and expected impact on existing packages, demo services, or documentation.
+Issues, discussions, and pull requests are welcome. For a larger change, please open an issue first. Describe the problem, the change you have in mind, and any expected impact on existing packages, demo services, or documentation.
 
 When contributing code, try to preserve the project intent:
 
@@ -408,7 +408,7 @@ When contributing code, try to preserve the project intent:
 
 ## Community
 
-If ADNC helps you evaluate, teach, or build .NET distributed systems, consider giving the repository a star.
+If you find ADNC useful, a GitHub star is appreciated.
 
 ## License
 
