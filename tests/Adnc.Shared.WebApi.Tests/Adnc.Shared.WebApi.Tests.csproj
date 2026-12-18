@@ -16,6 +16,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\ServiceShared\WebApi\Adnc.Shared.WebApi.csproj" />
+    <ProjectReference Include="..\..\src\ServiceShared\Application\Adnc.Shared.Application.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>

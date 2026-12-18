@@ -1,73 +1,33 @@
-## ADNC 如何使用仓储 - 执行原生SQL
+# ADNC 仓储：Dapper 与原生 SQL
 
-[GitHub 仓库地址](https://github.com/alphayu/adnc)
-本文主要介绍在 `ADNC` 仓储中如何执行原生 SQL。当遇到复杂查询、多表查询、大批量写操作等场景时，勉强使用 EF Core 实现并不是最佳方案。例如 `SqlSugar`、`FreeSql`也提供直接操作 ADO 执行 SQL 的能力；因此在生产环境中，适当使用原生 SQL 往往不可避免。
+[GitHub 仓库](https://github.com/alphayu/adnc)
 
-## 在 EF Core 仓储中执行原生 SQL
-下面以 EF Core 仓储接口为例，说明与 SQL 相关的一个属性与两个方法：
-```csharp
-public interface IEfRepository<TEntity> : IEfBaseRepository<TEntity>
-where TEntity : class
-{
-    /// <summary>
-    /// 执行原生Sql查询
-    /// </summary>
-    IAdoQuerierRepository? AdoQuerier { get; }
+复杂查询、数据库特有 SQL 或不适合 EF Core 的批量操作可使用原生 SQL。通常从 `IEfRepository<TEntity>` 的 `AdoQuerier` 访问 Dapper，避免应用服务单独管理数据库连接。
 
-    /// <summary>
-    /// 执行原生Sql写操作
-    /// </summary>
-    Task<int> ExecuteSqlInterpolatedAsync(FormattableString sql, CancellationToken cancellationToken = default);
+## 使用 Dapper 查询
 
-    /// <summary>
-    /// 执行原生Sql写操作
-    /// </summary>
-    Task<int> ExecuteSqlRawAsync(string sql, CancellationToken cancellationToken = default);
-}
-```
-实现说明如下：
-- `AdoQuerier`  
-  实现类通过构造函数注入 `IAdoQuerierRepository` 接口，并在设置数据库连接后赋值给该对象。ADNC 中该接口的实现位于 `Adnc.Infra.Repository.Dapper` 工程的 `DapperRepository`。`IAdoQuerierRepository` 的定义几乎覆盖了 Dapper 的常用查询方法，因此可在 EF Core 仓储中通过 `AdoQuerier` 调用 Dapper 的查询能力。
-- `ExecuteSqlInterpolatedAsync`  
-  直接调用 EF 原生方法 `DbContext.Database.ExecuteSqlInterpolatedAsync()` 执行 SQL（写操作）。该方法可降低 SQL 注入风险，建议优先使用。
-- `ExecuteSqlRawAsync`  
-  直接调用 EF 原生方法 `DbContext.Database.ExecuteSqlRawAsync()` 执行 SQL（写操作）。
-
-示例代码如下：
+若尚未配置连接，首次访问 `AdoQuerier` 时会把 `AdncDbContext` 当前连接交给 Dapper repository。查询值应作为参数传入，不要拼接用户输入：
 
 ```csharp
-var sql2 = @"SELECT * FROM Customer ORDER BY Id ASC";
-var dbCustomer = await _customerRsp.AdoQuerier.QueryFirstAsync<Customer>(sql2, null, _customerRsp.CurrentDbTransaction);
-
-var rawSql1 = "update Customer set nickname='test8888' where id=1000000000";
-var rows = await _customerRsp.ExecuteSqlRawAsync(rawSql1);
-
-var id=10000000;
-var newNickName = "test8888";
-FormattableString formatSql2 = $"update Customer set nickname={newNickName} where id={id}";
-rows = await _customerRsp.ExecuteSqlInterpolatedAsync(formatSql2);
+var rows = await repository.AdoQuerier.QueryAsync<Customer>(
+    "SELECT * FROM customer WHERE id = @Id",
+    new { Id = id },
+    repository.CurrentDbTransaction);
 ```
-## 直接使用 Dapper 仓储
-> 除非确有必要，否则不建议直接使用 Dapper 仓储。优先通过 EF Core 仓储的 `AdoQuerier` 统一访问，以降低数据访问层的耦合度并保持调用方式一致。直接使用 Dapper 仓储的优势在于可灵活操作其支持的任意数据库类型。
+
+`CurrentDbTransaction` 可能为 `null`。如果操作必须加入 EF Core 当前显式事务，应将该值传给 Dapper 方法的 `transaction` 参数；Dapper 不会自动从 `DbContext` 发现事务。Dapper 操作不会更新 EF 跟踪状态，也不会自动应用 EF 全局查询过滤器、审计逻辑或并发令牌检查。
+
+只有在确实需要独立控制连接或使用 `IEfRepository` 未暴露的 Dapper 能力时，才考虑直接注入 `IAdoExecuterWithQuerierRepository`。直接使用时需自行设置连接，并负责参数化和事务传递。
+
+## EF Core 原生 SQL
+
+`ExecuteSqlInterpolatedAsync` 适用于插值参数化的写操作：
 
 ```csharp
-public class xxxAppService
-{
-    private IAdoExecuterWithQuerierRepository _dapperRepo;
-    public xxxAppService(IAdoExecuterWithQuerierRepository dapperRepo)
-    {
-        _dapperRepo = dapperRepo;
-        _dapperRepo.ChangeOrSetDbConnection(connectingstring,DbTypes.MYSQL);
-    }
-
-    public Demomethod()
-    {
-        var sql="SELECT * FROM Customer Order by Id desc";
-        var result = await _dapperRepo.QueryAsync(sql);
-    }
-}
+var affected = await repository.ExecuteSqlInterpolatedAsync(
+    $"UPDATE customer SET nickname = {nickname} WHERE id = {id}");
 ```
 
-----
+`ExecuteSqlInterpolatedAsync` 会把插值值作为 SQL 参数。`ExecuteSqlRawAsync` 接收原始 SQL 字符串；不要把不可信输入直接拼接到字符串中。仓储当前的 `ExecuteSqlRawAsync` 不提供独立参数参数，可优先使用插值版本或通过 Dapper 参数化执行。
 
-如有帮助，欢迎 [star & fork](https://github.com/alphayu/adnc)。
+这两个 EF SQL 方法通过当前 `DbContext.Database` 执行，并可参与当前显式 EF 事务；它们不调用 ADNC 的 `SaveChanges` 审计处理，不会同步跟踪实体，也不会自动执行并发令牌检查。必要时应手动维护审计字段、版本条件和实体状态。

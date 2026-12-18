@@ -19,7 +19,14 @@ public abstract partial class AbstractAppRegistrar
         ArgumentNullException.ThrowIfNull(subscribers, nameof(subscribers));
         Checker.Argument.ThrowIfNullOrCountLEZero(subscribers, nameof(subscribers));
 
-        var connectionString = Configuration.GetValue<string>(NodeConsts.Mysql_ConnectionString) ?? throw new InvalidDataException("MySql ConnectionString is null");
+        var connectionString = dbType switch
+        {
+            DbTypes.MYSQL => Configuration.GetValue<string>(NodeConsts.Mysql_ConnectionString)
+                ?? throw new InvalidDataException("MySql ConnectionString is null"),
+            DbTypes.SQLSERVER => Configuration.GetValue<string>(NodeConsts.SqlServer_ConnectionString)
+                ?? throw new InvalidDataException("SqlServer ConnectionString is null"),
+            _ => throw new NotSupportedException($"CAP storage is not supported for database type '{dbType}'.")
+        };
         var rabbitMQOptions = Configuration.GetRequiredSection(NodeConsts.RabbitMq).Get<RabbitMQOptions>() ?? throw new InvalidDataException(nameof(RabbitMQOptions));
         var clientProvidedName = ServiceInfo.Id;
         var version = ServiceInfo.Version;
@@ -36,6 +43,8 @@ public abstract partial class AbstractAppRegistrar
                 case DbTypes.SQLSERVER:
                     SetCapSqlServerInfo(capOptions, connectionString);
                     break;
+                default:
+                    throw new NotSupportedException($"CAP storage is not supported for database type '{dbType}'.");
             }
         }, null, Lifetime);
     }

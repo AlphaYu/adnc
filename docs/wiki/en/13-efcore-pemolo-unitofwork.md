@@ -1,63 +1,55 @@
-# ADNC Repository Usage - transactions
+# ADNC Repositories: Saving and Transactions
 
 [GitHub repository](https://github.com/alphayu/adnc)
 
-This article mainly introduces transactions and work units.[EFCore Transactions](https://docs.microsoft.com/zh-cn/ef/core/saving/transactions)
+Relational EF Core providers normally create a transaction for a single `SaveChanges`. ADNC repository `Insert*`, tracked `Update*`, and entity-based `Delete*` methods call `SaveChangesAsync`; EF Core normally places the commands from one save in a single database transaction.
 
-is divided into the following three types:- SaveChanges
-- DbContextTransaction
-- TransactionScope
+Use `IUnitOfWork` when one business operation calls multiple repository methods and all of their saves must commit or roll back together. The unit-of-work transaction does not call `SaveChanges` automatically: repository methods still save, while the unit of work commits or rolls back the transaction.
 
-By default in EF Core, SaveChanges starts transactions as needed.1. Batch update/deletion of`ExecuteUpdateAsync`,`ExecuteDeleteAsync`, etc. does not go through the EF Core native change tracking process and is not controlled by the SaveChanges transaction.2. CAP transactions are not controlled by the SaveChanges transaction.3. The addition, deletion, modification and query of raw SQL are not controlled by the SaveChanges transaction.4. Implementation constraints related to read-write separation (please refer to "How to Implement Read-Write Separation").
+## Declarative unit of work
 
-All synchronous and asynchronous `AdncDbContext.SaveChanges` overloads populate audit fields before saving; direct EF Core bulk operations bypass this logic.
-
-`ADNC`centrally controls transactions through`DbContextTransaction`. If the business logic requires multiple addition/deletion/modification operations (for example, ≥ 2 times), it is recommended to explicitly enable transaction control (for example, through interceptors/property declarations).> Master-slave table insertion, master-slave table update, batch addition, batch modification, and batch deletion operations can all be implemented through an add/delete/modify method, and there is no need to explicitly start a transaction.`Adnc.Infra.Repository.EfCore.MySql`implements the`IUnitOfWork`interface of`Adnc.Infra.Repository`. We only need to explicitly declare the interceptor attribute or inject it from the constructor.
-
-## How to use
-## Register interceptor`services.AddAppliactionSerivcesWithInterceptors()`This extension method is well implemented. Please refer to the source code for specific implementation.
-
-### Explicitly declare interceptors
-The unified declaration of the service interface in the`Adnc.Xxx.Application.Contracts`layer is also declared on the interface.
+The application-service interceptor handles `[UnitOfWork]`. Put the attribute on a service-interface method invoked through the application-service proxy:
 
 ```csharp
-// Local transaction.
+// Local database transaction
 [UnitOfWork]
 Task<AppSrvResult> UpdateAsync(long id, DeptUpdationDto input);
 
-// CAP transaction/distributed transaction.
-[UnitOfWork(Distributed =true)]
-Task<AppSrvResult> ProcessPayingAsync(long transactionLogId, long customerId, decimal amount);
+// Use the CAP-integrated transaction only when this method publishes a CAP message
+[UnitOfWork(Distributed = true)]
+Task<AppSrvResult> ProcessAsync(long id);
 ```
----
-## Free call to start transaction
-If you don't like the interceptor to handle transactions or the interceptor to handle transactions cannot meet your needs, you can also enable it freely.
+
+The MySQL and SQL Server provider modules register their corresponding `IUnitOfWork`. `Distributed = true` uses the CAP transaction factory registered by that provider and disables EF automatic savepoints; it is not a general distributed transaction across arbitrary databases. Do not set `Distributed = true` on methods that only perform ordinary database work and publish no CAP message.
+
+## Manual transactions
 
 ```csharp
-unitOfWork.BeginTransaction(distributed: false);
+unitOfWork.BeginTransaction();
 try
 {
-    // Perform business operations.
+    await repository.UpdateAsync(entity); // saves inside the active transaction
+    await anotherRepository.InsertAsync(otherEntity);
     await unitOfWork.CommitAsync();
 }
 catch (Exception ex)
 {
-    var failure = unitOfWork.IsStartingUow
-        ? await unitOfWork.RollbackAfterFailureAsync(ex)
-        : ex;
+    var failure = await unitOfWork.RollbackAfterFailureAsync(ex);
     if (!ReferenceEquals(failure, ex))
     {
         throw failure;
     }
+
     throw;
 }
 ```
 
-Start the transaction before the `try` block so that a failed start cannot roll back someone else's transaction. Commit or rollback disposes the transaction and restores the previous automatic-savepoint setting; nested transactions are not supported. A failed commit can have an unknown database outcome, so rollback cannot guarantee that already committed data is undone. Rollback does not restore EF Core's tracked entity state; clear or reload entities as appropriate before reusing the context. `RollbackAfterFailureAsync` is in the `Adnc.Infra.Repository` namespace.
+Start the transaction successfully before entering the `try` block. `BeginTransaction` fails if a transaction is already active. `CommitAsync` commits only; it does not save pending changes for the caller. The unit of work disposes the transaction after commit or rollback, and nested transactions are not supported.
 
-If `SaveChanges` fails during a transaction, the unit of work is marked uncommittable. Even if business code catches the save exception and continues, `Commit`/`CommitAsync` will refuse to commit. Roll back the entire transaction, then clear or reload tracked entities before reusing the `DbContext` as needed.
--
+Local transactions normally retain EF Core automatic savepoints. If the provider does not support savepoints or automatic savepoints are disabled, a failed `SaveChanges` makes the unit of work refuse to commit; roll back the transaction. `Distributed = true` disables automatic savepoints, so roll back the whole transaction after a failed save. Database rollback does not restore the in-memory state of tracked EF Core entities; reload or clear tracking as appropriate before reusing the `DbContext`.
 
-----
+After a commit failure, the final database outcome may be unknown; do not assume a subsequent rollback necessarily undoes a commit.
 
-If you can help, welcome [star & fork](https://github.com/alphayu/adnc).
+## Bulk operations, raw SQL, and transactions
+
+`ExecuteUpdateAsync`, `ExecuteDeleteAsync`, and direct SQL bypass `SaveChanges`, so they are not covered by the automatic transaction boundary for one save. They can still participate in an explicit current database transaction. When using `AdoQuerier` (Dapper), explicitly pass `CurrentDbTransaction` to join the current EF transaction. CAP message transactions must be started through the provider's CAP-integrated transaction factory.

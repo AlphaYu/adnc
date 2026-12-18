@@ -1,115 +1,62 @@
-## ADNC 如何使用仓储 - CodeFirst
+# ADNC 仓储：实体映射与 Code First
 
-[GitHub 仓库地址](https://github.com/alphayu/adnc)
-本文主要介绍在 `ADNC` 框架中，如何将实体映射到数据库。示例采用 Code First 模式；如有需要，也可使用 DB First 模式。
-本文所有操作均以 `Adnc.Demo.Cust` 服务为例，  其它服务的定义方式一致。
+[GitHub 仓库](https://github.com/alphayu/adnc)
 
-> API 变更：`AddEfRepository` 不再接受程序集参数，请改为 `services.AddEfRepository(lifetime)`；程序集仍由 `AddModelConfigurationContributor` 使用。多贡献者构造函数为 `new AdncDbContext(options, modelConfigurationContributors, operater)`。手动注册 `AdncDbContext` 时应使用工厂明确选择单个或多个 `IModelConfigurationContributor` 构造函数，避免 DI 构造函数歧义。
+ADNC 使用 EF Core 模型配置贡献者发现实体并应用映射。服务启动时，EF Core provider 模块会注册 `AdncDbContext`、仓储、工作单元以及 `IModelConfigurationContributor`。
 
-## 如何映射
-### 第一步，创建实体
-在 `Adnc.Demo.Cust.Api` 工程的 `Repository/Entities` 目录下创建实体（例如 `Customer`）。如果采用 DDD 模式，则实体通常位于 `Adnc.Demo.Xxx.Domain` 工程中。
+## 实体与配置
 
-> 若采用经典三层模式开发，实体需直接或间接继承 `Entity` 类。
-> 若采用 DDD 架构模式开发，实体需直接或间接继承 `AggregateRoot` 或 `DomainEntity`。
-
-`Entity` 是经典三层开发模式中实体类的基础类。
+经典分层服务中的实体通常继承 `Entity`；DDD 服务中的聚合根和实体使用各自的领域基类。当前 `AbstractModelConfigurationContributor` 从实体程序集发现具体的 `Entity` 子类，并从配置程序集应用 `IEntityTypeConfiguration<TEntity>`。
 
 ```csharp
-public abstract class Entity : IEntity<long>
-{
-    public long Id { get; set; }
-}
-
-public abstract class BasicAuditEntity : Entity, IBasicAuditInfo
-{
-}
-
-public abstract class FullAuditEntity : Entity, IFullAuditInfo
-{
-}
-```
-创建一个实体类完整代码如下：
-```csharp
-public class Customer : FullAuditEntity
-{
-    public static readonly int Account_MaxLength = 16;
-    public static readonly int Password_Maxlength = 32;
-    public static readonly int Nickname_MaxLength = 16;
-    public static readonly int Realname_Maxlength = 16;
-    
-    public string Account { get; set; } = string.Empty;
-    public string Password { get; set; } = string.Empty;
-    public string Nickname { get; set; } = string.Empty;
-    public string Realname { get; set; } = string.Empty;
-    public virtual required Finance FinanceInfo { get; set; }
-    public virtual ICollection<TransactionLog>? TransactionLogs { get; set; }
-}
-```
-### 第二步，定义映射关系
-在`Entities/Config`目录下创建映射关系类，如`CustomerConfig`  
-> 通过`fluentapi`创建映射关系。
-
-```csharp
-public class CustomerConfig : AbstractEntityTypeConfiguration<Customer>
+public sealed class CustomerConfig : AbstractEntityTypeConfiguration<Customer>
 {
     public override void Configure(EntityTypeBuilder<Customer> builder)
     {
         base.Configure(builder);
-
-        builder.HasOne(d => d.FinanceInfo).WithOne().HasForeignKey<Finance>(d => d.Id).OnDelete(DeleteBehavior.Cascade);
-        builder.HasMany(d => d.TransactionLogs).WithOne().HasForeignKey(p => p.CustomerId).OnDelete(DeleteBehavior.Cascade);
-        builder.Property(x => x.Account).HasMaxLength(Customer.Account_MaxLength);
-        builder.Property(x => x.Password).HasMaxLength(Customer.Password_Maxlength);
-        builder.Property(x => x.Nickname).HasMaxLength(Customer.Nickname_MaxLength);
-        builder.Property(x => x.Realname).HasMaxLength(Customer.Realname_Maxlength);
+        builder.Property(x => x.Name).HasMaxLength(100);
+        builder.HasMany(x => x.Orders).WithOne().HasForeignKey(x => x.CustomerId);
     }
 }
 ```
-很多示例中`CustomerConfig`是直接继承`IEntityTypeConfiguration<TEntity>`这个接口。我这里稍微封装了下。创建了一个`AbstractEntityTypeConfiguration<TEntity>`抽象类。然后我们实体关系映射类再继承这个抽象类。这样做主要是为了统一处理一些公共特性字段的映射。如软删除、并发列映射等等，代码如下。
-```csharp
-public abstract class AbstractEntityTypeConfiguration<TEntity> : IEntityTypeConfiguration<TEntity>
-   where TEntity : Entity
-{
-    public virtual void Configure(EntityTypeBuilder<TEntity> builder)
-    {
-        var entityType = typeof(TEntity);
-        ConfigureKey(builder, entityType);
-        ConfigureConcurrency(builder, entityType);
-        ConfigureSoftDelete(builder, entityType);
-        ConfigureAuditInfo(builder, entityType);
-    }
-}
-```
-### 第三步，创建模型配置贡献者
-创建一个`ModelConfigurationContributor`类，并继承`AbstractModelConfigurationContributor`抽象类。它会在实体程序集中查找继承了`Entity`的具体类，并将其加入 EF 模型。
+
+建议继承 `AbstractEntityTypeConfiguration<TEntity>` 并调用 `base.Configure(builder)`。它配置长整型主键，并根据实体模型中的属性应用公共规则：
+
+- `RowVersion` 为 `byte[]` 时，配置为数据库生成的并发令牌（`IsRowVersion`、`ValueGeneratedOnAddOrUpdate`）。
+- 存在布尔型 `IsDeleted` 时，配置默认值及隐藏已删除行的全局查询过滤器。
+- 创建、修改审计字段按 ADNC 的属性名及类型约定配置。成对字段缺失或类型错误会报错。
+
+如果直接实现 `IEntityTypeConfiguration<TEntity>` 而不调用上述基类配置，需要自行配置这些约定。实现 `IConcurrency` 接口本身不会自动保证模型已映射并启用并发令牌。
+
+## 模型配置贡献者
+
+在 Repository 项目中实现 `IModelConfigurationContributor`，或继承 `AbstractModelConfigurationContributor`，以限定实体程序集、配置程序集和表名。标准 MySQL/SQL Server 模块通过 `AddModelConfigurationContributor(RepositoryLayerAssembly)` 注册该贡献者；模块化主机可以注册多个贡献者，并使用支持多个贡献者的 `AdncDbContext` 构造函数。
 
 ```csharp
-public class ModelConfigurationContributor : AbstractModelConfigurationContributor
+public sealed class ModelConfigurationContributor : AbstractModelConfigurationContributor
 {
-    protected override List<Assembly> GetEntityAssemblies() => [GetType().Assembly, typeof(EventTracker).Assembly];
+    protected override Assembly GetEntityAssembly() => typeof(Customer).Assembly;
 
     protected override void SetTableName(ModelBuilder modelBuilder)
-    {
-        modelBuilder.Entity<EventTracker>().ToTable("cust_eventtracker");
-        modelBuilder.Entity<Customer>().ToTable("cust_customer");
-        modelBuilder.Entity<Finance>().ToTable("cust_finance");
-        modelBuilder.Entity<TransactionLog>().ToTable("cust_transactionlog");
-    }
+        => modelBuilder.Entity<Customer>().ToTable("customer");
 }
 ```
-### 第四步，生成迁移代码并更新到数据库
-- 设置`Adnc.Demo.Cust.Api`为启动项目(迁移命令会从这个工程读取数据库连接串)
-- 在VS工具中打开Nuget的程序包管理器控制台(工具=>Nuget包管理器=>程序包管理器控制台)
-- 执行命令`add-migration Update2021030401`。执行成功后，`Migrations`目录下生成迁移文件。
-- 执行命令`update-database`,更新到数据库。
 
----
+`AddModelConfigurationContributor` 要求传入程序集至多有一个具体贡献者；未找到时注册空贡献者。实体扫描规则是具体的 `Entity` 子类，不等同于扫描任意 CLR 类型。
 
-## 实体如何关联数据库
+## 保存行为
 
-`AdncDbContext` 在创建模型时应用所有已注册的 `IModelConfigurationContributor` 实现。同步和异步 `SaveChanges` 的所有重载都会在保存前填充审计字段：新增实体设置创建信息，新增或修改的完整审计实体还会设置修改信息。`ExecuteUpdate` 和 `ExecuteDelete` 不经过 `SaveChanges`，直接使用 EF Core 批量操作时需自行维护审计字段。
+`AdncDbContext` 的同步和异步 `SaveChanges` 重载都会在 EF Core 保存前填充审计值：新增实体设置创建人/时间；新增或修改的完整审计实体设置修改人/时间。软删除转换也在保存前执行。
 
-----
+`ExecuteUpdateAsync`、`ExecuteDeleteAsync` 不经过 `SaveChanges`。ADNC 仓储的批量更新会追加完整审计实体的修改字段，批量软删除也会维护可用的修改审计字段；直接使用 EF Core 批量 API 或原生 SQL 时，不应假设会自动填充审计值。
 
-如有帮助，欢迎 [star & fork](https://github.com/alphayu/adnc)。
+## 迁移
+
+迁移由启动项目提供配置和连接字符串，由包含 `AdncDbContext` 模型配置的 Repository/Migrations 项目保存迁移。请按实际服务替换项目路径：
+
+```powershell
+dotnet ef migrations add AddCustomer --project <Repository-or-Migrations.csproj> --startup-project <Api.csproj> --context AdncDbContext
+dotnet ef database update --project <Repository-or-Migrations.csproj> --startup-project <Api.csproj> --context AdncDbContext
+```
+
+更改 provider 时应使用对应 provider 的迁移项目和数据库验证迁移结果；不同 provider 生成的迁移不应视为可互换。

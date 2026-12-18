@@ -1,66 +1,55 @@
-## ADNC 如何使用仓储 - 事务
-[GitHub 仓库地址](https://github.com/alphayu/adnc)
+# ADNC 仓储：保存与事务
 
-本文主要介绍事务与工作单元，[EFCore的事务](https://docs.microsoft.com/zh-cn/ef/core/saving/transactions)分为以下三种
+[GitHub 仓库](https://github.com/alphayu/adnc)
 
-- SaveChanges
-- DbContextTransaction
-- TransactionScope
+EF Core 关系型 provider 通常会为单次 `SaveChanges` 自动创建事务。ADNC 仓储的 `Insert*`、跟踪式 `Update*` 和实体式 `Delete*` 都调用 `SaveChangesAsync`；一次保存中的多条 EF 命令通常由 EF Core 放在同一数据库事务中。
 
-EF Core 默认情况下，SaveChanges 会根据需要开启事务。
-1. `ExecuteUpdateAsync`、`ExecuteDeleteAsync` 等批量更新/删除不走 EF Core 原生变更跟踪流程，不受 SaveChanges 事务控制。
-2. CAP 的事务也不受 SaveChanges 事务控制。
-3. 原生 SQL 的增删改查不受 SaveChanges 事务控制。
-4. 与读写分离相关的实现约束（请参考《如何实现读写分离》）。
+若一个业务操作调用多个仓储方法，而这些保存必须一起提交或回滚，应显式使用 `IUnitOfWork`。工作单元开启的事务不会自动调用 `SaveChanges`：仓储方法仍负责保存，工作单元负责提交或回滚事务。
 
-`AdncDbContext` 的同步和异步 `SaveChanges` 重载都会在保存前填充审计字段；直接执行 EF Core 批量操作不经过此逻辑。
+## 声明式工作单元
 
-`ADNC` 通过 `DbContextTransaction` 统一控制事务。如果业务逻辑中需要多次执行增/删/改操作（例如 ≥ 2 次），则建议显式开启事务控制（例如通过拦截器/特性声明）。
+`[UnitOfWork]` 由应用服务拦截器处理。特性应放在通过应用服务代理调用的服务接口方法上：
 
-> 主从表插入、主从表更新、批量新增、批量修改、批量删除操作都可以通过一个增/删/改的方法实现，并不需要显示开启事务。
-
-`Adnc.Infra.Repository.EfCore.MySql`实现了`Adnc.Infra.Repository`的`IUnitOfWork`接口，我们只需要显示声明拦截器特性或者从构造函数注入。
-
-## 如何使用
-### 注册拦截器
-`services.AddAppliactionSerivcesWithInterceptors()`该扩展方法中以及实现好，具体实现请参考源代码。
-
-### 显式声明拦截器
-统一在`Adnc.Xxx.Application.Contracts`层服务接口声明也就是在接口上声明。
 ```csharp
-//本地事务
+// 本地数据库事务
 [UnitOfWork]
 Task<AppSrvResult> UpdateAsync(long id, DeptUpdationDto input);
 
-//CAP事务/分布式事务
-[UnitOfWork(Distributed =true)]
-Task<AppSrvResult> ProcessPayingAsync(long transactionLogId, long customerId, decimal amount);
+// 仅在该方法会发布 CAP 消息时启用 CAP 集成事务
+[UnitOfWork(Distributed = true)]
+Task<AppSrvResult> ProcessAsync(long id);
 ```
----
-### 自由调用开启事务
-如果你不喜欢拦截器处理事务或者拦截器处理事务不能满足需求，那么你也可以自由开启。
+
+MySQL 和 SQL Server 的 provider 模块分别注册对应的 `IUnitOfWork`。`Distributed = true` 使用该 provider 注册的 CAP 事务工厂，并关闭 EF 自动保存点；它不是任意跨多个数据库的通用分布式事务。没有发布 CAP 消息的方法不应仅为了普通数据库操作设置 `Distributed = true`。
+
+## 手动事务
+
 ```csharp
-unitOfWork.BeginTransaction(distributed: false);
+unitOfWork.BeginTransaction();
 try
 {
-    // 执行业务操作
+    await repository.UpdateAsync(entity); // 保存到当前事务
+    await anotherRepository.InsertAsync(otherEntity);
     await unitOfWork.CommitAsync();
 }
 catch (Exception ex)
 {
-    var failure = unitOfWork.IsStartingUow
-        ? await unitOfWork.RollbackAfterFailureAsync(ex)
-        : ex;
+    var failure = await unitOfWork.RollbackAfterFailureAsync(ex);
     if (!ReferenceEquals(failure, ex))
     {
         throw failure;
     }
+
     throw;
 }
 ```
 
-`BeginTransaction` 必须在 `try` 之前成功，避免回滚不属于当前调用的事务。提交或回滚后，UnitOfWork 会释放事务并恢复原来的自动保存点设置；不支持嵌套事务。提交失败时数据库结果可能不确定，回滚不能保证撤销已提交的数据。回滚不会还原 EF Core 跟踪的实体状态，复用上下文前应按需清理或重新加载实体。`RollbackAfterFailureAsync` 位于 `Adnc.Infra.Repository` 命名空间。
+在 `try` 之前成功开启事务；重复开启或已有当前事务时，`BeginTransaction` 会失败。`CommitAsync` 只提交事务，不替调用方保存变更。成功提交或回滚后，工作单元会释放事务；不支持嵌套事务。
 
-事务期间如果 `SaveChanges` 失败，UnitOfWork 会将当前事务标记为不可提交；即使业务代码捕获了保存异常并继续执行，后续 `Commit`/`CommitAsync` 也会拒绝提交。此时必须回滚整个事务，并在复用 DbContext 前按需清理或重新加载实体。
-------
-如有帮助，欢迎 [star & fork](https://github.com/alphayu/adnc)。
+本地事务通常保留 EF Core 自动保存点。若 provider 不支持保存点或自动保存点被禁用，`SaveChanges` 失败后工作单元会拒绝提交，必须回滚。`Distributed = true` 会禁用自动保存点，因此保存失败后应回滚整个事务。数据库回滚不会恢复 EF Core 已跟踪实体的内存状态；复用 `DbContext` 前应按需重新加载或清理跟踪状态。
+
+提交失败时，数据库最终是否已提交可能无法确定，不能假设随后回滚一定撤销了提交。
+
+## 批量操作、原生 SQL 与事务
+
+`ExecuteUpdateAsync`、`ExecuteDeleteAsync` 和直接 SQL 不经过 `SaveChanges`，所以不受 `SaveChanges` 自动创建事务的单次保存边界约束；但它们可以参与显式的当前数据库事务。若使用 `AdoQuerier`（Dapper），必须显式传入 `CurrentDbTransaction` 才能加入 EF 当前事务。CAP 消息事务需要通过相应 provider 的 CAP 集成事务工厂建立。

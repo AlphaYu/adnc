@@ -1,110 +1,62 @@
-# ADNC Repository Usage - CodeFirst
+# ADNC Repositories: Entity Mapping and Code First
 
 [GitHub repository](https://github.com/alphayu/adnc)
 
-This article mainly introduces how to map entities to the database in the`ADNC`framework. The examples are in Code First mode; you can also use DB First mode if needed.All operations in this article take the`Adnc.Demo.Cust`service as an example, and other services are defined in the same way.
+ADNC uses EF Core model-configuration contributors to discover entities and apply mappings. At startup, an EF Core provider module registers `AdncDbContext`, repositories, the unit of work, and an `IModelConfigurationContributor`.
 
-> API change: `AddEfRepository` no longer accepts an assembly; use `services.AddEfRepository(lifetime)`. `AddModelConfigurationContributor` still uses the assembly. The multiple-contributor constructor is now `new AdncDbContext(options, modelConfigurationContributors, operater)`. When registering `AdncDbContext` manually, use a factory to select the single- or multiple-`IModelConfigurationContributor` constructor explicitly and avoid DI constructor ambiguity.
+## Entities and configurations
 
-## How to map
-## The first step is to create an entity
-Create an entity (for example,`Customer`) in the`Repository/Entities`directory of the`Adnc.Demo.Cust.Api`project. If using DDD mode, the entity is usually located in the`Adnc.Demo.Xxx.Domain`project.> If developed using the classic three-tier model, the entity needs to directly or indirectly inherit the`Entity`class.
-> If developed using the DDD architecture model, the entity needs to directly or indirectly inherit`AggregateRoot`or`DomainEntity`. `Entity` is the infrastructure base class for classic three-tier entities.
+Entities in classic layered services usually inherit `Entity`; DDD services use their domain aggregate/entity base types. `AbstractModelConfigurationContributor` discovers concrete `Entity` subclasses in the entity assembly and applies `IEntityTypeConfiguration<TEntity>` implementations from the configuration assembly.
 
 ```csharp
-public abstract class Entity : IEntity<long>
-{
-    public long Id { get; set; }
-}
-
-public abstract class BasicAuditEntity : Entity, IBasicAuditInfo
-{
-}
-
-public abstract class FullAuditEntity : Entity, IFullAuditInfo
-{
-}
-```
-The complete code to create an entity class is as follows:
-
-```csharp
-public class Customer : FullAuditEntity
-{
-    public static readonly int Account_MaxLength = 16;
-    public static readonly int Password_Maxlength = 32;
-    public static readonly int Nickname_MaxLength = 16;
-    public static readonly int Realname_Maxlength = 16;
-    
-    public string Account { get; set; } = string.Empty;
-    public string Password { get; set; } = string.Empty;
-    public string Nickname { get; set; } = string.Empty;
-    public string Realname { get; set; } = string.Empty;
-    public virtual required Finance FinanceInfo { get; set; }
-    public virtual ICollection<TransactionLog>? TransactionLogs { get; set; }
-}
-```
-## The second step is to define the mapping relationship
-Create a mapping relationship class in the`Entities/Config`directory, such as`CustomerConfig`> Create a mapping relationship through`fluentapi`.
-
-```csharp
-public class CustomerConfig : AbstractEntityTypeConfiguration<Customer>
+public sealed class CustomerConfig : AbstractEntityTypeConfiguration<Customer>
 {
     public override void Configure(EntityTypeBuilder<Customer> builder)
     {
         base.Configure(builder);
-
-        builder.HasOne(d => d.FinanceInfo).WithOne().HasForeignKey<Finance>(d => d.Id).OnDelete(DeleteBehavior.Cascade);
-        builder.HasMany(d => d.TransactionLogs).WithOne().HasForeignKey(p => p.CustomerId).OnDelete(DeleteBehavior.Cascade);
-        builder.Property(x => x.Account).HasMaxLength(Customer.Account_MaxLength);
-        builder.Property(x => x.Password).HasMaxLength(Customer.Password_Maxlength);
-        builder.Property(x => x.Nickname).HasMaxLength(Customer.Nickname_MaxLength);
-        builder.Property(x => x.Realname).HasMaxLength(Customer.Realname_Maxlength);
+        builder.Property(x => x.Name).HasMaxLength(100);
+        builder.HasMany(x => x.Orders).WithOne().HasForeignKey(x => x.CustomerId);
     }
 }
 ```
-In many examples,`CustomerConfig`directly inherits the`IEntityTypeConfiguration<TEntity>`interface. I've encapsulated it a little bit here. Created a`AbstractEntityTypeConfiguration<TEntity>`abstract class. Then our entity relationship mapping class inherits this abstract class. This is mainly done to uniformly handle the mapping of some public feature fields. Such as soft deletion, concurrent column mapping, etc., the code is as follows.
+
+Prefer inheriting from `AbstractEntityTypeConfiguration<TEntity>` and calling `base.Configure(builder)`. It configures the long primary key and applies shared conventions when matching properties exist in the EF model:
+
+- A `byte[] RowVersion` is configured as a database-generated concurrency token (`IsRowVersion`, `ValueGeneratedOnAddOrUpdate`).
+- A Boolean `IsDeleted` property gets a default value and a global filter that hides deleted rows.
+- Creation and modification audit properties follow ADNC's property-name and type conventions. Missing paired properties or invalid types cause an error.
+
+If a configuration implements `IEntityTypeConfiguration<TEntity>` directly without calling the base configuration, configure these conventions yourself. Implementing `IConcurrency` alone does not ensure the property is mapped or configured as a concurrency token.
+
+## Model configuration contributors
+
+Implement `IModelConfigurationContributor` in the Repository project, or inherit from `AbstractModelConfigurationContributor`, to define the entity assembly, configuration assembly, and table names. The standard MySQL and SQL Server modules register the contributor through `AddModelConfigurationContributor(RepositoryLayerAssembly)`. A modulith host can register multiple contributors and use the `AdncDbContext` constructor that accepts a collection.
 
 ```csharp
-public abstract class AbstractEntityTypeConfiguration<TEntity> : IEntityTypeConfiguration<TEntity>
-   where TEntity : Entity
+public sealed class ModelConfigurationContributor : AbstractModelConfigurationContributor
 {
-    public virtual void Configure(EntityTypeBuilder<TEntity> builder)
-    {
-        var entityType = typeof(TEntity);
-        ConfigureKey(builder, entityType);
-        ConfigureConcurrency(builder, entityType);
-        ConfigureSoftDelete(builder, entityType);
-        ConfigureAuditInfo(builder, entityType);
-    }
-}
-```
-## The third step is to create the model configuration contributor
-Create a`ModelConfigurationContributor`class and inherit the`AbstractModelConfigurationContributor`abstract class. It scans the entity assembly for concrete classes inheriting`Entity`and adds them to the EF model.
-
-```csharp
-public class ModelConfigurationContributor : AbstractModelConfigurationContributor
-{
-    protected override List<Assembly> GetEntityAssemblies() => [GetType().Assembly, typeof(EventTracker).Assembly];
+    protected override Assembly GetEntityAssembly() => typeof(Customer).Assembly;
 
     protected override void SetTableName(ModelBuilder modelBuilder)
-    {
-        modelBuilder.Entity<EventTracker>().ToTable("cust_eventtracker");
-        modelBuilder.Entity<Customer>().ToTable("cust_customer");
-        modelBuilder.Entity<Finance>().ToTable("cust_finance");
-        modelBuilder.Entity<TransactionLog>().ToTable("cust_transactionlog");
-    }
+        => modelBuilder.Entity<Customer>().ToTable("customer");
 }
 ```
-## Step 4: Generate migration code and update it to the database
-- Set`Adnc.Demo.Cust.Api`as the startup project (the migration command will read the database connection string from this project)
-- Open Nuget's package manager console in the VS tool (Tools => Nuget Package Manager => Package Manager Console)
-- Execute command`add-migration Update2021030401`. After successful execution, the migration file will be generated in the`Migrations`directory.
-- Execute command`update-database`to update to the database.
 
----
+`AddModelConfigurationContributor` expects at most one concrete contributor in the supplied assembly; if none is found, it registers a null contributor. Entity discovery is limited to concrete `Entity` subclasses, not arbitrary CLR types.
 
-# How entities are associated with the database
+## Save behavior
 
-`AdncDbContext` applies all registered `IModelConfigurationContributor` implementations when creating the model. All synchronous and asynchronous `SaveChanges` overloads populate audit fields before saving: added entities receive creation information, and added or modified fully audited entities also receive modification information. `ExecuteUpdate` and `ExecuteDelete` bypass `SaveChanges`, so audit fields must be handled separately when calling EF Core bulk operations directly.
+All synchronous and asynchronous `AdncDbContext.SaveChanges` overloads populate audit values before EF Core saves: added entities receive creation identity/time, and added or modified fully audited entities receive modification identity/time. Soft-delete conversion also runs before saving.
 
-If you can help, welcome [star & fork](https://github.com/alphayu/adnc).
+`ExecuteUpdateAsync` and `ExecuteDeleteAsync` bypass `SaveChanges`. ADNC repository bulk updates append modification fields for fully audited entities, and bulk soft deletes update available modification-audit fields. Do not expect audit values to be populated automatically when using EF Core bulk APIs directly or issuing raw SQL.
+
+## Migrations
+
+The startup project supplies configuration and the connection string; the Repository/Migrations project containing the `AdncDbContext` model stores the migration. Replace the project paths for the target service:
+
+```powershell
+dotnet ef migrations add AddCustomer --project <Repository-or-Migrations.csproj> --startup-project <Api.csproj> --context AdncDbContext
+dotnet ef database update --project <Repository-or-Migrations.csproj> --startup-project <Api.csproj> --context AdncDbContext
+```
+
+When changing providers, use the matching provider/migrations project and verify the migration against that database. Migrations generated for different providers are not interchangeable.
