@@ -2,37 +2,19 @@
 
 `src/Demos/Modulith` demonstrates three business modules running in one host and process, using one database provider and a shared MariaDB database.
 
-```plaintext
-                              MODULITH ARCHITECTURE
+```mermaid
+flowchart TB
+    Host["Host<br/>Adnc.Modulith.Host"]
+    Modules["Customer · Catalog · Ordering<br/>Three modules in one process"]
+    Shared["ADNC shared libraries<br/>Application · Contracts · Repository · Kernel"]
+    Migrations["Adnc.Modulith.Migrations"]
+    Database["One MySQL DbContext<br/>Shared MariaDB database"]
 
-┌──────────────────────────────┐       ┌────────────────────────────────┐
-│      Adnc.Modulith.Host      │       │    Adnc.Modulith.Migrations    │
-└───────────────┬──────────────┘       └────────────────────────────────┘
-                │
-                ▼
-┌──────────────────────────────────────────────────────────────────────────────┐
-│                              BUSINESS MODULES                                │
-│                                                                              │
-│    ┌────────────────────┐  ┌────────────────────┐  ┌────────────────────┐    │
-│    │      CUSTOMER      │  │      ORDERING      │  │       CATALOG      │    │
-│    ├────────────────────┤  ├────────────────────┤  ├────────────────────┤    │
-│    │ Application        │  │ Application        │  │ Application        │    │
-│    │ Application.Contracts│ │Application.Contracts││ Application.Contracts│  │
-│    │ Repository         │  │ Repository         │  │ Repository         │    │
-│    └────────────────────┘  └────────────────────┘  └────────────────────┘    │
-│                                                                              │
-└───────────────────────────────────┬──────────────────────────────────────────┘
-                                    │
-                                    ▼
-┌──────────────────────────────────────────────────────────────────────────────┐
-│                              SHARED SERVICES                                 │
-│                                                                              │
-│  Adnc.Shared.WebApi                                                          │
-│  Adnc.Shared.Application                                                     │
-│  Adnc.Shared.Application.Contracts                                           │
-│  Adnc.Shared.Repository                                                      │
-│  Adnc.Shared                                                                 │                             
-└──────────────────────────────────────────────────────────────────────────────┘
+    Host -->|composes| Modules
+    Modules -->|use as needed| Shared
+    Modules -->|share| Database
+    Host -->|selects| Migrations
+    Migrations --> Database
 ```
 ## Modules and boundaries
 
