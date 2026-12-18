@@ -70,51 +70,208 @@ ADNC orchestrates the best of the .NET ecosystem—**Consul, Cap, EF Core, Dappe
 
 ## Architecture at a Glance
 
-![adnc-framework](./docs/assets/images/adnc_framework-e1682145003197.png)
+ADNC combines an Ocelot gateway, reusable infrastructure packages, shared service-layer libraries, and demo services with different project structures.
 
-At a high level, ADNC is organized into four parts:
+### Infrastructure Package Dependencies
 
-| Layer                | Responsibility                                               |
-| -------------------- | ------------------------------------------------------------ |
-| Gateway              | Ocelot-based API gateway, routing, authentication integration, Consul provider, resilience policies |
-| Infrastructure       | Reusable packages for Consul, Redis, repositories, event bus, ID generation, helpers, and core primitives |
-| Shared Service Layer | Common application, domain, repository, remote-call, and web API building blocks |
-| Demo Services        | Business services that show layered, compact, and DDD-oriented service structures |
-
-### Infrastructure Packages
-
-The `src/Infrastructures` directory contains reusable packages under the `Adnc.Infra.*` namespace.
-
-| Area                                | Projects                                                     |
-| ----------------------------------- | ------------------------------------------------------------ |
-| Core primitives                     | `Adnc.Infra.Core`, `Adnc.Infra.Helper`                       |
-| Service discovery and configuration | `Adnc.Infra.Consul`                                          |
-| Event bus                           | `Adnc.Infra.EventBus`                                        |
-| ID generation                       | `Adnc.Infra.IdGenerater`                                     |
-| Redis                               | `Adnc.Infra.Redis`, `Adnc.Infra.Redis.Caching`               |
-| Repository abstraction              | `Adnc.Infra.Repository`                                      |
-| Repository implementations          | `Adnc.Infra.Repository.Dapper`, `Adnc.Infra.Repository.EfCore`, `Adnc.Infra.Repository.EfCore.MySql`, `Adnc.Infra.Repository.EfCore.SqlServer`, `Adnc.Infra.Repository.EfCore.MongoDB` |
+The diagram shows direct `ProjectReference` relationships among projects in `src/Infrastructures`.
 
 - NuGet: [packages matching `adnc.infra`](https://www.nuget.org/packages?q=adnc.infra)
 
-![ADNC infrastructure packages](./docs/assets/images/adnc-framework-2.png)
+```mermaid
+%%{init: {
+  "theme": "base",
+  "flowchart": {
+    "curve": "basis",
+    "nodeSpacing": 35,
+    "rankSpacing": 55,
+    "htmlLabels": true
+  },
+  "themeVariables": {
+    "fontFamily": "Arial, sans-serif",
+    "fontSize": "14px",
+    "lineColor": "#94A3B8",
+    "textColor": "#1E293B",
+    "clusterBkg": "#F8FAFC",
+    "clusterBorder": "#CBD5E1"
+  }
+}}%%
 
-### Shared Service Packages
+flowchart TB
 
-The `src/ServiceShared` directory contains reusable service-level building blocks under the `Adnc.Shared.*` namespace.
+    subgraph Foundation["01 · FOUNDATION"]
+        direction TB
+        Core["Adnc.Infra.Core"]
+    end
 
-| Area                         | Projects                                                     |
-| ---------------------------- | ------------------------------------------------------------ |
-| Shared constants and context | `Adnc.Shared`                                                |
-| Application layer            | `Adnc.Shared.Application`, `Adnc.Shared.Application.Contracts` |
-| Domain layer                 | `Adnc.Shared.Domain`                                         |
-| Repository layer             | `Adnc.Shared.Repository`                                     |
-| Remote calls                 | `Adnc.Shared.Remote`                                         |
-| Web API infrastructure       | `Adnc.Shared.WebApi`                                         |
+    subgraph BusinessSupport["02 · BUSINESS SUPPORT UTILITIES"]
+        direction TB
+        Helper["Adnc.Infra.Helper"]
+    end
+
+    subgraph Discovery["03 · SERVICE DISCOVERY"]
+        direction TB
+        Consul["Adnc.Infra.Consul"]
+    end
+
+    subgraph DataAccess["04 · DATA ACCESS"]
+        direction TB
+        Repository["Adnc.Infra.Repository"]
+        Dapper["Adnc.Infra.Repository.Dapper"]
+        EfCore["Adnc.Infra.Repository.EfCore"]
+        MySql["Adnc.Infra.Repository.EfCore.MySql"]
+        SqlServer["Adnc.Infra.Repository.EfCore.SqlServer"]
+
+        Repository ~~~ Dapper
+        Dapper ~~~ EfCore
+        MySql ~~~ SqlServer
+    end
+
+    subgraph Messaging["05 · MESSAGING"]
+        direction TB
+        EventBus["Adnc.Infra.EventBus"]
+        Cap["Adnc.Infra.EventBus.Cap"]
+    end
+
+    subgraph Caching["06 · CACHING"]
+        direction TB
+        Redis["Adnc.Infra.Redis"]
+        RedisCaching["Adnc.Infra.Redis.Caching"]
+    end
+
+    subgraph IDGeneration["07 · ID GENERATION"]
+        direction TB
+        IdGenerator["Adnc.Infra.IdGenerater"]
+    end
+
+    Consul --> Core
+
+    Dapper --> Core
+    Dapper --> Repository
+
+    EfCore --> Core
+    EfCore --> Repository
+
+    MySql --> EfCore
+    MySql --> Repository
+
+    SqlServer --> EfCore
+    SqlServer --> Repository
+
+    Cap --> EventBus
+    Cap --> Core
+
+    Redis --> Core
+
+    RedisCaching --> Core
+    RedisCaching --> Redis
+
+    IdGenerator --> Redis
+    IdGenerator --> Core
+
+    classDef core fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A,stroke-width:2px
+    classDef helper fill:#F3E8FF,stroke:#9333EA,color:#581C87,stroke-width:1.5px
+    classDef discovery fill:#E0F2FE,stroke:#0284C7,color:#075985
+    classDef data fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef messaging fill:#FFEDD5,stroke:#EA580C,color:#9A3412
+    classDef caching fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef idgen fill:#FCE7F3,stroke:#DB2777,color:#831843
+
+    class Core core
+    class Helper helper
+    class Consul discovery
+    class Repository,Dapper,EfCore,MySql,SqlServer data
+    class EventBus,Cap messaging
+    class Redis,RedisCaching caching
+    class IdGenerator idgen
+
+    style Foundation fill:#EFF6FF,stroke:#93C5FD,stroke-width:1.5px
+    style BusinessSupport fill:#FAF5FF,stroke:#D8B4FE,stroke-width:1.5px
+    style Discovery fill:#F0F9FF,stroke:#7DD3FC,stroke-width:1px
+    style DataAccess fill:#F0FDF4,stroke:#86EFAC,stroke-width:1px
+    style Messaging fill:#FFF7ED,stroke:#FDBA74,stroke-width:1px
+    style Caching fill:#FFFBEB,stroke:#FCD34D,stroke-width:1px
+    style IDGeneration fill:#FDF2F8,stroke:#F9A8D4,stroke-width:1px
+```
+
+### Shared Service Package Dependencies
+
+The diagram shows direct `ProjectReference` relationships among `Adnc.Shared.*` projects only. References to `Adnc.Infra.*`, third-party NuGet packages, and other projects are not shown.
 
 - NuGet: [packages matching `adnc.shared`](https://www.nuget.org/packages?q=adnc.shared)
 
-<img src="./docs/assets/images/adnc-framework-3.png" alt="ADNC shared service packages" style="zoom:80%;" />
+```mermaid
+%%{init: {
+  "theme": "base",
+  "flowchart": {
+    "curve": "basis",
+    "nodeSpacing": 45,
+    "rankSpacing": 65,
+    "htmlLabels": true
+  },
+  "themeVariables": {
+    "fontFamily": "Arial, sans-serif",
+    "fontSize": "14px",
+    "lineColor": "#94A3B8",
+    "textColor": "#1E293B",
+    "clusterBkg": "#F8FAFC",
+    "clusterBorder": "#CBD5E1"
+  }
+}}%%
+
+flowchart TB
+
+    subgraph Presentation["01 · PRESENTATION"]
+        WebApi["Adnc.Shared.WebApi"]
+    end
+
+    subgraph ApplicationLayer["02 · APPLICATION"]
+        Application["Adnc.Shared.Application"]
+        Contracts["Adnc.Shared.Application.Contracts"]
+    end
+
+    subgraph DomainLayer["03 · DOMAIN"]
+        Domain["Adnc.Shared.Domain"]
+    end
+
+    subgraph SharedInfrastructure["04 · SHARED COMPONENTS"]
+        Repository["Adnc.Shared.Repository"]
+        Remote["Adnc.Shared.Remote"]
+        Shared["Adnc.Shared"]
+    end
+
+    WebApi --> Contracts
+    WebApi --> Remote
+    WebApi --> Shared
+
+    Application --> Contracts
+    Application --> Repository
+    Application --> Remote
+    Application --> Shared
+
+    Domain --> Shared
+
+    Remote --> Shared
+
+    classDef presentation fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A,stroke-width:2px
+    classDef application fill:#E0F2FE,stroke:#0284C7,color:#075985
+    classDef contracts fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef domain fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef infrastructure fill:#FFEDD5,stroke:#EA580C,color:#9A3412
+    classDef shared fill:#FEF3C7,stroke:#D97706,color:#78350F
+
+    class WebApi presentation
+    class Application application
+    class Contracts contracts
+    class Domain domain
+    class Repository,Remote infrastructure
+    class Shared shared
+
+    style Presentation fill:#EFF6FF,stroke:#93C5FD,stroke-width:1.5px
+    style ApplicationLayer fill:#F0F9FF,stroke:#7DD3FC,stroke-width:1.5px
+    style DomainLayer fill:#F0FDF4,stroke:#86EFAC,stroke-width:1.5px
+    style SharedInfrastructure fill:#FFF7ED,stroke:#FDBA74,stroke-width:1.5px
+```
 
 ## Core Capabilities
 
@@ -125,7 +282,7 @@ The `src/ServiceShared` directory contains reusable service-level building block
 | Configuration         | File or Consul KV configuration for services; Ocelot route storage is configured separately |
 | Service communication | Refit-based HTTP clients and gRPC clients via `Grpc.Net.ClientFactory` |
 | Event integration     | CAP, RabbitMQ, integration event contracts, and event tracking support |
-| Persistence           | EF Core, Dapper, MySQL, SQL Server, and MongoDB-oriented infrastructure |
+| Persistence           | EF Core, Dapper, MySQL, SQL Server                            |
 | Transactions          | Unit of Work support and eventual consistency through CAP    |
 | Caching               | Redis provider, distributed cache abstraction, distributed locks, and Bloom filter support |
 | Security              | JWT authentication, authorization helpers, shared web API infrastructure |
@@ -141,7 +298,7 @@ The `src/ServiceShared` directory contains reusable service-level building block
 | Gateway                    | Ocelot                                       |
 | Registry and configuration | Consul                                       |
 | Remote calls               | Refit, gRPC                                  |
-| Persistence                | EF Core, Dapper, MySQL, SQL Server, MongoDB  |
+| Persistence                | EF Core, Dapper, MySQL, SQL Server             |
 | Messaging and consistency  | CAP, RabbitMQ                                |
 | Cache                      | Redis                                        |
 | Resilience                 | Polly                                        |
@@ -215,15 +372,11 @@ Browse the [English documentation](https://docs.aspdotnetcore.net/) or [中文�
 
 ## Ecosystem
 
-### Front-end
+### Microservices Front-end
 
-ADNC has a companion admin front-end built with Vue 3, Vite, TypeScript, and Element Plus.
+An out-of-the-box admin front-end template built with Vue 3, Vite, TypeScript, and Element Plus.
 
-- [adnc-vue-elementplus](https://github.com/alphayu/adnc-vue-elementplus)
-
-![ADNC exception log page](./docs/assets/images/adnc-dashboard-nlog.png)
-
-![ADNC role management page](./docs/assets/images/adnc-dashboard-role.png)
+- [adnc-vue3: ADNC's Vue 3 front-end](https://github.com/alphayu/adnc-vue-elementplus)
 
 ### Links
 

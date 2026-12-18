@@ -126,19 +126,206 @@ adnc
 
 ### 总体架构图
 
-<img src="./docs/assets/images/adnc_framework-e1682145003197.png" alt="adnc_framework"/>
-
 #### Adnc.Infra.*
 
 [NuGet Gallery | Packages matching adnc.infra](https://www.nuget.org/packages?q=adnc.infra)
 
-![adnc-framework-2](./docs/assets/images/adnc-framework-2.png)
+```mermaid
+%%{init: {
+  "theme": "base",
+  "flowchart": {
+    "curve": "basis",
+    "nodeSpacing": 35,
+    "rankSpacing": 55,
+    "htmlLabels": true
+  },
+  "themeVariables": {
+    "fontFamily": "Arial, sans-serif",
+    "fontSize": "14px",
+    "lineColor": "#94A3B8",
+    "textColor": "#1E293B",
+    "clusterBkg": "#F8FAFC",
+    "clusterBorder": "#CBD5E1"
+  }
+}}%%
+
+flowchart TB
+
+    subgraph Foundation["01 · FOUNDATION"]
+        direction TB
+        Core["Adnc.Infra.Core"]
+    end
+
+    subgraph BusinessSupport["02 · BUSINESS SUPPORT UTILITIES"]
+        direction TB
+        Helper["Adnc.Infra.Helper"]
+    end
+
+    subgraph Discovery["03 · SERVICE DISCOVERY"]
+        direction TB
+        Consul["Adnc.Infra.Consul"]
+    end
+
+    subgraph DataAccess["04 · DATA ACCESS"]
+        direction TB
+        Repository["Adnc.Infra.Repository"]
+        Dapper["Adnc.Infra.Repository.Dapper"]
+        EfCore["Adnc.Infra.Repository.EfCore"]
+        MySql["Adnc.Infra.Repository.EfCore.MySql"]
+        SqlServer["Adnc.Infra.Repository.EfCore.SqlServer"]
+
+        Repository ~~~ Dapper
+        Dapper ~~~ EfCore
+        MySql ~~~ SqlServer
+    end
+
+    subgraph Messaging["05 · MESSAGING"]
+        direction TB
+        EventBus["Adnc.Infra.EventBus"]
+        Cap["Adnc.Infra.EventBus.Cap"]
+    end
+
+    subgraph Caching["06 · CACHING"]
+        direction TB
+        Redis["Adnc.Infra.Redis"]
+        RedisCaching["Adnc.Infra.Redis.Caching"]
+    end
+
+    subgraph IDGeneration["07 · ID GENERATION"]
+        direction TB
+        IdGenerator["Adnc.Infra.IdGenerater"]
+    end
+
+    Consul --> Core
+
+    Dapper --> Core
+    Dapper --> Repository
+
+    EfCore --> Core
+    EfCore --> Repository
+
+    MySql --> EfCore
+    MySql --> Repository
+
+    SqlServer --> EfCore
+    SqlServer --> Repository
+
+    Cap --> EventBus
+    Cap --> Core
+
+    Redis --> Core
+
+    RedisCaching --> Core
+    RedisCaching --> Redis
+
+    IdGenerator --> Redis
+    IdGenerator --> Core
+
+    classDef core fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A,stroke-width:2px
+    classDef helper fill:#F3E8FF,stroke:#9333EA,color:#581C87,stroke-width:1.5px
+    classDef discovery fill:#E0F2FE,stroke:#0284C7,color:#075985
+    classDef data fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef messaging fill:#FFEDD5,stroke:#EA580C,color:#9A3412
+    classDef caching fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef idgen fill:#FCE7F3,stroke:#DB2777,color:#831843
+
+    class Core core
+    class Helper helper
+    class Consul discovery
+    class Repository,Dapper,EfCore,MySql,SqlServer data
+    class EventBus,Cap messaging
+    class Redis,RedisCaching caching
+    class IdGenerator idgen
+
+    style Foundation fill:#EFF6FF,stroke:#93C5FD,stroke-width:1.5px
+    style BusinessSupport fill:#FAF5FF,stroke:#D8B4FE,stroke-width:1.5px
+    style Discovery fill:#F0F9FF,stroke:#7DD3FC,stroke-width:1px
+    style DataAccess fill:#F0FDF4,stroke:#86EFAC,stroke-width:1px
+    style Messaging fill:#FFF7ED,stroke:#FDBA74,stroke-width:1px
+    style Caching fill:#FFFBEB,stroke:#FCD34D,stroke-width:1px
+    style IDGeneration fill:#FDF2F8,stroke:#F9A8D4,stroke-width:1px
+```
+
+
 
 #### Adnc.Shared.*
 
 [NuGet Gallery | Packages matching adnc.shared](https://www.nuget.org/packages?q=adnc.shared)
 
-<img src="./docs/assets/images/adnc-framework-3.png" alt="adnc-framework-3" style="zoom:80%;" />
+> 注：本图仅展示 `Adnc.Shared.*` 项目之间的直接 `ProjectReference` 关系；对 `Adnc.Infra.*`、第三方 NuGet 包及其他项目的依赖未绘出。
+
+```mermaid
+%%{init: {
+  "theme": "base",
+  "flowchart": {
+    "curve": "basis",
+    "nodeSpacing": 45,
+    "rankSpacing": 65,
+    "htmlLabels": true
+  },
+  "themeVariables": {
+    "fontFamily": "Arial, sans-serif",
+    "fontSize": "14px",
+    "lineColor": "#94A3B8",
+    "textColor": "#1E293B",
+    "clusterBkg": "#F8FAFC",
+    "clusterBorder": "#CBD5E1"
+  }
+}}%%
+
+flowchart TB
+
+    subgraph Presentation["01 · PRESENTATION"]
+        WebApi["Adnc.Shared.WebApi"]
+    end
+
+    subgraph ApplicationLayer["02 · APPLICATION"]
+        Application["Adnc.Shared.Application"]
+        Contracts["Adnc.Shared.Application.Contracts"]
+    end
+
+    subgraph DomainLayer["03 · DOMAIN"]
+        Domain["Adnc.Shared.Domain"]
+    end
+
+    subgraph SharedInfrastructure["04 · SHARED COMPONENTS"]
+        Repository["Adnc.Shared.Repository"]
+        Remote["Adnc.Shared.Remote"]
+        Shared["Adnc.Shared"]
+    end
+
+    WebApi --> Contracts
+    WebApi --> Remote
+    WebApi --> Shared
+
+    Application --> Contracts
+    Application --> Repository
+    Application --> Remote
+    Application --> Shared
+
+    Domain --> Shared
+
+    Remote --> Shared
+
+    classDef presentation fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A,stroke-width:2px
+    classDef application fill:#E0F2FE,stroke:#0284C7,color:#075985
+    classDef contracts fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef domain fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef infrastructure fill:#FFEDD5,stroke:#EA580C,color:#9A3412
+    classDef shared fill:#FEF3C7,stroke:#D97706,color:#78350F
+
+    class WebApi presentation
+    class Application application
+    class Contracts contracts
+    class Domain domain
+    class Repository,Remote infrastructure
+    class Shared shared
+
+    style Presentation fill:#EFF6FF,stroke:#93C5FD,stroke-width:1.5px
+    style ApplicationLayer fill:#F0F9FF,stroke:#7DD3FC,stroke-width:1.5px
+    style DomainLayer fill:#F0FDF4,stroke:#86EFAC,stroke-width:1.5px
+    style SharedInfrastructure fill:#FFF7ED,stroke:#FDBA74,stroke-width:1.5px
+```
 
 ### 技术栈
 
@@ -189,18 +376,11 @@ ADNC 提供两个架构不同、用途互补的 Demo：
 - 模拟并发线程数：1200
 - 读写比率7:3
 
-### 前端
+### 微服务前端
 
 基于 Vue 3、Vite、TypeScript 和 Element Plus 的开箱即用后台管理前端模板。
 
-#### 项目地址
-
 - [adnc-vue3: ADNC's Vue3 front-end](https://github.com/alphayu/adnc-vue-elementplus)
-
-#### 界面截图
-
-![.NET微服务开源框架-异常日志界面](./docs/assets/images/adnc-dashboard-nlog.png)
-![.NET微服务开源框架-角色管理界面](./docs/assets/images/adnc-dashboard-role.png)
 
 ### 相关链接
 
