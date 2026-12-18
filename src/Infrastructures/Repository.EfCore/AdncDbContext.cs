@@ -61,7 +61,7 @@ public class AdncDbContext : DbContext
 
     protected virtual void SetSoftDeleteStates()
     {
-        foreach (var entry in ChangeTracker.Entries().Where(x => x.State == EntityState.Deleted))
+        foreach (var entry in ChangeTracker.Entries().Where(x => x.State == EntityState.Deleted).ToArray())
         {
             var property = entry.Metadata.FindProperty(nameof(ISoftDelete.IsDeleted));
             if (property is null)
@@ -70,8 +70,12 @@ public class AdncDbContext : DbContext
             }
 
             EnsurePropertyType(entry, property.Name, typeof(bool));
-            entry.Property(property.Name).CurrentValue = true;
-            entry.State = EntityState.Modified;
+            entry.CurrentValues.SetValues(entry.OriginalValues);
+            entry.State = EntityState.Unchanged;
+
+            var isDeletedProperty = entry.Property(property.Name);
+            isDeletedProperty.CurrentValue = true;
+            isDeletedProperty.IsModified = true;
         }
     }
 

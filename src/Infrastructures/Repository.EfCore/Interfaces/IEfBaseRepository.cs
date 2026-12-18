@@ -61,7 +61,8 @@ public interface IEfBaseRepository<TEntity> : IRepository<TEntity>
     /// Deletes an entity and saves all pending changes in the context.
     /// </summary>
     /// <remarks>
-    /// Entities implementing ISoftDelete are soft-deleted; other entities are physically deleted.
+    /// Soft-deletable entities must be tracked before deletion. Their pending changes to other properties are discarded;
+    /// only the soft-delete and modification-audit fields are updated. Other entities are physically deleted and may be untracked.
     /// An existing explicit transaction is not committed by this method.
     /// </remarks>
     Task<int> DeleteAsync(TEntity entity, CancellationToken cancellationToken = default);
@@ -70,7 +71,8 @@ public interface IEfBaseRepository<TEntity> : IRepository<TEntity>
     /// Deletes entities and saves all pending changes in the context.
     /// </summary>
     /// <remarks>
-    /// Entities implementing ISoftDelete are soft-deleted; other entities are physically deleted.
+    /// All soft-deletable entities must be tracked before deletion. Their pending changes to other properties are discarded;
+    /// only the soft-delete and modification-audit fields are updated. Other entities are physically deleted and may be untracked.
     /// An existing explicit transaction is not committed by this method.
     /// </remarks>
     Task<int> DeleteRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default);

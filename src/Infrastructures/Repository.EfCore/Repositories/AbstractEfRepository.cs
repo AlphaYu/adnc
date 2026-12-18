@@ -87,14 +87,32 @@ public abstract class AbstractEfRepository<TEntity>(AdncDbContext dbContext) : I
 
     public virtual Task<int> DeleteAsync(TEntity entity, CancellationToken cancellationToken = default)
     {
+        EnsureSoftDeleteEntityIsTracked(entity, nameof(entity));
         DbContext.Remove(entity);
         return DbContext.SaveChangesAsync(cancellationToken);
     }
 
     public virtual async Task<int> DeleteRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default)
     {
-        DbContext.RemoveRange(entities);
+        ArgumentNullException.ThrowIfNull(entities);
+        var entityList = entities.ToArray();
+        foreach (var entity in entityList)
+        {
+            EnsureSoftDeleteEntityIsTracked(entity, nameof(entities));
+        }
+
+        DbContext.RemoveRange(entityList);
         return await DbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private void EnsureSoftDeleteEntityIsTracked(TEntity entity, string parameterName)
+    {
+        var entry = DbContext.Entry(entity);
+        if (entry.State == EntityState.Detached
+            && entry.Metadata.FindProperty(nameof(ISoftDelete.IsDeleted)) is not null)
+        {
+            throw new ArgumentException("Soft-delete entities must be tracked before deletion.", parameterName);
+        }
     }
 
     protected virtual IQueryable<TEntity> GetDbSet(bool writeDb, bool noTracking)
