@@ -54,7 +54,7 @@ From the repository root:
 
 ```powershell
 dotnet build src/Adnc.Modulith.sln
-dotnet test tests/Modulith.Architecture/Adnc.Modulith.ArchitectureTests.csproj
+dotnet test tests/Adnc.ArchitectureTests.sln
 ```
 
 ### MariaDB acceptance tests
@@ -62,7 +62,7 @@ dotnet test tests/Modulith.Architecture/Adnc.Modulith.ArchitectureTests.csproj
 Set `ADNC_MODULITH_TEST_CONNECTION_STRING` to a dedicated MariaDB account and connection string for a database whose name begins with `adnc_modulith_test_`, then run:
 
 ```powershell
-dotnet test tests/Modulith.Acceptance/Adnc.Modulith.AcceptanceTests.csproj -v minimal
+dotnet test tests/Adnc.AcceptanceTests.sln -v minimal
 ```
 
 The fixture creates a randomly named temporary database, applies migrations, and drops that temporary database when finished. This is separate from the development database initialized above. It refuses database names without the required prefix; do not point this test at a development database. The test account needs database create/drop privileges and permission to read `information_schema.innodb_trx`.

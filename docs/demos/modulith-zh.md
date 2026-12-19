@@ -54,7 +54,7 @@ CAP Dashboard 地址为 `/host/modulith/cap`。
 
 ```powershell
 dotnet build src/Adnc.Modulith.sln
-dotnet test tests/Modulith.Architecture/Adnc.Modulith.ArchitectureTests.csproj
+dotnet test tests/Adnc.ArchitectureTests.sln
 ```
 
 ### MariaDB 端到端验收
@@ -62,7 +62,7 @@ dotnet test tests/Modulith.Architecture/Adnc.Modulith.ArchitectureTests.csproj
 设置 `ADNC_MODULITH_TEST_CONNECTION_STRING`，使用专用 MariaDB 账号，并确保连接串中的数据库名前缀为 `adnc_modulith_test_`，然后运行：
 
 ```powershell
-dotnet test tests/Modulith.Acceptance/Adnc.Modulith.AcceptanceTests.csproj -v minimal
+dotnet test tests/Adnc.AcceptanceTests.sln -v minimal
 ```
 
 Fixture 会创建随机命名的临时数据库、应用迁移，并在结束时删除该临时库。这与上文初始化的开发数据库相互独立。数据库名不符合前缀要求时测试会拒绝执行；不要将开发数据库用于此测试。测试账号需要创建和删除数据库的权限，以及读取 `information_schema.innodb_trx` 的权限。

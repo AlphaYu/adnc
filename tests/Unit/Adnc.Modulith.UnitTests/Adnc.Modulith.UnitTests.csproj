@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Demos\Modulith\Catalog\Application\Adnc.Modulith.Catalog.Application.csproj" />
+    <ProjectReference Include="..\..\..\src\Demos\Modulith\Catalog\Repository\Adnc.Modulith.Catalog.Repository.csproj" />
+    <ProjectReference Include="..\..\..\src\Demos\Modulith\Customer\Application\Adnc.Modulith.Customer.Application.csproj" />
+    <ProjectReference Include="..\..\..\src\Demos\Modulith\Customer\Repository\Adnc.Modulith.Customer.Repository.csproj" />
+    <ProjectReference Include="..\..\..\src\Demos\Modulith\Ordering\Application\Adnc.Modulith.Ordering.Application.csproj" />
+    <ProjectReference Include="..\..\..\src\Demos\Modulith\Ordering\Repository\Adnc.Modulith.Ordering.Repository.csproj" />
+    <ProjectReference Include="..\..\..\src\Infrastructures\IdGenerater\Adnc.Infra.IdGenerater.csproj" />
+    <ProjectReference Include="..\..\..\src\ServiceShared\Application\Adnc.Shared.Application.csproj" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

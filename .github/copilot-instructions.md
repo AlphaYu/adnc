@@ -109,9 +109,11 @@ dotnet build src\Gateways\Ocelot\Adnc.Ocelot.sln -v minimal
 Run tests with the aggregate solution or a focused test project:
 
 ```powershell
+dotnet test tests\Adnc.UnitTests.sln -v minimal
+dotnet test tests\Adnc.IntegrationTests.sln -v minimal
+dotnet test tests\Adnc.ArchitectureTests.sln -v minimal
+dotnet test tests\Adnc.AcceptanceTests.sln -v minimal
 dotnet test src\Adnc.Tests.sln -v minimal
-dotnet test tests\Adnc.Infra.Helper.Tests\Adnc.Infra.Helper.Tests.csproj -v minimal
-dotnet test tests\Modulith.Architecture\Adnc.Modulith.ArchitectureTests.csproj -v minimal
 ```
 
 `dotnet test` builds and runs the selected tests; `dotnet build` alone does not run them. Some integration tests need external services and local configuration. Check the target project's settings and start its dependencies before running those tests. Use `--no-build` only when the same test project has already been built in the current job/configuration.
